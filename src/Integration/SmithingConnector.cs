@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Helpers;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem;
@@ -16,6 +17,9 @@ namespace SmithingSuite.Integration
     /// </summary>
     public sealed class SmithingConnector : ISmithingConnector
     {
+        // Matches MaterialStock's internal slot count (IronOre=0 .. Charcoal=8).
+        private const int MaterialOrdinalCount = 9;
+
         public IReadOnlyList<SmithSnapshot> GetSmiths()
         {
             var behavior = Campaign.Current?.GetCampaignBehavior<ICraftingCampaignBehavior>();
@@ -57,11 +61,46 @@ namespace SmithingSuite.Integration
                     ? 0
                     : Campaign.Current.Models.SmithingModel.GetEnergyCostForSmelting(representativeItem, hero);
 
+                // CONTRACT: materialised ONCE here via .ToList() and never re-sorted or filtered.
+                // GetRefiningFormulas is per-hero and perk-gated, so there is no stable global id
+                // for a formula - the planner only ever carries a FormulaIndex (this list's
+                // position), and ExecuteRefine later re-materialises the SAME hero's formula list
+                // the same way to map that index back to a real RefiningFormula. If this
+                // enumeration and ExecuteRefine's ever disagreed on order, the planner and
+                // connector would silently execute the wrong formula.
+                List<Crafting.RefiningFormula> refineFormulas =
+                    Campaign.Current.Models.SmithingModel.GetRefiningFormulas(hero).ToList();
+                int refineEnergyCost = GetRefineEnergyCost(refineFormulas, hero);
+
                 snapshots.Add(new SmithSnapshot(hero.StringId, hero.Name?.ToString() ?? hero.StringId,
-                    stamina, maxStamina, smeltEnergyCost));
+                    stamina, maxStamina, smeltEnergyCost, refineEnergyCost, ProjectRefineFormulas(refineFormulas)));
             }
 
             return snapshots;
+        }
+
+        public MaterialStock GetMaterialStock()
+        {
+            var stock = new MaterialStock();
+            ItemRoster roster = PartyBase.MainParty?.MobileParty?.ItemRoster;
+            if (roster == null)
+            {
+                return stock;
+            }
+
+            for (int ordinal = 0; ordinal < MaterialOrdinalCount; ordinal++)
+            {
+                ItemObject materialItem =
+                    Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem((CraftingMaterials)ordinal);
+                if (materialItem == null)
+                {
+                    continue;
+                }
+
+                stock.Set(ordinal, CountItemInRoster(roster, materialItem));
+            }
+
+            return stock;
         }
 
         public IReadOnlyList<SmeltCandidate> GetSmeltCandidates()
@@ -105,18 +144,21 @@ namespace SmithingSuite.Integration
             ItemRoster roster = PartyBase.MainParty?.MobileParty?.ItemRoster;
             if (behavior == null || roster == null)
             {
+                LogSmeltAttempt(heroId, itemId, false, "no crafting behavior or item roster");
                 return false;
             }
 
             Hero hero = FindSmith(heroId);
             if (hero == null)
             {
+                LogSmeltAttempt(heroId, itemId, false, "hero not found among available smiths");
                 return false;
             }
 
             EquipmentElement matchedElement;
             if (!TryFindUnlockedElement(roster, itemId, out matchedElement))
             {
+                LogSmeltAttempt(heroId, itemId, false, "item not found in roster, or only locked stacks remain");
                 return false;
             }
 
@@ -127,10 +169,60 @@ namespace SmithingSuite.Integration
             int stamina = behavior.GetHeroCraftingStamina(hero);
             if (stamina < smeltEnergyCost)
             {
+                LogSmeltAttempt(heroId, itemId, false, "stamina " + stamina + " < cost " + smeltEnergyCost);
                 return false;
             }
 
             behavior.DoSmelting(hero, matchedElement);
+            LogSmeltAttempt(heroId, itemId, true, null);
+            return true;
+        }
+
+        public bool ExecuteRefine(string heroId, int formulaIndex)
+        {
+            var behavior = Campaign.Current?.GetCampaignBehavior<ICraftingCampaignBehavior>();
+            if (behavior == null)
+            {
+                LogRefineAttempt(heroId, formulaIndex, "?", false, "no crafting behavior");
+                return false;
+            }
+
+            Hero hero = FindSmith(heroId);
+            if (hero == null)
+            {
+                LogRefineAttempt(heroId, formulaIndex, "?", false, "hero not found among available smiths");
+                return false;
+            }
+
+            // Re-resolve the formula fresh rather than trusting the planner's snapshot: perks or
+            // game state may have moved since planning, and formulaIndex is only meaningful
+            // against a re-materialisation of THIS hero's own GetRefiningFormulas list (see the
+            // stability contract documented in GetSmiths()).
+            List<Crafting.RefiningFormula> formulas =
+                Campaign.Current.Models.SmithingModel.GetRefiningFormulas(hero).ToList();
+            if (formulaIndex < 0 || formulaIndex >= formulas.Count)
+            {
+                LogRefineAttempt(heroId, formulaIndex, "?", false,
+                    "formula index out of range (hero currently has " + formulas.Count + ")");
+                return false;
+            }
+
+            Crafting.RefiningFormula formula = formulas[formulaIndex];
+            string description = DescribeFormula(formulaIndex, formula);
+
+            // The plan was computed against a snapshot; the world may have moved since (another
+            // action already spent this hero's stamina), so re-check against live state rather
+            // than trusting the plan blindly - same defensive pattern as ExecuteSmelt.
+            int refineEnergyCost = Campaign.Current.Models.SmithingModel.GetEnergyCostForRefining(ref formula, hero);
+            int stamina = behavior.GetHeroCraftingStamina(hero);
+            if (stamina < refineEnergyCost)
+            {
+                LogRefineAttempt(heroId, formulaIndex, description, false, "stamina " + stamina + " < cost " + refineEnergyCost);
+                return false;
+            }
+
+            behavior.DoRefinement(hero, formula);
+            LogRefineAttempt(heroId, formulaIndex, description, true, null);
             return true;
         }
 
@@ -189,6 +281,92 @@ namespace SmithingSuite.Integration
 
             matchedElement = default(EquipmentElement);
             return false;
+        }
+
+        // GetEnergyCostForRefining is flat per-smith and formula-independent (see
+        // SmithSnapshot.RefineEnergyCost), so any one of the hero's own formulas works as the
+        // probe - the ref parameter forces a local variable, it cannot be passed a property or
+        // loop variable directly. Falls back to 0 (== "can't refine", per RefineCapacity) when
+        // the hero currently has no unlocked formula to probe with.
+        private static int GetRefineEnergyCost(List<Crafting.RefiningFormula> formulas, Hero hero)
+        {
+            if (formulas.Count == 0)
+            {
+                return 0;
+            }
+
+            Crafting.RefiningFormula representative = formulas[0];
+            return Campaign.Current.Models.SmithingModel.GetEnergyCostForRefining(ref representative, hero);
+        }
+
+        // Per-action execution detail is logged HERE (not in SmithingBehavior) because this is
+        // the only layer that knows WHY an attempt failed (hero gone, item locked, stamina too
+        // low) - the behavior only ever sees the bool return value.
+        private static void LogSmeltAttempt(string heroId, string itemId, bool success, string failReason)
+        {
+            string status = success ? "OK  " : "FAIL";
+            string line = "  " + status + " " + heroId + " -> " + itemId;
+            if (!success && failReason != null)
+            {
+                line += " (" + failReason + ")";
+            }
+
+            SmithingLog.Line(line);
+        }
+
+        private static void LogRefineAttempt(string heroId, int formulaIndex, string description, bool success, string failReason)
+        {
+            string status = success ? "OK  " : "FAIL";
+            string line = "  " + status + " " + heroId + " -> [" + formulaIndex + "] " + description;
+            if (!success && failReason != null)
+            {
+                line += " (" + failReason + ")";
+            }
+
+            SmithingLog.Line(line);
+        }
+
+        // Same field mapping as ProjectRefineFormulas, applied to a single formula - reused here
+        // purely to get a readable "Wood 2 -> Charcoal 3" style description for the execution log.
+        private static string DescribeFormula(int formulaIndex, Crafting.RefiningFormula formula)
+        {
+            return SmithingLog.Describe(new RefineFormulaSnapshot(
+                formulaIndex,
+                (int)formula.Input1, formula.Input1Count,
+                (int)formula.Input2, formula.Input2Count,
+                (int)formula.Output, formula.OutputCount,
+                (int)formula.Output2, formula.Output2Count));
+        }
+
+        private static IReadOnlyList<RefineFormulaSnapshot> ProjectRefineFormulas(List<Crafting.RefiningFormula> formulas)
+        {
+            var snapshots = new List<RefineFormulaSnapshot>(formulas.Count);
+            for (int i = 0; i < formulas.Count; i++)
+            {
+                Crafting.RefiningFormula formula = formulas[i];
+                snapshots.Add(new RefineFormulaSnapshot(
+                    i,
+                    (int)formula.Input1, formula.Input1Count,
+                    (int)formula.Input2, formula.Input2Count,
+                    (int)formula.Output, formula.OutputCount,
+                    (int)formula.Output2, formula.Output2Count));
+            }
+
+            return snapshots;
+        }
+
+        private static int CountItemInRoster(ItemRoster roster, ItemObject item)
+        {
+            int count = 0;
+            for (int i = 0; i < roster.Count; i++)
+            {
+                if (roster[i].EquipmentElement.Item == item)
+                {
+                    count += roster[i].Amount;
+                }
+            }
+
+            return count;
         }
 
         private static ItemObject GetFirstSmeltableItem()

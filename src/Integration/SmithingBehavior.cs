@@ -83,25 +83,35 @@ namespace SmithingSuite.Integration
             SmithingLog.BeginRun(settlementName);
             SmithingLog.Screen("Smithing Suite: running at " + settlementName + "...");
 
-            IReadOnlyList<SmithSnapshot> smithsBefore = _connector.GetSmiths();
-            Dictionary<string, int> smeltedCountByHero = RunSmeltPhase(smithsBefore);
-
-            // Smelting produces the raw materials refining consumes (ore, wood -> iron chain,
-            // charcoal), so it must run first, and refining must plan against a FRESH
-            // post-smelt snapshot of both stamina and material stock rather than smithsBefore -
-            // both have changed by the time refining plans.
-            Dictionary<string, int> refinedCountByHero = RunRefinePhase();
-
-            if (smeltedCountByHero.Count == 0 && refinedCountByHero.Count == 0)
+            try
             {
-                SmithingLog.Line("Nothing to do this run.");
-                _connector.Report(NothingToDoMessage());
-                return;
-            }
+                IReadOnlyList<SmithSnapshot> smithsBefore = _connector.GetSmiths();
+                Dictionary<string, int> smeltedCountByHero = RunSmeltPhase(smithsBefore);
 
-            IReadOnlyList<SmithSnapshot> smithsAfter = _connector.GetSmiths();
-            LogRunSummary(smithsBefore, smithsAfter, smeltedCountByHero, refinedCountByHero);
-            _connector.Report(BuildSummary(smithsBefore, smithsAfter, smeltedCountByHero, refinedCountByHero));
+                // Smelting produces the raw materials refining consumes (ore, wood -> iron chain,
+                // charcoal), so it must run first, and refining must plan against a FRESH
+                // post-smelt snapshot of both stamina and material stock rather than smithsBefore -
+                // both have changed by the time refining plans.
+                Dictionary<string, int> refinedCountByHero = RunRefinePhase();
+
+                if (smeltedCountByHero.Count == 0 && refinedCountByHero.Count == 0)
+                {
+                    SmithingLog.Line("Nothing to do this run.");
+                    _connector.Report(NothingToDoMessage());
+                    return;
+                }
+
+                IReadOnlyList<SmithSnapshot> smithsAfter = _connector.GetSmiths();
+                LogRunSummary(smithsBefore, smithsAfter, smeltedCountByHero, refinedCountByHero);
+                _connector.Report(BuildSummary(smithsBefore, smithsAfter, smeltedCountByHero, refinedCountByHero));
+            }
+            finally
+            {
+                // Flushes this run's buffered trace to disk exactly once. try/finally so the
+                // early "nothing to do" return above - and any exception - still flushes instead
+                // of silently losing this run's lines (see SmithingLog.EndRun).
+                SmithingLog.EndRun();
+            }
         }
 
         private Dictionary<string, int> RunSmeltPhase(IReadOnlyList<SmithSnapshot> smiths)
@@ -185,37 +195,126 @@ namespace SmithingSuite.Integration
 
         private static void LogSmithPool(IReadOnlyList<SmithSnapshot> smiths)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Line("Smith pool (" + smiths.Count + "):");
             foreach (SmithSnapshot smith in smiths)
             {
                 SmithingLog.Line("  " + smith.Name + ": stamina=" + smith.Stamina + "/" + smith.MaxStamina
-                    + ", smeltEnergyCost=" + smith.SmeltEnergyCost + ", capacity=" + smith.Capacity);
+                    + ", smeltEnergyCost=" + smith.SmeltEnergyCost + ", capacity=" + smith.Capacity
+                    + ", " + DescribePerks(smith));
             }
         }
 
+        // Class/value/template per candidate is what proves AC1/AC2 in the log: research
+        // candidates (unopened template parts) must appear ordered before bulk ones, and within a
+        // class, descending by value - see SmeltPlanner for the policy this log line verifies.
         private static void LogSmeltCandidates(IReadOnlyList<SmeltCandidate> candidates)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Line("Smelt candidates (" + candidates.Count + "):");
             foreach (SmeltCandidate candidate in candidates)
             {
                 string lockNote = candidate.IsLocked ? " [LOCKED]" : "";
-                SmithingLog.Line("  " + candidate.Name + " x" + candidate.Count + lockNote);
+                SmithingLog.Line("  " + candidate.Name + " x" + candidate.Count + lockNote
+                    + " [" + CandidateClass(candidate) + ", value=" + candidate.Value
+                    + ", template=" + candidate.TemplateId + "]");
             }
         }
 
         private static void LogSmeltPlan(SmeltPlan plan, IReadOnlyList<SmithSnapshot> smiths,
             IReadOnlyList<SmeltCandidate> candidates)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Line("Smelt plan: " + plan.Actions.Count + " action(s).");
             foreach (SmeltAction action in plan.Actions)
             {
+                SmithSnapshot smith = FindSmith(smiths, action.HeroId);
+                SmeltCandidate candidate = FindCandidate(candidates, action.ItemId);
                 SmithingLog.Line("  " + HeroDisplayName(smiths, action.HeroId) + " -> "
-                    + ItemDisplayName(candidates, action.ItemId));
+                    + ItemDisplayName(candidates, action.ItemId)
+                    + " (" + DescribeSmeltRoutingReason(smith, candidate) + ")");
             }
+        }
+
+        private static string CandidateClass(SmeltCandidate candidate)
+        {
+            return candidate.TemplateHasUnopenedParts ? "research" : "bulk";
+        }
+
+        // Derived (never guessed) from the candidate's class and whether the CHOSEN smith holds
+        // the matching perk - the plan itself only carries HeroId + ItemId, so this is the only
+        // place that can reconstruct why SmeltPlanner picked this particular smith. Mirrors the
+        // preferred/fallback split in SmeltPlanner.AssignmentOrder: research-relevant candidates
+        // prefer CuriousSmelter, bulk candidates prefer PracticalSmelter, and either falls back to
+        // "preferred smith at capacity" once no perked smith had room left.
+        private static string DescribeSmeltRoutingReason(SmithSnapshot smith, SmeltCandidate candidate)
+        {
+            if (smith == null || candidate == null)
+            {
+                return "?";
+            }
+
+            if (candidate.TemplateHasUnopenedParts)
+            {
+                return smith.HasCuriousSmelter ? "CuriousSmelter preferred" : "fallback - preferred smith at capacity";
+            }
+
+            return smith.HasPracticalSmelter ? "PracticalSmelter preferred" : "fallback - preferred smith at capacity";
+        }
+
+        private static SmithSnapshot FindSmith(IReadOnlyList<SmithSnapshot> smiths, string heroId)
+        {
+            foreach (SmithSnapshot smith in smiths)
+            {
+                if (smith.HeroId == heroId)
+                {
+                    return smith;
+                }
+            }
+
+            return null;
+        }
+
+        private static SmeltCandidate FindCandidate(IReadOnlyList<SmeltCandidate> candidates, string itemId)
+        {
+            foreach (SmeltCandidate candidate in candidates)
+            {
+                if (candidate.ItemId == itemId)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        // Shared by both the smelt- and refine-phase smith-pool log lines so a tester can see all
+        // three perk flags together next to stamina/capacity, without cross-referencing.
+        private static string DescribePerks(SmithSnapshot smith)
+        {
+            return "curiousSmelter=" + smith.HasCuriousSmelter + ", practicalSmelter=" + smith.HasPracticalSmelter
+                + ", practicalRefiner=" + smith.HasPracticalRefiner;
         }
 
         private static void LogSmeltedTotals(Dictionary<string, int> smeltedCountByHero, IReadOnlyList<SmithSnapshot> smiths)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Line("Smelted totals:");
             foreach (KeyValuePair<string, int> entry in smeltedCountByHero)
             {
@@ -225,13 +324,19 @@ namespace SmithingSuite.Integration
 
         private static void LogRefineSmithPool(IReadOnlyList<SmithSnapshot> smiths)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Line("Smith pool (" + smiths.Count + "):");
             foreach (SmithSnapshot smith in smiths)
             {
                 SmithingLog.Line("  " + smith.Name + ": stamina=" + smith.Stamina
                     + ", refineEnergyCost=" + smith.RefineEnergyCost
                     + ", refineCapacity=" + smith.RefineCapacity
-                    + ", formulas=" + smith.RefineFormulas.Count);
+                    + ", formulas=" + smith.RefineFormulas.Count
+                    + ", " + DescribePerks(smith));
                 LogSmithFormulas(smith);
             }
         }
@@ -241,6 +346,11 @@ namespace SmithingSuite.Integration
         // Iron3->Iron4 entry in this list.
         private static void LogSmithFormulas(SmithSnapshot smith)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             for (int i = 0; i < smith.RefineFormulas.Count; i++)
             {
                 SmithingLog.Line("    [" + i + "] " + SmithingLog.Describe(smith.RefineFormulas[i]));
@@ -249,6 +359,11 @@ namespace SmithingSuite.Integration
 
         private static void LogRefinePlan(RefinePlan plan, IReadOnlyList<SmithSnapshot> smiths)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Line("Refine plan: " + plan.Actions.Count + " action(s).");
             foreach (RefineAction action in plan.Actions)
             {
@@ -259,6 +374,11 @@ namespace SmithingSuite.Integration
 
         private static void LogMaterialStock(string label, MaterialStock stock)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             var parts = new List<string>(MaterialOrdinalCount);
             for (int ordinal = 0; ordinal < MaterialOrdinalCount; ordinal++)
             {
@@ -272,6 +392,11 @@ namespace SmithingSuite.Integration
             IReadOnlyList<SmithSnapshot> smithsAfter, Dictionary<string, int> smeltedCountByHero,
             Dictionary<string, int> refinedCountByHero)
         {
+            if (!SmithingLog.IsVerbose)
+            {
+                return;
+            }
+
             SmithingLog.Section("RUN SUMMARY");
 
             Dictionary<string, int> staminaBeforeByHero = BuildStaminaBeforeByHero(smithsBefore);

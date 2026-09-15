@@ -54,6 +54,11 @@
       <HintPath>$(BannerlordBinPath)\TaleWorlds.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <!-- BasicTooltipViewModel - the view model every vanilla HintWidget binds its DataSource to. -->
+    <Reference Include="TaleWorlds.Core.ViewModelCollection">
+      <HintPath>$(BannerlordBinPath)\TaleWorlds.Core.ViewModelCollection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.Engine">
       <HintPath>$(BannerlordBinPath)\TaleWorlds.Engine.dll</HintPath>
       <Private>False</Private>
@@ -90,6 +95,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Logic\SmithSnapshot.cs" />
     <Compile Include="Logic\RefineFormulaSnapshot.cs" />
     <Compile Include="Logic\MaterialStock.cs" />
@@ -101,11 +107,16 @@
     <Compile Include="Logic\RefinePlanner.cs" />
     <Compile Include="Logic\ISmithingConnector.cs" />
     <Compile Include="Logic\ISmithingTrace.cs" />
+    <Compile Include="Logic\ReportTone.cs" />
     <Compile Include="Logic\RunReport.cs" />
     <Compile Include="Logic\SmithingRun.cs" />
+    <Compile Include="Advisor\AdvisorAxisKind.cs" />
+    <Compile Include="Advisor\AdvisorPieceKind.cs" />
     <Compile Include="Advisor\AdvisorPresentation.cs" />
     <Compile Include="Advisor\AdvisorSearchPolicy.cs" />
     <Compile Include="Advisor\ArmourModel.cs" />
+    <Compile Include="Advisor\AttackMode.cs" />
+    <Compile Include="Advisor\AxisReason.cs" />
     <Compile Include="Advisor\DamageKind.cs" />
     <Compile Include="Advisor\DesignCandidate.cs" />
     <Compile Include="Advisor\DesignEvaluation.cs" />
@@ -124,7 +135,8 @@
     <Compile Include="SmithingSuiteSubModule.cs" />
     <Compile Include="SmithingSuiteConfig.cs" />
     <Compile Include="SmithingSuiteMcmSettings.cs" />
-    <Compile Include="UI\AdvisorPanelPrefab.cs" />
+    <Compile Include="UI\AdvisorPrefabExtensions.cs" />
+    <Compile Include="UI\AdvisorTextRenderer.cs" />
     <Compile Include="UI\UiExtensionBridge.cs" />
     <Compile Include="UI\WeaponDesignAdvisorMixin.cs" />
   </ItemGroup>
@@ -132,7 +144,10 @@
     <Content Include="SubModule.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="UI\Prefabs\AdvisorPanel.xml">
+    <Content Include="UI\Prefabs\AdvisorTriggerButton.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="UI\Prefabs\AdvisorPopup.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
@@ -146,9 +161,16 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputPath)\bin\Win64_Shipping_Client" />
     <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ModOutputPath)\bin\Win64_Shipping_Client" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
     <Copy SourceFiles="$(ProjectDir)SubModule.xml" DestinationFiles="$(ModOutputPath)\SubModule.xml" />
-    <!-- The advisor panel's XML fragment - PrefabExtensionFileName (AdvisorPanelPrefab.cs) searches
-         this module's GUI folder recursively at runtime, so it must be deployed alongside the DLL. -->
-    <Copy SourceFiles="$(ProjectDir)UI\Prefabs\AdvisorPanel.xml" DestinationFolder="$(ModOutputPath)\GUI\Prefabs" />
+    <!-- The advisor's XML fragments - PrefabExtensionFileName (AdvisorPrefabExtensions.cs) searches
+         this module's GUI folder recursively at runtime, so they must be deployed alongside the DLL. -->
+    <Copy SourceFiles="$(ProjectDir)UI\Prefabs\AdvisorTriggerButton.xml;$(ProjectDir)UI\Prefabs\AdvisorPopup.xml" DestinationFolder="$(ModOutputPath)\GUI\Prefabs" />
+    <!-- Language files (language_data.xml + std_smithingsuite_strings.xml) - loaded by the game's
+         localisation manager from ModuleData\Languages at startup, no SubModule.xml <Xmls> entry
+         needed. Recursive copy mirrors AutoTrader's own CopyToBannerlord target. -->
+    <ItemGroup>
+      <ModuleDataFiles Include="$(ProjectDir)ModuleData\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModuleDataFiles)" DestinationFiles="@(ModuleDataFiles->'$(ModOutputPath)\ModuleData\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Message Text="Deployed Smithing Suite to $(ModOutputPath)" Importance="high" />
   </Target>
 </Project>

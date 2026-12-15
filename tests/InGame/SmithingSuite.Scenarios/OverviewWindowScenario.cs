@@ -192,6 +192,11 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
+                foreach (ScenarioStep step in SliderPositionsPart(ctx, "slider", string.Empty, root, vm))
+                {
+                    yield return step;
+                }
+
                 // Close via the footer Close button: executes nothing.
                 foreach (ScenarioStep step in CloseByClick(ctx, "close", screen, false))
                 {
@@ -849,6 +854,66 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 // The slider writes the live MCM instance: always put the starting value back, whatever failed above.
+                vm.SetSmeltShare(original);
+            }
+        }
+
+        // the maintainer's finding (job 20261215-161907-f58e): the handle sat about 5% left of the track at the low end, because the
+        // SliderWidget was wider (400) than the centred track art (362). SliderWidget places the handle at (width - handle) x
+        // ratio and the fill at width x ratio, both from its own left edge, so it must sit inside the track like vanilla's
+        // 338. At 0, 50 and 100 % this checks that the slider is centred on the track, the handle stays inside the track and
+        // the fill ends at the handle; one screenshot per value. The OverviewSlider rectangle is logged in the detail so the
+        // screenshots can be cropped to the slider. The starting value is always put back.
+        private static IEnumerable<ScenarioStep> SliderPositionsPart(IScenarioContext ctx, string prefix, string shotSuffix, Widget root, SmithyOverviewVM vm)
+        {
+            SliderWidget slider = root.FindChild("SmeltShareSlider", true) as SliderWidget;
+            Widget track = root.FindChild("SliderTrack", true);
+            Widget filler = root.FindChild("Filler", true);
+            Widget handle = root.FindChild("SliderHandle", true);
+            Widget area = root.FindChild("OverviewSlider", true);
+            bool found = slider != null && track != null && filler != null && handle != null && area != null;
+            ctx.Check(prefix + ".parts", found, "SmeltShareSlider, SliderTrack, Filler, SliderHandle and OverviewSlider exist", found ? "ok" : "missing");
+            if (!found)
+            {
+                yield break;
+            }
+
+            int original = vm.SmeltSharePercent;
+            try
+            {
+                foreach (KeyValuePair<string, int> position in new[] { new KeyValuePair<string, int>("min", 0), new KeyValuePair<string, int>("mid", 50), new KeyValuePair<string, int>("max", 100) })
+                {
+                    vm.SetSmeltShare(position.Value);
+                    yield return ScenarioStep.Ticks(3);
+                    float ratio = position.Value / 100f;
+                    float sliderLeft = slider.GlobalPosition.X;
+                    float width = slider.Size.X;
+                    float trackLeft = track.GlobalPosition.X;
+                    float trackRight = trackLeft + track.Size.X;
+                    float handleLeft = handle.GlobalPosition.X;
+                    float handleRight = handleLeft + handle.Size.X;
+                    float fillLeft = filler.GlobalPosition.X;
+                    float fillRight = fillLeft + filler.Size.X;
+                    const float Tolerance = 1.5f;
+                    bool centred = Math.Abs(sliderLeft + width / 2f - (trackLeft + track.Size.X / 2f)) <= Tolerance;
+                    bool handleInside = handleLeft >= trackLeft - Tolerance && handleRight <= trackRight + Tolerance;
+                    bool handleAtValue = Math.Abs(handleLeft - (sliderLeft + (width - handle.Size.X) * ratio)) <= Tolerance;
+                    bool fillMeetsHandle = Math.Abs(fillLeft - sliderLeft) <= Tolerance && fillRight >= handleLeft - Tolerance && fillRight <= handleRight + Tolerance;
+                    ctx.Check(prefix + ".geometry-" + position.Key, slider.ValueInt == position.Value && centred && handleInside && handleAtValue && fillMeetsHandle,
+                        "at " + position.Value + "%: slider centred on the track, handle inside the track at the value, fill from the slider's left edge to the handle",
+                        "value " + slider.ValueInt + ", track " + (int)trackLeft + ".." + (int)trackRight + ", slider " + (int)sliderLeft + ".." + (int)(sliderLeft + width)
+                        + ", handle " + (int)handleLeft + ".." + (int)handleRight + ", fill " + (int)fillLeft + ".." + (int)fillRight
+                        + ", centred " + centred + ", inside " + handleInside + ", at-value " + handleAtValue + ", fill-meets " + fillMeetsHandle
+                        + "; crop OverviewSlider " + (int)area.GlobalPosition.X + "," + (int)area.GlobalPosition.Y + "," + (int)area.Size.X + "," + (int)area.Size.Y);
+                    foreach (ScenarioStep step in ctx.Screenshot("slider-" + position.Key + shotSuffix))
+                    {
+                        yield return step;
+                    }
+                }
+            }
+            finally
+            {
+                // The slider writes the live MCM instance: always put the starting value back.
                 vm.SetSmeltShare(original);
             }
         }

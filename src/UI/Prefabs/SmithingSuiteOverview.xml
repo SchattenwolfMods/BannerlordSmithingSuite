@@ -55,15 +55,15 @@
                             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="440" VerticalAlignment="Center" Text="@SmeltShareText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Left" />
                             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="42" VerticalAlignment="Center">
                               <Children>
-                                <SliderWidget Id="SmeltShareSlider" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Filler="Filler" Handle="SliderHandle" MaxValueInt="100" MinValueInt="0" ValueInt="@SmeltSharePercent" IsDiscrete="true" DiscreteIncrementInterval="5" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" DoNotUpdateHandleSize="true">
+                                <SliderWidget Id="SmeltShareSlider" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="338" HorizontalAlignment="Center" VerticalAlignment="Center" Filler="Filler" Handle="SliderHandle" MaxValueInt="100" MinValueInt="0" ValueInt="@SmeltSharePercent" IsDiscrete="true" DiscreteIncrementInterval="5" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" DoNotUpdateHandleSize="true">
                                   <Children>
-                                    <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="362" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="SPClan.Slider.Canvas" />
+                                    <ImageWidget Id="SliderTrack" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="362" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="SPClan.Slider.Canvas" />
                                     <ImageWidget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="345" SuggestedHeight="35" VerticalAlignment="Center" Brush="SPClan.Slider.Fill" ClipContents="true" UpdateChildrenStates="true">
                                       <Children>
                                         <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="345" SuggestedHeight="35" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="SPClan.Slider.Fill" />
                                       </Children>
                                     </ImageWidget>
-                                    <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="65" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="SPClan.Slider.Frame" />
+                                    <ImageWidget Id="SliderFrame" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="65" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="SPClan.Slider.Frame" />
                                     <ImageWidget Id="SliderHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="38" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="SPClan.Slider.Handle" DoNotAcceptEvents="true" />
                                   </Children>
                                 </SliderWidget>

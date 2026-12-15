@@ -330,6 +330,11 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
+                foreach (ScenarioStep step in SliderPositionsPart(ctx, "de.slider", "-de", FindLayer(holder.Screen).UIContext.Root, vm))
+                {
+                    yield return step;
+                }
+
                 foreach (ScenarioStep step in CloseByClick(ctx, "de.close", holder.Screen, false))
                 {
                     yield return step;

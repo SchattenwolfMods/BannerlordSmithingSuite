@@ -22,16 +22,22 @@ using TestRig.Harness.Logic;
 namespace SmithingSuite.Scenarios
 {
     /// <summary>
-    /// SM-6a (AC11, structure): puts the main party into a town and opens the Smithy overview window
-    /// by pushing the overview screen directly (the town option is now the one-click run; step 2 of
-    /// SPEC-SLICE10 opens it from the crafting screen) with the real connector and trace. Then walks the live Gauntlet
+    /// SM-6a (AC11, structure) and SPEC-SLICE10 AC-E2..E5: puts the main party into a town, opens the crafting screen
+    /// through vanilla's "town_smithy" option, checks our "Smithy overview" button in all three modes (found, visible,
+    /// before the hero popup in draw order, covering no vanilla widget; screenshots crafting-smelting/-forge/-refine)
+    /// and opens the overview window like a player: a real widget click (ButtonWidget.HandleClick) on the button, with the
+    /// real connector and trace. Then walks the live Gauntlet
     /// widget tree and checks the sections, the 9 material rows, the smith list and the Execute
     /// button state and takes screenshots; closing through the VM's close command must execute nothing (roster and
     /// stamina snapshot identical). With an empty plan the Execute button must be disabled. After each
-    /// close the O3 checks of SPEC-SLICE8-UI run: the town menu, the time mode, the date and the
-    /// focused layer are as before opening. The party leaves the town again in the finally block.
+    /// close the O3 checks of SPEC-SLICE8-UI run (the town menu, the time mode, the date and the
+    /// focused layer are as before opening) and the E4 checks (the crafting screen is on top again, the game state is still
+    /// CraftingState, the focused layer is one of its layers). One opening closes through the VM's close command (the Close
+    /// button), one through the screen's Close() as the Esc branch of its frame tick calls it (the key itself is not injected).
+    /// A smelting part (AC-E5) selects the stack in the crafting screen, smelts it in the window and checks the crafting
+    /// view model shows the new stock and stamina after the close. The crafting state is popped and the party leaves the town in the finally block.
     /// </summary>
-    public sealed class OverviewWindowScenario : IScenario
+    public sealed partial class OverviewWindowScenario : IScenario
     {
         private const int ScreenWaitTicks = 60;
         private const int MaterialRowCount = 9;
@@ -86,22 +92,33 @@ namespace SmithingSuite.Scenarios
 
                 CheckSmithingOptions(ctx);
 
-                // Part 1: a non-empty plan, opened through the town menu option.
-                OpenState openState1 = OpenState.Capture();
-                OpenFromTownMenu(ctx, "window");
-                SmithyOverviewScreen screen = null;
-                for (int tick = 0; tick < ScreenWaitTicks; tick++)
+                // The crafting screen, opened through vanilla's town_smithy option; it stays open for all parts.
+                var crafting = new CraftingRef();
+                foreach (ScenarioStep step in CraftingEntry.Enter(ctx, "crafting", crafting))
                 {
-                    yield return ScenarioStep.Ticks(1);
-                    screen = ScreenManager.TopScreen as SmithyOverviewScreen;
-                    if (screen != null && DataSource(screen) != null && FindLayer(screen) != null)
-                    {
-                        break;
-                    }
-
-                    screen = null;
+                    yield return step;
                 }
 
+                if (!crafting.IsUp)
+                {
+                    yield break;
+                }
+
+                // AC-E2: the button in all three modes.
+                foreach (ScenarioStep step in ButtonLayoutPart(ctx, crafting))
+                {
+                    yield return step;
+                }
+
+                // Part 1: a non-empty plan, opened by clicking the button on the crafting screen.
+                var holder1 = new ScreenRef();
+                foreach (ScenarioStep step in OpenOverviewByClick(ctx, "window", holder1))
+                {
+                    yield return step;
+                }
+
+                OpenState openState1 = holder1.State;
+                SmithyOverviewScreen screen = holder1.Screen;
                 bool up = screen != null;
                 ctx.Check("window.top", up, "SmithyOverviewScreen on top with a data source and a Gauntlet layer",
                     up ? "ok" : "not up after " + ScreenWaitTicks + " ticks, top screen: " + (ScreenManager.TopScreen?.GetType().Name ?? "null"));
@@ -149,6 +166,11 @@ namespace SmithingSuite.Scenarios
                 CheckTexts(ctx, vm);
                 ctx.Check("window.reasons-filled", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "every reason line is non-empty", vm.Reasons.Count + " lines");
 
+                foreach (ScenarioStep step in ctx.Screenshot("overview-from-crafting"))
+                {
+                    yield return step;
+                }
+
                 foreach (ScenarioStep step in ctx.Screenshot("overview-filled"))
                 {
                     yield return step;
@@ -165,6 +187,12 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("close.executes-nothing", afterClose == before, "roster and stamina identical to before opening",
                     afterClose == before ? "identical" : "before " + before + " / after " + afterClose);
 
+                // Part 1a (AC-E5): the crafting screen shows the new stock and stamina after a run in the window.
+                foreach (ScenarioStep step in RefreshPart(ctx, fixture))
+                {
+                    yield return step;
+                }
+
                 // Part 1b: leave the weapon stack out, re-plan, execute exactly that plan.
                 foreach (ScenarioStep step in LeftOutPart(ctx, fixture))
                 {
@@ -175,21 +203,14 @@ namespace SmithingSuite.Scenarios
                 fixture.RefillStamina();
                 fixture.Stash.Clear();
                 ctx.Check("empty.setup", fixture.Stash.CountLeft() == 0, "0 smithing inputs left", fixture.Stash.CountLeft().ToString());
-                OpenState openState2 = OpenState.Capture();
-                OpenFromTownMenu(ctx, "empty.window");
-                SmithyOverviewScreen emptyScreen = null;
-                for (int tick = 0; tick < ScreenWaitTicks; tick++)
+                var holder2 = new ScreenRef();
+                foreach (ScenarioStep step in OpenOverviewByClick(ctx, "empty.window", holder2))
                 {
-                    yield return ScenarioStep.Ticks(1);
-                    emptyScreen = ScreenManager.TopScreen as SmithyOverviewScreen;
-                    if (emptyScreen != null && DataSource(emptyScreen) != null && FindLayer(emptyScreen) != null)
-                    {
-                        break;
-                    }
-
-                    emptyScreen = null;
+                    yield return step;
                 }
 
+                OpenState openState2 = holder2.State;
+                SmithyOverviewScreen emptyScreen = holder2.Screen;
                 bool emptyUp = emptyScreen != null;
                 ctx.Check("empty.window.top", emptyUp, "SmithyOverviewScreen on top again", emptyUp ? "ok" : "not up");
                 if (emptyUp)
@@ -222,6 +243,11 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
+                foreach (ScenarioStep step in CloseCrafting(ctx, crafting))
+                {
+                    yield return step;
+                }
+
                 foreach (ScenarioStep step in TownFixture.LeaveTown())
                 {
                     yield return step;
@@ -237,6 +263,12 @@ namespace SmithingSuite.Scenarios
                 while (ScreenManager.TopScreen is SmithyOverviewScreen)
                 {
                     ScreenManager.PopScreen();
+                }
+
+                // Then the crafting state, so the town menu is back before the party leaves.
+                while (Game.Current.GameStateManager.ActiveState is CraftingState)
+                {
+                    Game.Current.GameStateManager.PopState();
                 }
 
                 fixture.Restore(ctx);
@@ -321,27 +353,6 @@ namespace SmithingSuite.Scenarios
             }
         }
 
-        // Like a player: look the option up by id in the live menu, require its condition (Craft gate) to
-        // hold and the option to be enabled, then run the consequence through the menu (RunMenuOptionConsequence
-        // is what a click ends in). Throws (scenario Error) when the town menu or the option is missing:
-        // there is no silent fallback to SmithyOverviewScreen.Open.
-        private static void OpenFromTownMenu(IScenarioContext ctx, string prefix)
-        {
-            MenuContext context = Campaign.Current.CurrentMenuContext;
-            GameMenu menu = context == null ? null : context.GameMenu;
-            bool inTown = menu != null && menu.StringId == "town";
-            ctx.Check(prefix + ".town-menu", inTown, "current menu is 'town'", menu == null ? "no menu" : menu.StringId);
-            if (!inTown)
-            {
-                throw new InvalidOperationException("OpenFromTownMenu: the current menu is not 'town'");
-            }
-
-            // The town option no longer opens the window (SPEC-SLICE10 E1); step 2 replaces this with the
-            // crafting-screen click. Until then open the screen directly, as the window code path is unchanged.
-            string settlementName = Settlement.CurrentSettlement != null ? Settlement.CurrentSettlement.Name.ToString() : "?";
-            SmithyOverviewScreen.Open(new SmithingConnector(), new SmithingLogTrace(), settlementName);
-        }
-
         // O3: after the window is gone the game is as the town menu left it.
         private static void CheckAfterClose(IScenarioContext ctx, string prefix, OpenState before)
         {
@@ -368,11 +379,13 @@ namespace SmithingSuite.Scenarios
             bool focusOk = focus != null && ScreenManager.TopScreen != null && ScreenManager.TopScreen.Layers.Contains(focus);
             ctx.Check(prefix + ".o3-focus", focusOk, "FocusedLayer is a layer of the top screen",
                 focus == null ? "null (before: " + (before.FocusedLayer == null ? "null" : before.FocusedLayer.GetType().Name) + ")" : focus.GetType().Name);
+            CheckCraftingAfterClose(ctx, prefix);
         }
 
         private sealed class ScreenRef
         {
             public SmithyOverviewScreen Screen;
+            public OpenState State;
         }
 
         private static IEnumerable<ScenarioStep> WaitForScreen(ScreenRef result)
@@ -432,13 +445,13 @@ namespace SmithingSuite.Scenarios
             fixture.Roster.AddToCounts(DefaultItems.HardWood, 2 * SecondWeaponCount);
             yield return ScenarioStep.Ticks(1);
 
-            OpenState open = OpenState.Capture();
-            OpenFromTownMenu(ctx, "leftout.window");
             var holder = new ScreenRef();
-            foreach (ScenarioStep step in WaitForScreen(holder))
+            foreach (ScenarioStep step in OpenOverviewByClick(ctx, "leftout.window", holder))
             {
                 yield return step;
             }
+
+            OpenState open = holder.State;
 
             bool up = holder.Screen != null;
             ctx.Check("leftout.window.top", up, "SmithyOverviewScreen on top", up ? "ok" : "not up");
@@ -562,13 +575,13 @@ namespace SmithingSuite.Scenarios
                 }
             }
 
-            OpenState open = OpenState.Capture();
-            OpenFromTownMenu(ctx, "hardwood.window");
             var holder = new ScreenRef();
-            foreach (ScenarioStep step in WaitForScreen(holder))
+            foreach (ScenarioStep step in OpenOverviewByClick(ctx, "hardwood.window", holder))
             {
                 yield return step;
             }
+
+            OpenState open = holder.State;
 
             bool up = holder.Screen != null;
             ctx.Check("hardwood.window.top", up, "SmithyOverviewScreen on top", up ? "ok" : "not up");
@@ -605,13 +618,13 @@ namespace SmithingSuite.Scenarios
             ctx.Check("hardwood2.refine-reason", reasons2.Any(r => r.Kind == PlanGapKind.NoRefineMaterials) && !reasons2.Any(r => r.Kind == PlanGapKind.NoReasonFound),
                 "refine reason kind is NoRefineMaterials and no reason is the fallback", string.Join(",", reasons2.Select(r => r.Kind.ToString())));
 
-            OpenState open2 = OpenState.Capture();
-            OpenFromTownMenu(ctx, "hardwood2.window");
             var holder2 = new ScreenRef();
-            foreach (ScenarioStep step in WaitForScreen(holder2))
+            foreach (ScenarioStep step in OpenOverviewByClick(ctx, "hardwood2.window", holder2))
             {
                 yield return step;
             }
+
+            OpenState open2 = holder2.State;
 
             bool up2 = holder2.Screen != null;
             ctx.Check("hardwood2.window.top", up2, "SmithyOverviewScreen on top", up2 ? "ok" : "not up");
@@ -625,9 +638,11 @@ namespace SmithingSuite.Scenarios
             List<string> lines2 = vm2.Reasons.Select(r => r.Text).ToList();
             ctx.Check("hardwood2.window-refine", lines2.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal)) && !lines2.Any(l => l.StartsWith("No reason found", StringComparison.Ordinal)),
                 "a refine reason line is shown and no 'No reason found' line", string.Join(" | ", lines2));
-            vm2.ExecuteClose();
+            // The Esc path: the key is not injected, so this calls the screen's Close() exactly as the Exit-hotkey branch of
+            // its OnFrameTick does (the other openings close through the VM's close command, the Close button).
+            CloseLikeEsc(holder2.Screen);
             yield return ScenarioStep.Ticks(2);
-            CheckAfterClose(ctx, "hardwood2.close", open2);
+            CheckAfterClose(ctx, "hardwood2.close.esc-path", open2);
         }
 
         private static string MaterialName(OverviewFixture fixture, int ordinal)

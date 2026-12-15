@@ -312,10 +312,11 @@ In-game (test rig / owner):
       the run equals `preview.After` (SM-4 save with wood, charcoal 0).
 - [x] AC13 SM-6: the scenario changes inventory between `Preview` and `Execute` -> nothing executed,
       re-plan shown/logged.
-- [ ] G0 Screenshot: advisor popup renders (precondition for AC14-AC15).
-- [ ] AC14 Advisor shows real piece names and "difficulty D / skill S"; switching smith changes S and
-      re-searches.
-- [ ] AC15 Apply sets pieces and slider scales to the suggestion, spends nothing, and one Undo restores
+- [x] G0 Screenshot: advisor popup renders (precondition for AC14-AC15).
+- [x] AC14 Advisor shows real piece names and "difficulty D / skill S"; switching smith changes S and
+      re-searches. (Names and "difficulty / skill" proven on the rig; the smith switch is proven at
+      planner level only, the test save has one smith.)
+- [x] AC15 Apply sets pieces and slider scales to the suggestion, spends nothing, and one Undo restores
       the previous design; with the mixin failing the vanilla screen still works (SPEC-SLICE4-5 AC15).
 
 ## Implementation steps
@@ -377,3 +378,4 @@ Steps 7-9 change no prefab and may land before G0; their in-game acceptance (AC1
   in-game look (screenshot proof) of the two-line status line and the German widths.
 - 2026-12-15: rig job `20261215-075049-5835` (branch `feat/slice8-overview` 01c3a7e) 8/8 Passed. `smithing.overview-window` proves the window opens from code like the town option, the prefab loads (O5) with all 15 section/button widgets and 9 material rows, Execute is enabled/disabled with the plan, and closing executes nothing; `smithing.overview-stale` proves AC13 (stale -> 0 actions, state unchanged) and AC12 (14/14 executed in planned order, live stock == `preview.After`). Still open: G1/AC11 visual proof (screenshot, rig feature in progress), O3 (town-menu push), G0/AC14-AC15 and step 10.
 - 2026-12-15: rig job `20261215-102736-f843` (8/8): G1 and AC11 proven by screenshot (`screens/smithing.overview-window__overview-filled.png`, `__overview-empty.png`, 1760x1440, all sections rendered, Execute greyed out with an empty plan). O3 proven: the window opens through the real town menu option `smithingsuite_overview` (town menu, condition true), and after closing the menu is still `town`, time mode unchanged (Stop), 0 s campaign time passed, the previous top screen and its focus are back. Still open: G0/AC14-AC15 and step 10.
+- 2026-12-15: step 10 (Apply) built and G0/AC14/AC15 proven on the rig, job `20261215-123539-e90d` and, after the last review fixes (72adb96), job `20261215-124017-7a08` (9/9 each, scenario `smithing.advisor-apply`). G0: screenshot `screens/smithing.advisor-apply__advisor-popup.png` shows all five axes, the explanation with player-facing piece names and "difficulty 50 / skill 250", and Suggest/Context/Apply inside the frame (the first attempt, job `20261215-120414-efb7`, showed axis rows stretched to the body height; fixed by a fixed-height hover catcher, guarded by the check `popup.buttons-inside-frame`). AC15: Apply sets pieces and slider scales, spends no gold, material or stamina, and one vanilla Undo restores the previous design, also after Apply, Apply. A weapon class change (vanilla builds a new `Crafting`) followed by Suggest and Apply writes the new `Crafting` and leaves the old one untouched; fail-before was job `20261215-122539-aba1` (the advisor read the template id from `WeaponDesignVM.CurrentCraftedWeaponTemplateId`, which only `RefreshValues` updates). Apply is disabled with a reason hint when there is no suggestion, the weapon type or smith changed, the design already matches, the crafting screen or the Undo history cannot be read.

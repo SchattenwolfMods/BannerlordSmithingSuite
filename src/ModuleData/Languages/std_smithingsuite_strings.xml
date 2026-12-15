@@ -21,6 +21,19 @@
     <string id="SmithingSuite_Advisor_SuggestHint" text="Search this template's unlocked pieces for the best-scoring design your smith can actually craft. Runs under a time budget and reports the best design found." />
     <string id="SmithingSuite_Advisor_ContextHint" text="Switch the scoring weights between fighting on foot and fighting from horseback." />
     <string id="SmithingSuite_Advisor_CloseHint" text="Close the advisor and go back to the design." />
+    <string id="SmithingSuite_Advisor_Apply" text="Apply" />
+    <string id="SmithingSuite_Advisor_ApplyHint" text="Set the suggested pieces and sizes on your design. Nothing is spent, and one Undo restores your previous design." />
+    <string id="SmithingSuite_Advisor_ApplyHint_OtherTemplate" text="The suggestion was made for another weapon type. Press Suggest Best again." />
+    <string id="SmithingSuite_Advisor_ApplyHint_AlreadyCurrent" text="Your design already matches the suggestion." />
+    <string id="SmithingSuite_Advisor_ApplyHint_NoSuggestion" text="No suggestion to apply yet. Press Suggest Best first." />
+    <string id="SmithingSuite_Advisor_ApplyFailed" text="The suggestion could not be applied. Your design is unchanged." />
+    <string id="SmithingSuite_Advisor_ApplyFailedNotRestored" text="The suggestion could not be applied and the design could not be restored - press Undo." />
+    <string id="SmithingSuite_Advisor_ApplyHint_OtherSmith" text="The suggestion was made for another smith. Press Suggest Best again." />
+    <string id="SmithingSuite_Advisor_ApplyHint_NoCrafting" text="The crafting screen could not be read, so nothing can be applied right now." />
+    <string id="SmithingSuite_Advisor_ApplyHint_NoUndo" text="Apply is off because the game's Undo history could not be read, so your previous design could not be kept." />
+    <string id="SmithingSuite_Advisor_ApplyFailedNoUndo" text="The suggestion could not be applied and your design may have changed. Undo cannot restore it - please check your design." />
+    <string id="SmithingSuite_Advisor_ApplyDoneStale" text="Applied. The advisor display may be out of date - press Suggest Best to refresh." />
+    <string id="SmithingSuite_Advisor_ApplyHint_Invalid" text="The suggestion cannot be set on this design. Press Suggest Best again." />
     <string id="SmithingSuite_Advisor_ContextButton_Mounted" text="Context: Mounted" />
     <string id="SmithingSuite_Advisor_ContextButton_OnFoot" text="Context: On Foot" />
 

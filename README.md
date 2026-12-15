@@ -69,8 +69,8 @@ settlements.
 
 ## Status
 
-**In testing. Not released.** Production automation has been verified in-game; the crafting advisor
-panel has not yet been confirmed on screen. Expect rough edges.
+**In testing. Not released.** Production automation, the smithy overview window and the crafting
+advisor (including Apply) have been verified in-game on the test rig. Expect rough edges.
 
 ## Design documents
 

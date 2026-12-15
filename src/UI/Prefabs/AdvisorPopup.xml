@@ -25,7 +25,7 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.6" />
 
     <!--Popup container - CraftingHeroPopup.xml line 24.-->
-    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="580" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="640" VerticalAlignment="Center" HorizontalAlignment="Center">
       <Children>
 
         <!--Contents container, inset so the close button can overhang the corner - CraftingHeroPopup.xml line 27.-->
@@ -92,8 +92,14 @@
                           </Children>
                         </ListPanel>
 
-                        <!--Hover catcher: swaps the explanation block below to this axis's reason.-->
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteHoverAxis" Command.HoverEnd="ExecuteUnhoverAxis" />
+                        <!--
+                        Hover catcher: swaps the explanation block below to this axis's reason. Its
+                        height is fixed (about the row's own height) on purpose: a StretchToParent height
+                        inside this CoverChildren wrapper makes Gauntlet measure every row as tall as the
+                        whole popup body, so only the first row fit and the rest (and the explanation and
+                        all buttons) were pushed below the frame.
+                        -->
+                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" Command.HoverBegin="ExecuteHoverAxis" Command.HoverEnd="ExecuteUnhoverAxis" />
 
                       </Children>
                     </Widget>
@@ -117,19 +123,63 @@
                     same size vanilla gives its own two buttons with this brush (CraftingCategory.xml
                     lines 115 and 133). The label margins are copied from there too.
                     -->
-                    <ButtonWidget Id="AdvisorSuggestButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41" MarginRight="10" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteSuggestBest" IsEnabled="@AdvisorIsSuggestButtonEnabled" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="0">
+                    <!--
+                    Each button sits in an always-enabled fixed-size wrapper (same shape as
+                    SmithingSuiteOverview.xml's ExecuteWrapper): a disabled widget gets no hover and a
+                    HintWidget only fires on its direct parent's hover, so the sibling HintWidget on the
+                    wrapper is what shows the hint while the button is disabled. While the button is
+                    enabled, hover lands on the button and its own inner hint shows. The wrapper has a
+                    fixed size, so the StretchToParent children inside it do not feed back into the
+                    CoverChildren row (the layout trap behind the axis rows' fixed-height catcher).
+                    -->
+                    <Widget Id="AdvisorSuggestWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41" MarginRight="10">
+                      <Children>
+                    <ButtonWidget Id="AdvisorSuggestButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteSuggestBest" IsEnabled="@AdvisorIsSuggestButtonEnabled" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="0">
                       <Children>
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="5" MarginBottom="3" MarginLeft="3" MarginRight="3" Text="@AdvisorSuggestButtonText" Brush="Crafting.Mode.Selection.Text" />
                         <HintWidget DataSource="{AdvisorSuggestHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                       </Children>
                     </ButtonWidget>
+                    <HintWidget DataSource="{AdvisorSuggestHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                      </Children>
+                    </Widget>
 
-                    <ButtonWidget Id="AdvisorContextButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteToggleMountedContext" IsSelected="@AdvisorIsMounted" DominantSelectedState="true" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="1">
+                    <Widget Id="AdvisorContextWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41">
+                      <Children>
+                    <ButtonWidget Id="AdvisorContextButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteToggleMountedContext" IsSelected="@AdvisorIsMounted" DominantSelectedState="true" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="1">
                       <Children>
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="5" MarginBottom="3" MarginLeft="3" MarginRight="3" Text="@AdvisorContextButtonText" Brush="Crafting.Mode.Selection.Text" />
                         <HintWidget DataSource="{AdvisorContextHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                       </Children>
                     </ButtonWidget>
+                    <HintWidget DataSource="{AdvisorContextHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                      </Children>
+                    </Widget>
+
+                  </Children>
+                </ListPanel>
+
+                <!--
+                Apply gets its own row: two 269 wide buttons already fill the body width. Same brush and
+                size as the row above. Disabled (greyed) when there is nothing to apply; the hint
+                then says why, so the player is never left guessing - shown by the HintWidget on the
+                always-enabled wrapper, because a disabled button gets no hover (see the wrapper note above).
+                -->
+                <NavigationScopeTargeter ScopeID="SmithingSuiteAdvisorApplyScope" ScopeParent="..\AdvisorApplyRow" ScopeMovements="Horizontal" />
+                <ListPanel Id="AdvisorApplyRow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <Children>
+
+                    <Widget Id="AdvisorApplyWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41">
+                      <Children>
+                    <ButtonWidget Id="AdvisorApplyButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteApplySuggestion" IsEnabled="@AdvisorIsApplyEnabled" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="0">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="5" MarginBottom="3" MarginLeft="3" MarginRight="3" Text="@AdvisorApplyButtonText" Brush="Crafting.Mode.Selection.Text" />
+                        <HintWidget DataSource="{AdvisorApplyHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                      </Children>
+                    </ButtonWidget>
+                    <HintWidget DataSource="{AdvisorApplyHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                      </Children>
+                    </Widget>
 
                   </Children>
                 </ListPanel>

@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stamina now and after, every smelt and refine with its reason, the material table before and
   after, and the protected stacks with their reason. Execute asks for confirmation and runs exactly
   the shown plan; a changed inventory executes nothing and re-plans.
+- Crafting advisor: an Apply button sets the suggested pieces and part sizes on your design. It
+  costs nothing, and one Undo restores your previous design. When Apply is not possible (no
+  suggestion yet, another weapon type or smith, design already matches) the button is greyed out
+  and its tooltip says why.
 - German translation of all texts.
 
 ### Fixed

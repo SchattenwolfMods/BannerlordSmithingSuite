@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Reflection;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using SmithingSuite.Advisor;
 using SmithingSuite.Integration;
 using static SmithingSuite.Advisor.AdvisorPresentation;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
@@ -77,12 +80,11 @@ namespace SmithingSuite.UI
         // assigned in CraftingVM.ExecuteMainAction() - i.e. only after the player clicks the final
         // Craft button - so during design it was always null and the advisor never had data. The fix
         // reads the same private Crafting field vanilla's own WeaponDesignVM.RefreshStats() reads,
-        // via reflection (WeaponDesignVM exposes no public accessor for it). Cached once resolved
-        // (the field's presence cannot change at runtime for a given game version); if resolution
-        // fails, _cachedCrafting stays null and the NEXT call retries rather than latching a
-        // transient miss as permanent - a future game patch renaming the field must not permanently
-        // disable the advisor any more than a genuine one-frame timing miss should.
-        private Crafting _cachedCrafting;
+        // via reflection (WeaponDesignVM exposes no public accessor for it). The INSTANCE is never
+        // cached: a weapon class change makes vanilla build a new Crafting and hand it to
+        // WeaponDesignVM.OnCraftingLogicRefreshed, so a held reference would silently point at a
+        // stale object (Apply would write into it). It is resolved afresh on every use, and a failed
+        // resolution simply retries on the next call.
 
         // One-shot, separate from _hasLoggedFailure (which covers the generic try/catch fail-safe):
         // this is a specific, actionable diagnosis - "the _crafting field is gone" - that must name
@@ -130,6 +132,17 @@ namespace SmithingSuite.UI
         private BasicTooltipViewModel _advisorContextHint;
         private BasicTooltipViewModel _advisorCloseHint;
 
+        // Apply (SPEC-SLICE8-UI.md Part 2 (b)): the last LEGAL suggestion, kept so the button can
+        // replay it, plus the planner's current verdict on it (drives enabled state and the hint).
+        private DesignCandidate _lastSuggestion;
+        private ApplyAvailability _applyAvailability = ApplyAvailability.NoSuggestion;
+        private bool _advisorIsApplyEnabled;
+        private string _advisorApplyButtonText;
+        private BasicTooltipViewModel _advisorApplyHint;
+        // The smith (active crafting hero id) the suggestion was computed for; null when unknown.
+        private string _lastSuggestionSmithId;
+        private bool _hasLoggedHistoryUnreadable;
+
         public WeaponDesignAdvisorMixin(WeaponDesignVM vm) : base(vm)
         {
             // Bridged once when the crafting screen (and this mixin) is constructed (code review
@@ -165,6 +178,10 @@ namespace SmithingSuite.UI
             AdvisorSuggestHint = Hint(AdvisorTextRenderer.SuggestHint);
             AdvisorContextHint = Hint(AdvisorTextRenderer.ContextHint);
             AdvisorCloseHint = Hint(AdvisorTextRenderer.CloseHint);
+            AdvisorApplyButtonText = AdvisorTextRenderer.ApplyButton;
+            // Evaluated at hover time, so the one instance always explains the CURRENT state. The
+            // popup shows it from an always-enabled wrapper (a disabled button gets no hover).
+            AdvisorApplyHint = new BasicTooltipViewModel(() => AdvisorTextRenderer.ApplyHint(_applyAvailability));
 
             // One-shot, unconditional (the constructor itself only ever runs once per mixin
             // instance): confirms UIExtenderEx actually constructed this mixin, distinct from the
@@ -275,6 +292,60 @@ namespace SmithingSuite.UI
             }
         }
 
+        /// <summary>The last legal suggestion Apply would replay, or null. Read-only; the rig scenario compares the design against it.</summary>
+        public DesignCandidate LastSuggestion
+        {
+            get { return _lastSuggestion; }
+        }
+
+        /// <summary>Why Apply is or is not available right now (the key behind the button's enabled state and hint).</summary>
+        public ApplyAvailability ApplyState
+        {
+            get { return _applyAvailability; }
+        }
+
+        [DataSourceProperty]
+        public bool AdvisorIsApplyEnabled
+        {
+            get { return _advisorIsApplyEnabled; }
+            set
+            {
+                if (value != _advisorIsApplyEnabled)
+                {
+                    _advisorIsApplyEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorApplyButtonText
+        {
+            get { return _advisorApplyButtonText; }
+            set
+            {
+                if (value != _advisorApplyButtonText)
+                {
+                    _advisorApplyButtonText = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public BasicTooltipViewModel AdvisorApplyHint
+        {
+            get { return _advisorApplyHint; }
+            set
+            {
+                if (value != _advisorApplyHint)
+                {
+                    _advisorApplyHint = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         /// <summary>
         /// The single explanation block under the axis rows: the verdict (or the latest suggestion)
         /// by default, and the hovered axis's reason for as long as the pointer stays on that row.
@@ -379,6 +450,21 @@ namespace SmithingSuite.UI
         public override void OnRefresh()
         {
             RefreshFromCurrentItem(force: false);
+            // Apply's availability depends on the live design INCLUDING piece sizes, which the cheap
+            // identity check above does not see (vanilla's piece view models stay at 100 %). Only
+            // after a suggestion exists, so an idle advisor still costs nothing per refresh.
+            if (_lastSuggestion != null)
+            {
+                try
+                {
+                    UpdateApplyState();
+                }
+                catch (Exception ex)
+                {
+                    AdvisorIsPopupOpen = false;
+                    LogFailureOnce(ex);
+                }
+            }
         }
 
         public override void OnFinalize()
@@ -398,6 +484,19 @@ namespace SmithingSuite.UI
                 // Forced re-score: this fires on a smith switch, where no piece changed. Cheap path
                 // only (never the optimizer), like the context toggle.
                 RefreshFromCurrentItem(force: true);
+                // A different smith makes the stored suggestion stale (skill cap, difficulty).
+                if (_lastSuggestion != null)
+                {
+                    try
+                    {
+                        UpdateApplyState();
+                    }
+                    catch (Exception ex)
+                    {
+                        AdvisorIsPopupOpen = false;
+                        LogFailureOnce(ex);
+                    }
+                }
             }
         }
 
@@ -493,14 +592,23 @@ namespace SmithingSuite.UI
                     return;
                 }
 
-                PieceCatalogue catalogue = BuildCatalogue(vm);
+                // The template comes from the LIVE Crafting, not from vm.CurrentCraftedWeaponTemplateId (see LiveTemplateId).
+                // No stale fallback for the search: without a live Crafting there is nothing to optimize for.
+                string templateId = ResolveCrafting()?.CurrentCraftingTemplate?.StringId;
+                if (string.IsNullOrEmpty(templateId))
+                {
+                    SetBaseExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
+                    return;
+                }
+
+                PieceCatalogue catalogue = BuildCatalogue(vm, templateId);
                 if (catalogue.AvailablePieces.Count == 0)
                 {
                     SetBaseExplanation(AdvisorTextRenderer.NoUnlockedPieces);
                     return;
                 }
 
-                DesignCandidate seed = BuildSeed(vm);
+                DesignCandidate seed = BuildSeed(vm, templateId);
                 MountedContext context = CurrentContext();
                 ScoreWeights weights = ScoreWeights.ForContext(context);
 
@@ -526,7 +634,12 @@ namespace SmithingSuite.UI
 
                 LogIfAbortedOnTime(result, searchClock.ElapsedMilliseconds, timeBudgetMs, evaluationBudget);
 
-                SetBaseExplanation(AdvisorTextRenderer.Suggestion(DescribeSuggestion(result, skill)));
+                SuggestionData described = DescribeSuggestion(result, skill);
+                SetBaseExplanation(AdvisorTextRenderer.Suggestion(described));
+                // Only a verified, legal design may ever be applied (FINDING 1): a refusal clears it.
+                _lastSuggestion = described.Key == AdvisorSuggestionKey.Suggestion ? result.Best : null;
+                _lastSuggestionSmithId = CurrentSmithId();
+                UpdateApplyState();
             }
             catch (Exception ex)
             {
@@ -537,6 +650,339 @@ namespace SmithingSuite.UI
             {
                 AdvisorIsBusy = false;
             }
+        }
+
+        /// <summary>
+        /// Apply (SPEC-SLICE8-UI.md D7, D8): puts the last suggestion on the design through vanilla's
+        /// own public path - per slot <see cref="WeaponDesignVM.SwitchToPiece"/> (which resets the
+        /// piece to 100 %) then <see cref="Crafting.ScaleThePiece"/>, mirroring vanilla's internal
+        /// <c>SetDesignManually</c> - then <see cref="WeaponDesignVM.RefreshItem"/> and ONE
+        /// <see cref="Crafting.UpdateHistory"/>, so a single vanilla Undo restores the previous
+        /// design. Spends nothing (materials, gold and stamina are only touched by vanilla's Craft).
+        /// No confirmation: it is reversible. Everything that can be checked is checked before the
+        /// first change; if a vanilla call still throws, the previous design is put back, the failure
+        /// is logged and shown, and the vanilla screen is left alone (SPEC-SLICE4-5.md AC15).
+        /// </summary>
+        public void ExecuteApplySuggestion()
+        {
+            try
+            {
+                WeaponDesignVM vm = ViewModel;
+                if (vm == null || AdvisorIsBusy)
+                {
+                    return;
+                }
+
+                ApplyPlan plan = UpdateApplyState();
+                if (plan.Availability != ApplyAvailability.Available)
+                {
+                    // A click can arrive on a stale enabled button (e.g. the smith changed): say why
+                    // nothing happens instead of ignoring it silently.
+                    SetBaseExplanation(AdvisorTextRenderer.ApplyHint(plan.Availability));
+                    return;
+                }
+
+                // Fresh on every use: a weapon class change replaces vanilla's Crafting object.
+                Crafting crafting = ResolveCrafting();
+                if (crafting == null || crafting.CurrentCraftingTemplate == null
+                    || crafting.CurrentCraftingTemplate.StringId != _lastSuggestion.TemplateId)
+                {
+                    FailApply("the crafting logic is missing or is for another weapon template than the suggestion", null);
+                    return;
+                }
+
+                var steps = new List<AppliedPiece>();
+                foreach (ApplyOperation op in plan.Operations)
+                {
+                    CraftingPiece piece = FindUnlockedPiece(vm, op);
+                    if (piece == null)
+                    {
+                        FailApply("piece '" + op.PieceId + "' is not an unlocked piece of this design screen", null);
+                        return;
+                    }
+
+                    steps.Add(new AppliedPiece(piece, op.ScalePercentage));
+                }
+
+                List<AppliedPiece> before = ReadCurrentPieces(crafting);
+                bool baselineRecorded = false;
+                try
+                {
+                    // Vanilla records history after each manual change, but not after the screen's
+                    // automatic initial selection - without this, the one Undo would jump to a design
+                    // the player never saw. No-op when the current design is already the recorded one.
+                    EnsureCurrentDesignRecorded(crafting, before);
+                    baselineRecorded = true;
+                    ApplyPieces(vm, crafting, steps);
+                    vm.RefreshItem();
+                    crafting.UpdateHistory();
+                }
+                catch (Exception ex)
+                {
+                    bool restored = RestorePieces(vm, crafting, before);
+                    if (!restored && baselineRecorded)
+                    {
+                        // The half-changed design is not in vanilla's history, so Undo would skip the
+                        // baseline recorded above. Record it, so ONE Undo reaches that baseline.
+                        // Never without a baseline: then the half-applied design would be the only entry.
+                        try
+                        {
+                            crafting.UpdateHistory();
+                        }
+                        catch (Exception historyEx)
+                        {
+                            SmithingLog.Error("WeaponDesignAdvisorMixin: could not record the half-applied design for Undo - " + historyEx.Message);
+                        }
+                    }
+
+                    FailApply("vanilla call failed", ex, restored, baselineRecorded);
+                    return;
+                }
+
+                // The design IS applied from here on: a failure below must never claim otherwise.
+                try
+                {
+                    // Scale-only changes are invisible to the cheap identity check behind OnRefresh (the
+                    // piece view models stay at 100 %), so the axes would stay stale without this.
+                    RefreshFromCurrentItem(force: true);
+                    UpdateApplyState();
+                    SmithingLog.Line("WeaponDesignAdvisorMixin: applied suggestion with " + steps.Count + " pieces");
+                    SmithingLog.Flush();
+                }
+                catch (Exception postEx)
+                {
+                    SmithingLog.Error("WeaponDesignAdvisorMixin: suggestion applied, but refreshing the advisor afterwards failed - "
+                        + postEx.GetType().Name + ": " + postEx.Message);
+                    try
+                    {
+                        SetBaseExplanation(AdvisorTextRenderer.ApplyDoneStaleDisplay);
+                    }
+                    catch (Exception textEx)
+                    {
+                        SmithingLog.Error("WeaponDesignAdvisorMixin: could not show the stale-display note - " + textEx.Message);
+                    }
+
+                    try
+                    {
+                        UpdateApplyState();
+                    }
+                    catch (Exception stateEx)
+                    {
+                        SmithingLog.Error("WeaponDesignAdvisorMixin: could not update the Apply button afterwards - " + stateEx.Message);
+                        AdvisorIsApplyEnabled = false;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                FailApply("unexpected error", ex);
+            }
+        }
+
+        private sealed class AppliedPiece
+        {
+            public CraftingPiece Piece { get; }
+            public int Scale { get; }
+
+            public AppliedPiece(CraftingPiece piece, int scale)
+            {
+                Piece = piece;
+                Scale = scale;
+            }
+        }
+
+        private static void ApplyPieces(WeaponDesignVM vm, Crafting crafting, List<AppliedPiece> pieces)
+        {
+            foreach (AppliedPiece step in pieces)
+            {
+                vm.SwitchToPiece(WeaponDesignElement.CreateUsablePiece(step.Piece, step.Scale));
+                crafting.ScaleThePiece(step.Piece.PieceType, step.Scale);
+            }
+        }
+
+        /// <summary>The live design's valid pieces and sizes, read from the engine's design (the piece view models never carry the size).</summary>
+        private static List<AppliedPiece> ReadCurrentPieces(Crafting crafting)
+        {
+            var pieces = new List<AppliedPiece>();
+            WeaponDesignElement[] used = crafting.SelectedPieces;
+            for (int i = 0; used != null && i < used.Length; i++)
+            {
+                if (used[i] != null && used[i].IsValid && used[i].CraftingPiece != null)
+                {
+                    pieces.Add(new AppliedPiece(used[i].CraftingPiece, used[i].ScalePercentage));
+                }
+            }
+
+            return pieces;
+        }
+
+        /// <summary>Best-effort: puts the pre-Apply design back after a failed Apply; never throws. False when the restore itself failed.</summary>
+        private static bool RestorePieces(WeaponDesignVM vm, Crafting crafting, List<AppliedPiece> before)
+        {
+            try
+            {
+                ApplyPieces(vm, crafting, before);
+                vm.RefreshItem();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                SmithingLog.Error("WeaponDesignAdvisorMixin: could not restore the design after a failed Apply - " + ex.Message);
+                return false;
+            }
+        }
+
+        private static CraftingPiece FindUnlockedPiece(WeaponDesignVM vm, ApplyOperation op)
+        {
+            if (vm.PieceLists == null)
+            {
+                return null;
+            }
+
+            foreach (CraftingPieceListVM pieceList in vm.PieceLists)
+            {
+                if (pieceList?.Pieces == null)
+                {
+                    continue;
+                }
+
+                foreach (CraftingPieceVM pieceVm in pieceList.Pieces)
+                {
+                    CraftingPiece piece = pieceVm?.CraftingPiece?.CraftingPiece;
+                    if (piece != null && pieceVm.PlayerHasPiece && (int)piece.PieceType == op.PieceType && piece.StringId == op.PieceId)
+                    {
+                        return piece;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Adds a history entry for the current design unless vanilla's history already ends in it.
+        /// Reads Crafting's private history (no public accessor); if that is not possible the guard is
+        /// skipped and Apply still works, only the Undo target may then be an older design.
+        /// </summary>
+        private static void EnsureCurrentDesignRecorded(Crafting crafting, List<AppliedPiece> current)
+        {
+            WeaponDesign recorded;
+            if (!TryReadRecordedDesign(crafting, out recorded))
+            {
+                // UpdateApplyState keeps Apply unavailable in this case; never write without the baseline.
+                throw new InvalidOperationException("crafting history is not readable, the Undo baseline cannot be guaranteed");
+            }
+
+            var recordedPieces = new List<AppliedPiece>();
+            if (recorded != null)
+            {
+                foreach (WeaponDesignElement element in recorded.UsedPieces)
+                {
+                    if (element != null && element.IsValid && element.CraftingPiece != null)
+                    {
+                        recordedPieces.Add(new AppliedPiece(element.CraftingPiece, element.ScalePercentage));
+                    }
+                }
+            }
+
+            bool same = recordedPieces.Count == current.Count;
+            for (int i = 0; same && i < current.Count; i++)
+            {
+                same = recordedPieces[i].Piece == current[i].Piece && recordedPieces[i].Scale == current[i].Scale;
+            }
+
+            if (!same)
+            {
+                crafting.UpdateHistory();
+            }
+        }
+
+        private const BindingFlags HistoryFlags = BindingFlags.Instance | BindingFlags.NonPublic;
+        private static readonly FieldInfo HistoryField = typeof(Crafting).GetField("_history", HistoryFlags);
+        private static readonly FieldInfo HistoryIndexField = typeof(Crafting).GetField("_currentHistoryIndex", HistoryFlags);
+
+        /// <summary>
+        /// Reads vanilla's private design history. False = the history cannot be read at all (field
+        /// renamed or retyped); true with a null <paramref name="recorded"/> = readable but empty.
+        /// </summary>
+        private static bool TryReadRecordedDesign(Crafting crafting, out WeaponDesign recorded)
+        {
+            recorded = null;
+            if (HistoryField == null || HistoryIndexField == null || !typeof(List<WeaponDesign>).IsAssignableFrom(HistoryField.FieldType)
+                || HistoryIndexField.FieldType != typeof(int))
+            {
+                return false;
+            }
+
+            // A null list (field present, not yet created) is readable-empty, not unreadable.
+            var history = HistoryField.GetValue(crafting) as List<WeaponDesign>;
+            int index = (int)HistoryIndexField.GetValue(crafting);
+            recorded = history != null && index >= 0 && index < history.Count ? history[index] : null;
+            return true;
+        }
+
+        private void FailApply(string reason, Exception ex, bool designRestored = true, bool undoBaseline = true)
+        {
+            SmithingLog.Error("WeaponDesignAdvisorMixin: Apply failed, design " + (designRestored ? "left unchanged" : "NOT restored") + " - " + reason
+                + (ex == null ? string.Empty : " (" + ex.GetType().Name + ": " + ex.Message + ")"));
+            try
+            {
+                SetBaseExplanation(designRestored ? AdvisorTextRenderer.ApplyFailed
+                    : undoBaseline ? AdvisorTextRenderer.ApplyFailedNotRestored : AdvisorTextRenderer.ApplyFailedNoUndo);
+                UpdateApplyState();
+            }
+            catch (Exception inner)
+            {
+                SmithingLog.Error("WeaponDesignAdvisorMixin: could not show the Apply failure - " + inner.Message);
+            }
+        }
+
+        /// <summary>Re-plans Apply against the live design and publishes enabled state; the hint reads <see cref="_applyAvailability"/>.</summary>
+        private ApplyPlan UpdateApplyState()
+        {
+            WeaponDesignVM vm = ViewModel;
+            Crafting crafting = vm == null ? null : ResolveCrafting();
+            bool undoReadable = true;
+            if (crafting != null)
+            {
+                WeaponDesign unused;
+                undoReadable = TryReadRecordedDesign(crafting, out unused);
+                if (!undoReadable && !_hasLoggedHistoryUnreadable)
+                {
+                    _hasLoggedHistoryUnreadable = true;
+                    SmithingLog.Error("WeaponDesignAdvisorMixin: Crafting._history/_currentHistoryIndex not readable - Apply is disabled "
+                        + "because one Undo could not be guaranteed to restore the previous design");
+                }
+            }
+
+            ApplyPlan plan = AdvisorApplyPlanner.Plan(_lastSuggestion, crafting == null ? null : BuildCurrentDesign(crafting),
+                vm == null ? null : LiveTemplateId(vm), _lastSuggestionSmithId, CurrentSmithId(),
+                craftingAvailable: crafting != null, undoAvailable: undoReadable);
+            _applyAvailability = plan.Availability;
+            AdvisorIsApplyEnabled = plan.Availability == ApplyAvailability.Available;
+            return plan;
+        }
+
+        /// <summary>The id of the smith vanilla currently crafts with (public behavior API), or null when unknown.</summary>
+        private static string CurrentSmithId()
+        {
+            ICraftingCampaignBehavior behavior = Campaign.Current?.GetCampaignBehavior<ICraftingCampaignBehavior>();
+            return behavior?.GetActiveCraftingHero()?.StringId;
+        }
+
+        private static DesignCandidate BuildCurrentDesign(Crafting crafting)
+        {
+            var pieces = new List<DesignPiece>();
+            foreach (WeaponDesignElement element in crafting.SelectedPieces)
+            {
+                if (element != null && element.IsValid && element.CraftingPiece != null && !string.IsNullOrEmpty(element.CraftingPiece.StringId))
+                {
+                    pieces.Add(new DesignPiece(element.CraftingPiece.StringId, (int)element.CraftingPiece.PieceType,
+                        element.CraftingPiece.PieceTier, element.ScalePercentage));
+                }
+            }
+
+            return new DesignCandidate(crafting.CurrentCraftingTemplate?.StringId, pieces);
         }
 
         /// <summary>
@@ -703,7 +1149,7 @@ namespace SmithingSuite.UI
         /// <summary>
         /// Reads the engine's LIVE design preview - not <see cref="WeaponDesignVM.CraftedItemObject"/>,
         /// which is only ever assigned on the final Craft button click (see the class doc and the
-        /// <c>_cachedCrafting</c> field comment for the full root-cause story). Mirrors vanilla's own
+        /// <c>_crafting</c> field comment for the full root-cause story). Mirrors vanilla's own
         /// <c>WeaponDesignVM.RefreshStats()</c>: <c>Crafting.GetCurrentCraftedItemObject()</c> returns
         /// a cached item that <c>Crafting.ReIndex()</c> regenerates on every piece switch / rescale,
         /// so it always matches what is currently on screen, and is cheap to call (no
@@ -734,9 +1180,10 @@ namespace SmithingSuite.UI
         /// accessor (see the class doc). Uses <see cref="BaseViewModelMixin{TViewModel}.GetPrivate{TValue}"/>,
         /// the mixin base class's own reflection helper (already used and tested by every other
         /// UIExtenderEx mixin), rather than hand-rolled <c>System.Reflection</c> - one fewer
-        /// reflection-shaped dependency for this class to own. Cached in <see cref="_cachedCrafting"/>
-        /// once resolved; a null result is deliberately NOT cached, so a transient miss (e.g. called
-        /// before the VM has finished constructing) retries on the next call instead of permanently
+        /// reflection-shaped dependency for this class to own. NOT cached: vanilla replaces
+        /// its Crafting object on a weapon class change (<c>WeaponDesignVM.OnCraftingLogicRefreshed</c>), so
+        /// every use reads the field afresh. A null result (e.g. called before the VM has finished
+        /// constructing) retries on the next call instead of permanently
         /// disabling the advisor - only a genuine, permanent failure (e.g. a future game patch renames
         /// the field) keeps failing, and that case is logged loudly exactly once via
         /// <see cref="_hasLoggedCraftingFieldMissing"/> so the cause is obvious in the log instead of
@@ -744,11 +1191,6 @@ namespace SmithingSuite.UI
         /// </summary>
         private Crafting ResolveCrafting()
         {
-            if (_cachedCrafting != null)
-            {
-                return _cachedCrafting;
-            }
-
             Crafting crafting = GetPrivate<Crafting>("_crafting");
             if (crafting == null)
             {
@@ -765,8 +1207,25 @@ namespace SmithingSuite.UI
                 return null;
             }
 
-            _cachedCrafting = crafting;
-            return _cachedCrafting;
+            return crafting;
+        }
+
+        /// <summary>
+        /// The id of the weapon template the design screen is crafting RIGHT NOW, read from the live
+        /// <c>Crafting.CurrentCraftingTemplate</c>. Root cause of the stale-template bug (T-0612):
+        /// <c>WeaponDesignVM.CurrentCraftedWeaponTemplateId</c> is only assigned in
+        /// <c>WeaponDesignVM.RefreshValues()</c>, which runs at the end of the popup's
+        /// <c>RefreshWeaponDesignMode</c> - NOT when <c>SelectPrimaryWeaponClass</c> (public) swaps in a
+        /// new Crafting via <c>OnCraftingLogicRefreshed</c>. After a direct class change that property
+        /// still names the OLD template while the piece lists and the Crafting are already the new ones, so
+        /// the optimizer evaluated new-class pieces against the old template and stamped the old id on the
+        /// suggestion. Falls back to the VM property only when the Crafting cannot be resolved.
+        /// </summary>
+        private string LiveTemplateId(WeaponDesignVM vm)
+        {
+            Crafting crafting = ResolveCrafting();
+            string id = crafting?.CurrentCraftingTemplate?.StringId;
+            return string.IsNullOrEmpty(id) ? vm.CurrentCraftedWeaponTemplateId : id;
         }
 
         private void UpdateAxes(WeaponScore score, Crafting crafting)
@@ -998,7 +1457,7 @@ namespace SmithingSuite.UI
         /// player-researched ones - exactly "unlocked" per AC13, no narrower and no wider. The filter
         /// below is correct as written; no change was needed.
         /// </summary>
-        private static PieceCatalogue BuildCatalogue(WeaponDesignVM vm)
+        private static PieceCatalogue BuildCatalogue(WeaponDesignVM vm, string templateId)
         {
             var pieces = new List<DesignPiece>();
             if (vm.PieceLists != null)
@@ -1029,7 +1488,7 @@ namespace SmithingSuite.UI
                 }
             }
 
-            return new PieceCatalogue(vm.CurrentCraftedWeaponTemplateId, pieces, AdvisorSearchPolicy.ScaleSteps);
+            return new PieceCatalogue(templateId, pieces, AdvisorSearchPolicy.ScaleSteps);
         }
 
         /// <summary>
@@ -1045,14 +1504,14 @@ namespace SmithingSuite.UI
         /// to this optimizer-seeding path for no correctness gain - not worth the risk on a future
         /// game update. Keep this the way it is unless a concrete case shows the two sources diverge.
         /// </summary>
-        private static DesignCandidate BuildSeed(WeaponDesignVM vm)
+        private static DesignCandidate BuildSeed(WeaponDesignVM vm, string templateId)
         {
             var pieces = new List<DesignPiece>();
             AddSelected(pieces, vm.SelectedBladePiece);
             AddSelected(pieces, vm.SelectedGuardPiece);
             AddSelected(pieces, vm.SelectedHandlePiece);
             AddSelected(pieces, vm.SelectedPommelPiece);
-            return new DesignCandidate(vm.CurrentCraftedWeaponTemplateId, pieces);
+            return new DesignCandidate(templateId, pieces);
         }
 
         private static void AddSelected(List<DesignPiece> pieces, CraftingPieceVM pieceVm)

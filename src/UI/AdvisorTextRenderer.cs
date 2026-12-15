@@ -96,6 +96,80 @@ namespace SmithingSuite.UI
             }
         }
 
+        public static string ApplyButton
+        {
+            get { return Localized("{=SmithingSuite_Advisor_Apply}Apply"); }
+        }
+
+        /// <summary>The Apply button's hint: what it does when available, otherwise why it is disabled.</summary>
+        public static string ApplyHint(ApplyAvailability availability)
+        {
+            switch (availability)
+            {
+                case ApplyAvailability.Available:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint}Set the suggested pieces and sizes on "
+                        + "your design. Nothing is spent, and one Undo restores your previous design.");
+                case ApplyAvailability.TemplateMismatch:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_OtherTemplate}The suggestion was made "
+                        + "for another weapon type. Press Suggest Best again.");
+                case ApplyAvailability.AlreadyCurrent:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_AlreadyCurrent}Your design already "
+                        + "matches the suggestion.");
+                case ApplyAvailability.OtherSmith:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_OtherSmith}The suggestion was made for "
+                        + "another smith. Press Suggest Best again.");
+                case ApplyAvailability.NoCrafting:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_NoCrafting}The crafting screen could not "
+                        + "be read, so nothing can be applied right now.");
+                case ApplyAvailability.UndoUnavailable:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_NoUndo}Apply is off because the game's "
+                        + "Undo history could not be read, so your previous design could not be kept.");
+                case ApplyAvailability.Invalid:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_Invalid}The suggestion cannot be set "
+                        + "on this design. Press Suggest Best again.");
+                case ApplyAvailability.NoSuggestion:
+                default:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_NoSuggestion}No suggestion to apply "
+                        + "yet. Press Suggest Best first.");
+            }
+        }
+
+        public static string ApplyFailed
+        {
+            get
+            {
+                return Localized("{=SmithingSuite_Advisor_ApplyFailed}The suggestion could not be applied. "
+                    + "Your design is unchanged.");
+            }
+        }
+
+        public static string ApplyFailedNotRestored
+        {
+            get
+            {
+                return Localized("{=SmithingSuite_Advisor_ApplyFailedNotRestored}The suggestion could not be "
+                    + "applied and the design could not be restored - press Undo.");
+            }
+        }
+
+        public static string ApplyFailedNoUndo
+        {
+            get
+            {
+                return Localized("{=SmithingSuite_Advisor_ApplyFailedNoUndo}The suggestion could not be applied "
+                    + "and your design may have changed. Undo cannot restore it - please check your design.");
+            }
+        }
+
+        public static string ApplyDoneStaleDisplay
+        {
+            get
+            {
+                return Localized("{=SmithingSuite_Advisor_ApplyDoneStale}Applied. The advisor display may be out "
+                    + "of date - press Suggest Best to refresh.");
+            }
+        }
+
         /// <summary>The context toggle button's own caption - distinct from <see cref="ContextWord"/>, which reads mid-sentence.</summary>
         public static string ContextButtonLabel(MountedContext context)
         {

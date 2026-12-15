@@ -143,6 +143,7 @@
     <Compile Include="Logic\RunOutcome.cs" />
     <Compile Include="Logic\OverviewPresentation.cs" />
     <Compile Include="Logic\OverviewFormat.cs" />
+    <Compile Include="Advisor\AdvisorApplyPlanner.cs" />
     <Compile Include="Advisor\AdvisorAxisKind.cs" />
     <Compile Include="Advisor\AdvisorPieceKind.cs" />
     <Compile Include="Advisor\AdvisorPresentation.cs" />

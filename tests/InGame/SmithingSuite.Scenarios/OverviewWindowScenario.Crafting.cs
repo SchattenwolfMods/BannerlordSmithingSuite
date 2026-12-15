@@ -404,7 +404,7 @@ namespace SmithingSuite.Scenarios
             stack.ExecuteSelection();
             yield return ScenarioStep.Ticks(1);
             ctx.Check("refresh.selected", ReferenceEquals(vm.Smelting.CurrentSelectedItem, stack), "the stack is the selected smelting item before the window opens",
-                vm.Smelting.CurrentSelectedItem == null ? "none" : "other item");
+                ReferenceEquals(vm.Smelting.CurrentSelectedItem, stack) ? "selected" : vm.Smelting.CurrentSelectedItem == null ? "none" : "other item");
 
             int[] materialsBefore = vm.PlayerCurrentMaterials.Select(m => m.ResourceAmount).ToArray();
             int stackBefore = stack.NumOfItems;

@@ -86,12 +86,9 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                // Town menu as the player sees it, then the smithing option state (T-0624, slice 9 step 0).
+                // The smithing option state (T-0624, slice 9 step 0). No town-menu shot here: the rig copies at most 20 shots
+                // per run and smithing.auto-run takes the same menu.
                 yield return ScenarioStep.Ticks(5);
-                foreach (ScenarioStep step in ctx.Screenshot("town-menu"))
-                {
-                    yield return step;
-                }
 
                 CheckSmithingOptions(ctx);
 
@@ -176,10 +173,6 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                foreach (ScenarioStep step in ctx.Screenshot("overview-from-crafting"))
-                {
-                    yield return step;
-                }
 
                 foreach (ScenarioStep step in ctx.Screenshot("overview-filled"))
                 {
@@ -813,7 +806,7 @@ namespace SmithingSuite.Scenarios
             return (row == null ? "no smith" : row.StaminaText + " | " + row.CountsText) + " | " + vm.Actions.Count + " rows | " + vm.PlanStaminaText;
         }
 
-        // AC-S1: the slider stays a VM setter (SetSmeltShare, what a drag sets): a drag cannot be simulated. Setting the bound property changes the plan and the MCM instance's value; the screenshot shows it; then it is put back.
+        // AC-S1: the slider stays a VM setter (SetSmeltShare, what a drag sets): a drag cannot be simulated. Setting the bound property changes the plan and the MCM instance's value (the slider-* shots of SliderPositionsPart show it); then it is put back.
         private static IEnumerable<ScenarioStep> SliderPart(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
         {
             SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
@@ -841,10 +834,6 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("slider.mcm", mcm.SmeltStaminaSharePercent == target, "the MCM instance's Smelt Stamina Share == " + target, mcm.SmeltStaminaSharePercent.ToString());
                 ctx.Check("slider.widget-follows", slider.ValueInt == target && vm.SmeltShareText.Contains(target + "%"), "the widget value and the label follow the VM",
                     "widget " + slider.ValueInt + ", label '" + vm.SmeltShareText + "'");
-                foreach (ScenarioStep step in ctx.Screenshot("overview-slider"))
-                {
-                    yield return step;
-                }
 
                 vm.SetSmeltShare(original);
                 yield return ScenarioStep.Ticks(2);

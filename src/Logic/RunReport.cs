@@ -24,10 +24,27 @@ namespace SmithingSuite.Logic
         /// </summary>
         public IReadOnlyList<RunReportEntry> Entries { get; }
 
+        /// <summary>Actions the run planned (all passes). 0 when it never planned anything.</summary>
+        public int PlannedActions { get; private set; }
+
+        /// <summary>
+        /// Planned actions the game refused at execution (stamina, charcoal or stack no longer
+        /// matched). When <see cref="NothingHappened"/> is true and this is above 0, the run did
+        /// NOT find nothing to do - it found work the game would not perform, which the player
+        /// must be told differently.
+        /// </summary>
+        public int RefusedActions { get; private set; }
+
         private RunReport(bool nothingHappened, IReadOnlyList<RunReportEntry> entries)
         {
             NothingHappened = nothingHappened;
             Entries = entries;
+        }
+
+        /// <summary>A copy of this report that also carries the planned/refused action counts.</summary>
+        public RunReport WithActionCounts(int planned, int refused)
+        {
+            return new RunReport(NothingHappened, Entries) { PlannedActions = planned, RefusedActions = refused };
         }
 
         /// <summary>

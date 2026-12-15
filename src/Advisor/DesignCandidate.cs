@@ -25,12 +25,22 @@ namespace SmithingSuite.Advisor
         /// </summary>
         public int ScalePercentage { get; }
 
-        public DesignPiece(string pieceId, int pieceType, int pieceTier, int scalePercentage)
+        /// <summary>
+        /// The player-facing name (<c>CraftingPiece.Name</c>), carried alongside the id purely so the
+        /// suggestion can show what the player sees in the crafting screen instead of an internal
+        /// string id. Never null: absent or empty means "unknown", and the renderer then falls back
+        /// to <see cref="PieceId"/>. Deliberately NOT part of the optimizer's design identity - two
+        /// candidates with the same id are the same piece whatever the name says.
+        /// </summary>
+        public string DisplayName { get; }
+
+        public DesignPiece(string pieceId, int pieceType, int pieceTier, int scalePercentage, string displayName = null)
         {
             PieceId = pieceId;
             PieceType = pieceType;
             PieceTier = pieceTier;
             ScalePercentage = scalePercentage;
+            DisplayName = displayName ?? string.Empty;
         }
     }
 

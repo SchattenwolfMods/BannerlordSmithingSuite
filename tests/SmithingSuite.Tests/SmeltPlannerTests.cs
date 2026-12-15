@@ -26,7 +26,7 @@ namespace SmithingSuite.Tests
             var smith = Smith("hero-1", stamina: 25, smeltEnergyCost: 10);
             var candidates = new[] { Candidate("item-sword", count: 10) };
 
-            var plan = SmeltPlanner.Plan(new[] { smith }, candidates);
+            var plan = SmeltPlanner.Plan(new[] { smith }, candidates, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(2, plan.Actions.Count);
             Assert.All(plan.Actions, a => Assert.Equal("hero-1", a.HeroId));
@@ -41,7 +41,7 @@ namespace SmithingSuite.Tests
             var smith2 = Smith("hero-2", stamina: 20, smeltEnergyCost: 10);
             var candidates = new[] { Candidate("item-sword", count: 10) };
 
-            var plan = SmeltPlanner.Plan(new[] { smith1, smith2 }, candidates);
+            var plan = SmeltPlanner.Plan(new[] { smith1, smith2 }, candidates, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(1, plan.Actions.Count(a => a.HeroId == "hero-1"));
             Assert.Equal(2, plan.Actions.Count(a => a.HeroId == "hero-2"));
@@ -57,7 +57,7 @@ namespace SmithingSuite.Tests
             var smith2 = Smith("hero-2", stamina: 20, smeltEnergyCost: 10);
             var candidates = new[] { Candidate("item-sword", count: 10) };
 
-            var plan = SmeltPlanner.Plan(new[] { smith1, smith2 }, candidates);
+            var plan = SmeltPlanner.Plan(new[] { smith1, smith2 }, candidates, TestStock.AmpleCharcoal(), null);
 
             Assert.Empty(plan.Actions.Where(a => a.HeroId == "hero-1"));
             Assert.Equal(2, plan.Actions.Count(a => a.HeroId == "hero-2"));
@@ -72,7 +72,7 @@ namespace SmithingSuite.Tests
             var lockedCandidate = Candidate("item-locked", count: 5, isLocked: true);
             var unlockedCandidate = Candidate("item-free", count: 3, isLocked: false);
 
-            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { lockedCandidate, unlockedCandidate });
+            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { lockedCandidate, unlockedCandidate }, TestStock.AmpleCharcoal(), null);
 
             Assert.DoesNotContain(plan.Actions, a => a.ItemId == "item-locked");
             Assert.Equal(3, plan.Actions.Count(a => a.ItemId == "item-free"));
@@ -86,7 +86,7 @@ namespace SmithingSuite.Tests
             var smith = Smith("hero-1", stamina: 1000, smeltEnergyCost: 10);
             var candidate = Candidate("item-sword", count: 3);
 
-            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { candidate });
+            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { candidate }, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(3, plan.Actions.Count);
             Assert.All(plan.Actions, a => Assert.Equal("item-sword", a.ItemId));
@@ -97,7 +97,7 @@ namespace SmithingSuite.Tests
         {
             var candidates = new[] { Candidate("item-sword", count: 5) };
 
-            var plan = SmeltPlanner.Plan(new SmithSnapshot[0], candidates);
+            var plan = SmeltPlanner.Plan(new SmithSnapshot[0], candidates, TestStock.AmpleCharcoal(), null);
 
             Assert.Empty(plan.Actions);
         }
@@ -107,7 +107,7 @@ namespace SmithingSuite.Tests
         {
             var smiths = new[] { Smith("hero-1", stamina: 100, smeltEnergyCost: 10) };
 
-            var plan = SmeltPlanner.Plan(smiths, new SmeltCandidate[0]);
+            var plan = SmeltPlanner.Plan(smiths, new SmeltCandidate[0], TestStock.AmpleCharcoal(), null);
 
             Assert.Empty(plan.Actions);
         }
@@ -123,7 +123,7 @@ namespace SmithingSuite.Tests
             var smiths = new[] { smith1, smith2 };
             var candidates = new[] { Candidate("item-sword", count: 100) };
 
-            var plan = SmeltPlanner.Plan(smiths, candidates);
+            var plan = SmeltPlanner.Plan(smiths, candidates, TestStock.AmpleCharcoal(), null);
 
             var sumOfCapacities = smiths.Sum(s => s.Capacity);
             Assert.True(plan.Actions.Count <= sumOfCapacities);

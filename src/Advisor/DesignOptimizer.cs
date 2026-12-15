@@ -38,7 +38,13 @@ namespace SmithingSuite.Advisor
         public MountedContext Context { get; }
         public ScoreWeights Weights { get; }
 
-        /// <summary>From <c>SmithingModel.CalculateWeaponDesignDifficulty</c> vs the smith's skill (AC4).</summary>
+        /// <summary>
+        /// Highest design difficulty the result may have (AC4). The shipped caller passes the selected
+        /// smith's crafting skill (<c>WeaponDesignVM.CurrentHeroCraftingSkill</c>), not vanilla's
+        /// constant 300 cap: vanilla never blocks a harder design, but above skill it only lowers the
+        /// quality odds, so suggesting one would not be a design "this smith can craft well".
+        /// Difficulty comes from <c>SmithingModel.CalculateWeaponDesignDifficulty</c>.
+        /// </summary>
         public int MaxDifficulty { get; }
 
         /// <summary>
@@ -104,13 +110,32 @@ namespace SmithingSuite.Advisor
         /// </summary>
         public bool BudgetExhausted { get; }
 
-        public OptimizationResult(DesignCandidate best, bool hasLegalResult, WeaponScore score, int evaluationsUsed, bool budgetExhausted)
+        /// <summary>
+        /// Difficulty of <see cref="Best"/> as reported by the evaluator; 0 when
+        /// <see cref="HasLegalResult"/> is false (there is no verified design to describe).
+        /// </summary>
+        public int BestDifficulty { get; }
+
+        /// <summary>
+        /// True only when the search ran to completion (not budget-aborted) without finding a legal
+        /// design AND at least one evaluated design made only of catalogue pieces was rejected purely
+        /// for exceeding <see cref="OptimizerOptions.MaxDifficulty"/>. An aborted search proves
+        /// nothing about the unexplored designs, so it never claims "nothing fits".
+        /// Lets the presentation tell "nothing within this smith's skill" apart from the other
+        /// no-result causes (empty slot in the catalogue, budget too small to verify anything).
+        /// </summary>
+        public bool ExceededDifficultyCap { get; }
+
+        public OptimizationResult(DesignCandidate best, bool hasLegalResult, WeaponScore score, int evaluationsUsed, bool budgetExhausted,
+            int bestDifficulty = 0, bool exceededDifficultyCap = false)
         {
             Best = best;
             HasLegalResult = hasLegalResult;
             Score = score;
             EvaluationsUsed = evaluationsUsed;
             BudgetExhausted = budgetExhausted;
+            BestDifficulty = bestDifficulty;
+            ExceededDifficultyCap = exceededDifficultyCap;
         }
     }
 
@@ -214,11 +239,10 @@ namespace SmithingSuite.Advisor
             // of score - AC3 forbids ever RETURNING such a piece, not merely deprioritising it.
             var mustReplace = existingPiece == null || slotCandidates.All(p => p.PieceId != existingPiece.PieceId);
 
-            var baselineEvaluation = state.TryEvaluate(current);
-            var baselineScore = baselineEvaluation != null ? state.CombatScoreOf(baselineEvaluation) : float.NegativeInfinity;
+            var baselineRank = state.RankOf(current, state.TryEvaluate(current));
 
             DesignCandidate bestTrial = null;
-            var bestTrialScore = float.NegativeInfinity;
+            var bestTrialRank = CandidateRank.Worst;
 
             foreach (var candidatePiece in slotCandidates)
             {
@@ -227,7 +251,7 @@ namespace SmithingSuite.Advisor
                     break;
                 }
 
-                var trial = WithPiece(current, slotType, candidatePiece.PieceId, candidatePiece.PieceTier, currentScale);
+                var trial = WithPiece(current, slotType, candidatePiece.PieceId, candidatePiece.PieceTier, currentScale, candidatePiece.DisplayName);
                 var evaluation = state.TryEvaluate(trial);
                 if (evaluation == null)
                 {
@@ -239,11 +263,11 @@ namespace SmithingSuite.Advisor
                 // it ends up winning this slot's local comparison below.
                 state.ConsiderForBestLegal(trial, evaluation);
 
-                var score = state.CombatScoreOf(evaluation);
-                if (bestTrial == null || score > bestTrialScore)
+                var rank = state.RankOf(trial, evaluation);
+                if (bestTrial == null || rank.IsBetterThan(bestTrialRank))
                 {
                     bestTrial = trial;
-                    bestTrialScore = score;
+                    bestTrialRank = rank;
                 }
             }
 
@@ -253,7 +277,7 @@ namespace SmithingSuite.Advisor
             }
 
             // Strict improvement only (rule 4) - unless the current piece must be replaced anyway.
-            return (bestTrialScore > baselineScore || mustReplace) ? bestTrial : current;
+            return (bestTrialRank.IsBetterThan(baselineRank) || mustReplace) ? bestTrial : current;
         }
 
         /// <summary>
@@ -280,11 +304,10 @@ namespace SmithingSuite.Advisor
                     continue;
                 }
 
-                var baselineEvaluation = state.TryEvaluate(current);
-                var baselineScore = baselineEvaluation != null ? state.CombatScoreOf(baselineEvaluation) : float.NegativeInfinity;
+                var baselineRank = state.RankOf(current, state.TryEvaluate(current));
 
                 DesignCandidate bestTrial = null;
-                var bestTrialScore = float.NegativeInfinity;
+                var bestTrialRank = CandidateRank.Worst;
 
                 foreach (var scale in catalogue.ScaleSteps)
                 {
@@ -293,7 +316,7 @@ namespace SmithingSuite.Advisor
                         break;
                     }
 
-                    var trial = WithPiece(current, slotType, piece.PieceId, piece.PieceTier, scale);
+                    var trial = WithPiece(current, slotType, piece.PieceId, piece.PieceTier, scale, piece.DisplayName);
                     var evaluation = state.TryEvaluate(trial);
                     if (evaluation == null)
                     {
@@ -302,17 +325,17 @@ namespace SmithingSuite.Advisor
 
                     state.ConsiderForBestLegal(trial, evaluation);
 
-                    var score = state.CombatScoreOf(evaluation);
-                    if (bestTrial == null || score > bestTrialScore)
+                    var rank = state.RankOf(trial, evaluation);
+                    if (bestTrial == null || rank.IsBetterThan(bestTrialRank))
                     {
                         bestTrial = trial;
-                        bestTrialScore = score;
+                        bestTrialRank = rank;
                     }
                 }
 
                 // Strict improvement only (rule 4) - scale never "wins" a tie against the seed's own
                 // value, so AC6 is a genuine search result, not decoration.
-                if (bestTrial != null && bestTrialScore > baselineScore)
+                if (bestTrial != null && bestTrialRank.IsBetterThan(baselineRank))
                 {
                     current = bestTrial;
                 }
@@ -321,13 +344,46 @@ namespace SmithingSuite.Advisor
             return current;
         }
 
+        /// <summary>
+        /// How the staged search compares two candidates for the same slot. Score alone is not enough
+        /// once the difficulty cap is real (the smith's skill, not vanilla's 300): a per-slot winner
+        /// picked by score would follow the high-tier, illegal path and never evaluate the legal
+        /// combinations further down. Order: a legal design beats an illegal one; two illegal designs
+        /// compare by LOWER difficulty (steers the climb toward feasibility instead of away from it);
+        /// two legal designs compare by combat score. Ties keep the first-seen candidate (AC8).
+        /// </summary>
+        private struct CandidateRank
+        {
+            public static readonly CandidateRank Worst = new CandidateRank(false, int.MaxValue, float.NegativeInfinity);
+
+            private readonly bool _legal;
+            private readonly int _difficulty;
+            private readonly float _score;
+
+            public CandidateRank(bool legal, int difficulty, float score)
+            {
+                _legal = legal;
+                _difficulty = difficulty;
+                _score = score;
+            }
+
+            public bool IsBetterThan(CandidateRank other)
+            {
+                if (_legal != other._legal)
+                {
+                    return _legal;
+                }
+                return _legal ? _score > other._score : _difficulty < other._difficulty;
+            }
+        }
+
         private static DesignPiece CurrentPiece(DesignCandidate candidate, int slotType)
         {
             return candidate.Pieces.FirstOrDefault(p => p.PieceType == slotType);
         }
 
         /// <summary>Returns a new candidate with the given slot's piece replaced (or added, if absent).</summary>
-        private static DesignCandidate WithPiece(DesignCandidate source, int slotType, string pieceId, int pieceTier, int scalePercentage)
+        private static DesignCandidate WithPiece(DesignCandidate source, int slotType, string pieceId, int pieceTier, int scalePercentage, string displayName)
         {
             var pieces = new List<DesignPiece>();
             var replaced = false;
@@ -335,7 +391,7 @@ namespace SmithingSuite.Advisor
             {
                 if (piece.PieceType == slotType)
                 {
-                    pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage));
+                    pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage, displayName));
                     replaced = true;
                 }
                 else
@@ -345,7 +401,7 @@ namespace SmithingSuite.Advisor
             }
             if (!replaced)
             {
-                pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage));
+                pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage, displayName));
             }
             return new DesignCandidate(source.TemplateId, pieces);
         }
@@ -376,6 +432,7 @@ namespace SmithingSuite.Advisor
             private DesignCandidate _bestLegalCandidate;
             private DesignEvaluation _bestLegalEvaluation;
             private float _bestLegalScore = float.NegativeInfinity;
+            private bool _sawDesignAboveCap;
 
             public int EvaluationsUsed { get; private set; }
             public bool BudgetExhausted { get; private set; }
@@ -432,6 +489,14 @@ namespace SmithingSuite.Advisor
                 return _options.ShouldAbort != null && _options.ShouldAbort();
             }
 
+            /// <summary>A null evaluation (budget ran out before it could be measured) ranks worst.</summary>
+            public CandidateRank RankOf(DesignCandidate candidate, DesignEvaluation evaluation)
+            {
+                return evaluation == null
+                    ? CandidateRank.Worst
+                    : new CandidateRank(IsLegal(candidate, evaluation), evaluation.Difficulty, CombatScoreOf(evaluation));
+            }
+
             public float CombatScoreOf(DesignEvaluation evaluation)
             {
                 return WeaponScorer.Score(evaluation.Stats, _options.Context, _options.Weights).CombatTotal;
@@ -445,14 +510,29 @@ namespace SmithingSuite.Advisor
             /// </summary>
             public bool IsLegal(DesignCandidate candidate, DesignEvaluation evaluation)
             {
-                return evaluation.Difficulty <= _options.MaxDifficulty
-                    && candidate.Pieces.All(p => _availablePieceIds.Contains(p.PieceId));
+                return evaluation.Difficulty <= _options.MaxDifficulty && AllPiecesInCatalogue(candidate);
+            }
+
+            private bool AllPiecesInCatalogue(DesignCandidate candidate)
+            {
+                return candidate.Pieces.All(p => _availablePieceIds.Contains(p.PieceId));
             }
 
             public void ConsiderForBestLegal(DesignCandidate candidate, DesignEvaluation evaluation)
             {
-                if (evaluation == null || !IsLegal(candidate, evaluation))
+                if (evaluation == null)
                 {
+                    return;
+                }
+
+                if (!IsLegal(candidate, evaluation))
+                {
+                    // Remember that the difficulty cap - not the catalogue - was the reason, so the
+                    // player can be told "nothing within your skill" instead of a generic refusal.
+                    if (evaluation.Difficulty > _options.MaxDifficulty && AllPiecesInCatalogue(candidate))
+                    {
+                        _sawDesignAboveCap = true;
+                    }
                     return;
                 }
 
@@ -477,14 +557,16 @@ namespace SmithingSuite.Advisor
                 if (_bestLegalCandidate != null)
                 {
                     var score = WeaponScorer.Score(_bestLegalEvaluation.Stats, _options.Context, _options.Weights);
-                    return new OptimizationResult(_bestLegalCandidate, true, score, EvaluationsUsed, BudgetExhausted);
+                    return new OptimizationResult(_bestLegalCandidate, true, score, EvaluationsUsed, BudgetExhausted,
+                        bestDifficulty: _bestLegalEvaluation.Difficulty);
                 }
 
                 var seedEvaluation = TryEvaluate(seed);
                 var seedScore = seedEvaluation != null
                     ? WeaponScorer.Score(seedEvaluation.Stats, _options.Context, _options.Weights)
                     : null;
-                return new OptimizationResult(seed, false, seedScore, EvaluationsUsed, BudgetExhausted);
+                return new OptimizationResult(seed, false, seedScore, EvaluationsUsed, BudgetExhausted,
+                    exceededDifficultyCap: _sawDesignAboveCap && !BudgetExhausted);
             }
         }
     }

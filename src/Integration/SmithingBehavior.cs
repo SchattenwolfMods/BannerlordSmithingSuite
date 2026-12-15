@@ -1,6 +1,7 @@
 using System;
 using Helpers;
 using SmithingSuite.Logic;
+using SmithingSuite.UI.Overview;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -84,6 +85,33 @@ namespace SmithingSuite.Integration
                 "{=SmithingSuite_MenuOption}Smelt and refine at the smithy",
                 new GameMenuOption.OnConditionDelegate(SmithingTownCondition),
                 new GameMenuOption.OnConsequenceDelegate(SmithingTownConsequence), false, index, false);
+
+            // Second option, directly after the one-click one: opens the plan-then-execute window
+            // (SPEC-SLICE8-UI D1). Looked up again so it follows our own first option; same Craft gate.
+            int overviewIndex = FindIndexAfterOption(campaignGameStarter, "town", "smithingsuite_town");
+            campaignGameStarter.AddGameMenuOption("town", "smithingsuite_overview",
+                "{=SmithingSuite_Overview_MenuOption}Plan smithing...",
+                new GameMenuOption.OnConditionDelegate(SmithingTownCondition),
+                new GameMenuOption.OnConsequenceDelegate(OverviewTownConsequence), false, overviewIndex, false);
+        }
+
+        private void OverviewTownConsequence(MenuCallbackArgs args)
+        {
+            try
+            {
+                string settlementName = Settlement.CurrentSettlement != null && Settlement.CurrentSettlement.Name != null
+                    ? Settlement.CurrentSettlement.Name.ToString()
+                    : "?";
+                SmithyOverviewScreen.Open(_connector, _trace, settlementName);
+            }
+            catch (Exception ex)
+            {
+                // Same stance as the one-click option: a menu callback must not let an exception
+                // escape into a crash dialog.
+                SmithingLog.Error("OverviewTownConsequence: could not open the overview - " + ex);
+                SmithyOverviewScreen.CloseIfOpen();
+                _connector.Report(RunFailedMessage());
+            }
         }
 
         // Returns the position directly after the option whose IdString is anchorOptionId, or -1
@@ -156,14 +184,13 @@ namespace SmithingSuite.Integration
                     : "?";
                 SmithingLog.BeginRun(settlementName);
 
-                // Read here (not inside SmithingRun) because SmithingRun is engine-free and must
-                // not reference SmithingSuiteConfig - see SmithingRun.Execute's doc.
-                int smeltSharePercent = SmithingSuiteConfig.SmeltStaminaSharePercent;
-                RunReport report = SmithingRun.Execute(_connector, smeltSharePercent, _trace);
+                RunReport report = SmithingRun.Execute(_connector, CreateRunOptions(), _trace);
 
                 if (report.NothingHappened)
                 {
-                    _connector.Report(NothingToDoMessage());
+                    // Planned work the game refused is not "nothing to do" - say so, or the player
+                    // would be told they lack stamina/materials when they do not.
+                    _connector.Report(report.RefusedActions > 0 ? ActionsRefusedMessage() : NothingToDoMessage());
                     return;
                 }
 
@@ -203,7 +230,7 @@ namespace SmithingSuite.Integration
             }
         }
 
-        private static string HeroSummaryMessage(RunReportEntry entry)
+        internal static string HeroSummaryMessage(RunReportEntry entry)
         {
             return new TextObject(
                     "{=SmithingSuite_HeroSummary}{HERO} smelted {SMELTED} {?(SMELTED > 1)}items{?}item{\\?} and " +
@@ -216,10 +243,30 @@ namespace SmithingSuite.Integration
                 .ToString();
         }
 
+        /// <summary>
+        /// Builds the run options from <see cref="SmithingSuiteConfig"/>. Here, not inside
+        /// SmithingRun, because SmithingRun is engine-free and must not reference the config (see
+        /// SmithingRun.Execute's doc). Public so the test-rig scenarios run with exactly the options
+        /// the menu run uses, including the MCM -> config bridging of the value limit.
+        /// </summary>
+        public static SmithingRunOptions CreateRunOptions()
+        {
+            return new SmithingRunOptions(
+                SmithingSuiteConfig.SmeltStaminaSharePercent,
+                new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue));
+        }
+
         private static string NothingToDoMessage()
         {
             return new TextObject(
                 "{=SmithingSuite_NothingToDo}Nobody in your party has the stamina or materials to smith right now.",
+                null).ToString();
+        }
+
+        private static string ActionsRefusedMessage()
+        {
+            return new TextObject(
+                "{=SmithingSuite_ActionsRefused}The game refused every planned smithing action. Check the inventory locks and try again.",
                 null).ToString();
         }
 

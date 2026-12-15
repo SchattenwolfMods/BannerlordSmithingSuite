@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Xunit;
+
+namespace SmithingSuite.Tests
+{
+    /// <summary>
+    /// Guards the contract between the in-code <c>{=Id}Fallback</c> literals and the
+    /// <c>std_smithingsuite_strings.xml</c> entries with the same id. The game resolves the XML text
+    /// first, so a placeholder renamed in code but not in the XML (or the reverse) shows up as a raw
+    /// <c>{NAME}</c> in front of the player - invisible to every other test because the UI layer is
+    /// not compiled here. Reads the repo files by relative path (walks up from the test binary).
+    /// </summary>
+    public class LocalizationPlaceholderTests
+    {
+        // "{=Id}text" optionally continued by  + "more text" literals (C# string concatenation).
+        private static readonly Regex KeyedLiteral = new Regex(
+            "\"\\{=(?<id>SmithingSuite_\\w+)\\}(?<first>(?:[^\"\\\\]|\\\\.)*)\"(?<rest>(?:\\s*\\+\\s*\"(?:[^\"\\\\]|\\\\.)*\")*)",
+            RegexOptions.Compiled);
+
+        private static readonly Regex Piece = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Compiled);
+        private static readonly Regex Placeholder = new Regex("\\{([A-Za-z_][A-Za-z0-9_]*)\\}", RegexOptions.Compiled);
+
+        private static string RepoRoot()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "src", "ModuleData", "Languages", "std_smithingsuite_strings.xml")))
+            {
+                dir = dir.Parent;
+            }
+            Assert.NotNull(dir);
+            return dir.FullName;
+        }
+
+        private static string[] Names(string text)
+        {
+            return Placeholder.Matches(text).Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x).ToArray();
+        }
+
+        [Fact]
+        public void EveryKeyedFallbackLiteralHasTheSamePlaceholdersAsItsXmlEntry()
+        {
+            var root = RepoRoot();
+            var xml = XDocument.Load(Path.Combine(root, "src", "ModuleData", "Languages", "std_smithingsuite_strings.xml"));
+            var xmlText = xml.Descendants("string")
+                .Where(e => e.Attribute("id") != null && e.Attribute("text") != null)
+                .ToDictionary(e => (string)e.Attribute("id"), e => (string)e.Attribute("text"));
+
+            var checkedCount = 0;
+            var mismatches = new List<string>();
+            var sep = Path.DirectorySeparatorChar;
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(sep + "obj" + sep) && !f.Contains(sep + "bin" + sep)))
+            {
+                foreach (Match m in KeyedLiteral.Matches(File.ReadAllText(file)))
+                {
+                    string xmlValue;
+                    if (!xmlText.TryGetValue(m.Groups["id"].Value, out xmlValue))
+                    {
+                        continue; // No XML entry yet: the literal itself is the text, nothing to compare.
+                    }
+
+                    var fallback = m.Groups["first"].Value
+                        + string.Concat(Piece.Matches(m.Groups["rest"].Value).Cast<Match>().Select(p => p.Groups[1].Value));
+                    var code = Names(fallback);
+                    var xmlNames = Names(xmlValue);
+                    checkedCount++;
+                    if (!code.SequenceEqual(xmlNames))
+                    {
+                        mismatches.Add(m.Groups["id"].Value + ": code {" + string.Join(",", code)
+                            + "} vs xml {" + string.Join(",", xmlNames) + "} in " + Path.GetFileName(file));
+                    }
+                }
+            }
+
+            Assert.True(checkedCount > 20, "Expected to compare many literals, compared " + checkedCount);
+            Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
+        }
+
+        private static Dictionary<string, string> LoadStrings(string path)
+        {
+            return XDocument.Load(path).Descendants("string")
+                .Where(e => e.Attribute("id") != null && e.Attribute("text") != null)
+                .ToDictionary(e => (string)e.Attribute("id"), e => (string)e.Attribute("text"));
+        }
+
+        [Fact]
+        public void GermanFileCoversEveryEnglishKeyWithTheSamePlaceholders()
+        {
+            var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
+            var english = LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"));
+            var german = LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"));
+
+            var englishKeys = english.Keys.ToList();
+            Assert.True(englishKeys.Count > 100, "Expected every English key, found " + englishKeys.Count);
+
+            var problems = new List<string>();
+            foreach (var key in englishKeys)
+            {
+                string de;
+                if (!german.TryGetValue(key, out de) || string.IsNullOrWhiteSpace(de))
+                {
+                    problems.Add("missing in German: " + key);
+                }
+                else if (!Names(english[key]).SequenceEqual(Names(de)))
+                {
+                    problems.Add(key + ": en {" + string.Join(",", Names(english[key])) + "} vs de {" + string.Join(",", Names(de)) + "}");
+                }
+            }
+
+            problems.AddRange(german.Keys.Where(k => !english.ContainsKey(k)).Select(k => "German key without English entry: " + k));
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+    }
+}

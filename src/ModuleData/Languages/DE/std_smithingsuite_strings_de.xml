@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
+  <tags>
+    <tag language="Deutsch" />
+  </tags>
+  <strings>
+    <string id="SmithingSuite_MenuOption" text="Am Schmelzofen einschmelzen und veredeln" />
+    <string id="SmithingSuite_HeroSummary" text="{HERO} hat {SMELTED} {?(SMELTED &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen und {REFINED} {?(REFINED &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt und dabei {STAMINA} Ausdauer verbraucht." />
+    <string id="SmithingSuite_NothingToDo" text="Niemand in deiner Gruppe hat gerade die Ausdauer oder das Material zum Schmieden." />
+    <string id="SmithingSuite_ActionsRefused" text="Das Spiel hat jede geplante Schmiedeaktion abgelehnt. Prüfe die Inventarsperren und versuche es erneut." />
+    <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />
+    <string id="SmithingSuite_Smelted" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen." />
+    <string id="SmithingSuite_Refined" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt." />
+    <string id="SmithingSuite_Advisor_Title" text="Schmiedeberater" />
+    <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
+    <string id="SmithingSuite_Advisor_NoDesign" text="Noch kein Entwurf zu bewerten - wähle Teile für diese Waffe, dann bewertet der Berater, was du baust." />
+    <string id="SmithingSuite_Advisor_NoPieces" text="Für diese Vorlage sind keine freigeschalteten Teile verfügbar." />
+    <string id="SmithingSuite_Advisor_TriggerHint" text="Öffnet den Schmiedeberater: bewertete Achsen mit einer verständlichen Begründung für den Entwurf, den du gerade baust." />
+    <string id="SmithingSuite_Advisor_SuggestHint" text="Durchsucht die freigeschalteten Teile dieser Vorlage nach dem bestbewerteten Entwurf, den dein Schmied tatsächlich fertigen kann. Läuft mit Zeitbudget und meldet den besten gefundenen Entwurf." />
+    <string id="SmithingSuite_Advisor_ContextHint" text="Wechselt die Bewertungsgewichte zwischen Kampf zu Fuß und Kampf zu Pferd." />
+    <string id="SmithingSuite_Advisor_CloseHint" text="Schließt den Berater und kehrt zum Entwurf zurück." />
+    <string id="SmithingSuite_Advisor_ContextButton_Mounted" text="Kontext: Beritten" />
+    <string id="SmithingSuite_Advisor_ContextButton_OnFoot" text="Kontext: Zu Fuß" />
+    <string id="SmithingSuite_Advisor_Axis_EffectiveDamage" text="Effektiver Schaden" />
+    <string id="SmithingSuite_Advisor_Axis_AttackSpeed" text="Angriffsgeschwindigkeit" />
+    <string id="SmithingSuite_Advisor_Axis_Reach" text="Reichweite" />
+    <string id="SmithingSuite_Advisor_Axis_Handling" text="Handhabung" />
+    <string id="SmithingSuite_Advisor_Axis_SaleValue" text="Verkaufswert" />
+    <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Bester Modus ist {MODE} ({RAW_DAMAGE} {DAMAGE_TYPE}-Schaden): {EFFECTIVE_LIGHT} effektiver Schaden gegen leichte Rüstung ({ARMOUR_LIGHT}), {EFFECTIVE_MEDIUM} gegen mittlere Rüstung ({ARMOUR_MEDIUM}, Bezugswert der Wertung), {EFFECTIVE_HEAVY} gegen schwere Rüstung ({ARMOUR_HEAVY}) - berechnet mit der geprüften Rüstungsformel der Engine, nie mit dem rohen Schadenswert." />
+    <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="Die Geschwindigkeit im Modus {MODE} beträgt {SPEED} - gezeigt wird der oben gewählte Modus, weil er mittlere Rüstung besser durchdringt." />
+    <string id="SmithingSuite_Advisor_Reason_Reach" text="Die Waffenlänge beträgt {LENGTH} - mehr Reichweite heißt, den Gegner zu treffen, bevor er zurückschlagen kann." />
+    <string id="SmithingSuite_Advisor_Reason_Handling" text="Die Handhabung beträgt {HANDLING} - wie schnell sich die Waffe zwischen Angriffen umlenken lässt." />
+    <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Verkauft sich für {GOLD} Gold - bewusst eine eigene Achse und nie in die Kampfwertung eingerechnet, weil ein guter Kämpfer und ein guter Verdiener nicht immer dieselbe Waffe sind." />
+    <string id="SmithingSuite_Advisor_Verdict" text="Kampfwertung ({CONTEXT}): {COMBAT_TOTAL} - Verkaufswert {GOLD} Gold. Die Achsen unten erklären warum." />
+    <string id="SmithingSuite_Advisor_NoImprovement" text="Mit der aktuellen Schmiedefertigkeit und den freigeschalteten Teilen wurde keine herstellbare Verbesserung gefunden." />
+    <string id="SmithingSuite_Advisor_NoDesignWithinSkill" text="Kein Entwurf aus deinen freigeschalteten Teilen liegt innerhalb der Schmiedefertigkeit dieses Schmieds ({SKILL}) - wähle einen anderen Schmied oder schalte leichtere Teile frei." />
+    <string id="SmithingSuite_Advisor_Suggestion" text="Vorschlag: {PIECES} -&gt; Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold, Schwierigkeit {DIFFICULTY} / Fertigkeit {SKILL}{BUDGET_NOTE}." />
+    <string id="SmithingSuite_Advisor_BudgetExhausted" text="(Suchbudget aufgebraucht - bester bisher gefundener Entwurf)" />
+    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME} @{SCALE}%" />
+    <string id="SmithingSuite_Advisor_Piece_Blade" text="Klinge" />
+    <string id="SmithingSuite_Advisor_Piece_Guard" text="Parierstange" />
+    <string id="SmithingSuite_Advisor_Piece_Handle" text="Griff" />
+    <string id="SmithingSuite_Advisor_Piece_Pommel" text="Knauf" />
+    <string id="SmithingSuite_Advisor_Piece_Unknown" text="Teil" />
+    <string id="SmithingSuite_Advisor_Mode_Thrust" text="Stoß" />
+    <string id="SmithingSuite_Advisor_Mode_Swing" text="Hieb" />
+    <string id="SmithingSuite_Advisor_Context_Mounted" text="beritten" />
+    <string id="SmithingSuite_Advisor_Context_OnFoot" text="zu Fuß" />
+    <string id="SmithingSuite_Advisor_DamageType_Cut" text="Schnitt" />
+    <string id="SmithingSuite_Advisor_DamageType_Pierce" text="Stich" />
+    <string id="SmithingSuite_Advisor_DamageType_Blunt" text="Wucht" />
+    <string id="SmithingSuite_Mcm_Group_General" text="Allgemein" />
+    <string id="SmithingSuite_Mcm_Group_Production" text="Produktion" />
+    <string id="SmithingSuite_Mcm_Group_Travel" text="Reisen" />
+    <string id="SmithingSuite_Mcm_Group_Advisor" text="Berater" />
+    <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Ausführliches Protokoll" />
+    <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Schreibt ein detailliertes Protokoll nach Dokumente. Vor einer Fehlermeldung aktivieren." />
+    <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Protokoll auf dem Bildschirm" />
+    <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Zeigt zusätzlich kurze Phasenmeldungen im Nachrichtenprotokoll des Spiels, neben der Zusammenfassung nach jeder Benutzung." />
+    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />
+    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. 0 schaltet das Einschmelzen ab." />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Maximaler Einschmelzwert" />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Gesperrte Gegenstände, selbst hergestellte Gegenstände und Gegenstände mit feiner Qualität oder besser werden nie eingeschmolzen. Dies fügt eine Wertgrenze hinzu: Gegenstände ab diesem Wert bleiben ebenfalls erhalten. 0 schaltet die Grenze ab." />
+    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Ausdauer beim Reisen erholen" />
+    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="Wenn aktiv, erholen Helden in deiner eigenen Gruppe auch beim Reisen zwischen Siedlungen Schmiedeausdauer, nicht nur innerhalb einer Siedlung. Betrifft nie KI-gesteuerte Gruppen." />
+    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Erholungsrate beim Reisen" />
+    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Hint" text="Multiplikator auf die Erholungsrate beim Reisen. 1,0 bedeutet, dass Reisen Schmiedeausdauer genau so schnell erholt wie Rasten in einer Siedlung." />
+    <string id="SmithingSuite_Mcm_AdvisorEvaluationBudget_Name" text="Bewertungsbudget" />
+    <string id="SmithingSuite_Mcm_AdvisorEvaluationBudget_Hint" text="Weiche Obergrenze, wie viele Waffenentwürfe der Berater pro Suche bewertet. Höhere Werte können einen etwas besseren Entwurf finden, kosten aber eine längere Suche." />
+    <string id="SmithingSuite_Mcm_AdvisorTimeBudget_Name" text="Zeitbudget der Suche" />
+    <string id="SmithingSuite_Mcm_AdvisorTimeBudget_Hint" text="Harte Obergrenze in Millisekunden für eine Suche mit &quot;Bestes vorschlagen&quot;. Läuft sie ab, stoppt die Suche sofort und liefert den bisher besten Entwurf." />
+    <string id="SmithingSuite_Mcm_OnFootDamageWeight_Name" text="Schadensgewicht zu Fuß" />
+    <string id="SmithingSuite_Mcm_OnFootDamageWeight_Hint" text="Wie stark der effektive Schaden eines Entwurfs in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Name" text="Angriffsgeschwindigkeitsgewicht zu Fuß" />
+    <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Hint" text="Wie stark die Angriffsgeschwindigkeit in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_OnFootReachWeight_Name" text="Reichweitengewicht zu Fuß" />
+    <string id="SmithingSuite_Mcm_OnFootReachWeight_Hint" text="Wie stark die Reichweite in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_OnFootHandlingWeight_Name" text="Handhabungsgewicht zu Fuß" />
+    <string id="SmithingSuite_Mcm_OnFootHandlingWeight_Hint" text="Wie stark die Handhabung in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_MountedDamageWeight_Name" text="Schadensgewicht beritten" />
+    <string id="SmithingSuite_Mcm_MountedDamageWeight_Hint" text="Wie stark der effektive Schaden eines Entwurfs in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_MountedAttackSpeedWeight_Name" text="Angriffsgeschwindigkeitsgewicht beritten" />
+    <string id="SmithingSuite_Mcm_MountedAttackSpeedWeight_Hint" text="Wie stark die Angriffsgeschwindigkeit in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_MountedReachWeight_Name" text="Reichweitengewicht beritten" />
+    <string id="SmithingSuite_Mcm_MountedReachWeight_Hint" text="Wie stark die Reichweite in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_MountedHandlingWeight_Name" text="Handhabungsgewicht beritten" />
+    <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="Wie stark die Handhabung in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
+
+    <string id="SmithingSuite_Overview_Title" text="Schmiede-Übersicht" />
+    <string id="SmithingSuite_Overview_Header" text="{SETTLEMENT} - Einschmelzen darf bis zu {SHARE} % der Ausdauer jedes Schmieds verbrauchen" />
+    <string id="SmithingSuite_Overview_HeaderHint" text="Der Einschmelz-Anteil wird in den Mod-Einstellungen (MCM) festgelegt. Veredeln nutzt die übrige Ausdauer; verbleibende Ausdauer wird am Ende eingeschmolzen." />
+    <string id="SmithingSuite_Overview_SectionSmiths" text="Schmiede" />
+    <string id="SmithingSuite_Overview_SectionActions" text="Geplante Aktionen" />
+    <string id="SmithingSuite_Overview_SectionMaterials" text="Materialien" />
+    <string id="SmithingSuite_Overview_SectionBlockedOpen" text="Geschützt ({COUNT}) - ausblenden" />
+    <string id="SmithingSuite_Overview_SectionBlockedClosed" text="Geschützt ({COUNT}) - einblenden" />
+    <string id="SmithingSuite_Overview_BlockedHint" text="Stapel, die der Plan nie einschmilzt, mit Grund. Das Wertlimit stellst du in den Mod-Einstellungen ein." />
+    <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
+    <string id="SmithingSuite_Overview_ColBefore" text="Vorher" />
+    <string id="SmithingSuite_Overview_ColAfter" text="Nachher" />
+    <string id="SmithingSuite_Overview_ColChange" text="Änderung" />
+    <string id="SmithingSuite_Overview_MaterialHint" text="Bestand in deinem Inventar jetzt und simuliert nach Ausführung des gesamten Plans." />
+    <string id="SmithingSuite_Overview_Stamina" text="{NOW} / {MAX} -&gt; {AFTER}" />
+    <string id="SmithingSuite_Overview_StaminaHint" text="Schmiede-Ausdauer: jetzt / Maximum -&gt; nach dem Plan. Klicken, um die Aktionen dieses Schmieds zu sehen." />
+    <string id="SmithingSuite_Overview_Counts" text="{SMELTS} Schmelzen, {REFINES} Veredeln" />
+    <string id="SmithingSuite_Overview_PhaseSmelt" text="1. Einschmelzen" />
+    <string id="SmithingSuite_Overview_PhaseRefine" text="2. Veredeln" />
+    <string id="SmithingSuite_Overview_PhaseRest" text="3. Einschmelzen mit übriger Ausdauer" />
+    <string id="SmithingSuite_Overview_SmeltActionN" text="{ITEM} einschmelzen x{COUNT}" />
+    <string id="SmithingSuite_Overview_SmeltAction" text="{ITEM} einschmelzen" />
+    <string id="SmithingSuite_Overview_RefineActionN" text="{INPUTS} zu {OUTPUTS} veredeln x{COUNT}" />
+    <string id="SmithingSuite_Overview_RefineAction" text="{INPUTS} zu {OUTPUTS} veredeln" />
+    <string id="SmithingSuite_Overview_Cost" text="-{COST} Ausdauer" />
+    <string id="SmithingSuite_Overview_Stack" text="{ITEM} x{COUNT}" />
+    <string id="SmithingSuite_Overview_QualityPoor" text="Schlecht" />
+    <string id="SmithingSuite_Overview_QualityInferior" text="Minderwertig" />
+    <string id="SmithingSuite_Overview_QualityFine" text="Fein" />
+    <string id="SmithingSuite_Overview_QualityMasterwork" text="Meisterwerk" />
+    <string id="SmithingSuite_Overview_QualityLegendary" text="Legendär" />
+    <string id="SmithingSuite_Overview_ItemQuality" text="{ITEM} ({QUALITY})" />
+    <string id="SmithingSuite_Overview_Quantity" text="{COUNT} {NAME}" />
+    <string id="SmithingSuite_Overview_Plus" text="{A} + {B}" />
+    <string id="SmithingSuite_Overview_ReasonCurious" text="Neugieriger Schmelzer: kann neue Entwurfsteile öffnen" />
+    <string id="SmithingSuite_Overview_ReasonPractical" text="Praktischer Schmelzer: günstigeres Einschmelzen" />
+    <string id="SmithingSuite_Overview_ReasonNoPerked" text="Niemand in der Gruppe hat den passenden Vorteil" />
+    <string id="SmithingSuite_Overview_ReasonAtCapacity" text="Schmiede mit dem passenden Vorteil haben keine Ausdauer mehr" />
+    <string id="SmithingSuite_Overview_ReasonYield" text="Höchster Ertrag" />
+    <string id="SmithingSuite_Overview_ReasonCost" text="Geringste Ausdauerkosten" />
+    <string id="SmithingSuite_Overview_ReasonRoster" text="Gleiches Ergebnis, erster in der Gruppenreihenfolge" />
+    <string id="SmithingSuite_Overview_ReasonOnly" text="Einziger Schmied, der es kann" />
+    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Holzkohle für das Einschmelzen benötigt" />
+    <string id="SmithingSuite_Overview_BlockLocked" text="Im Inventar gesperrt" />
+    <string id="SmithingSuite_Overview_BlockCrafted" text="Von dir geschmiedet" />
+    <string id="SmithingSuite_Overview_BlockQuality" text="Feine Qualität oder besser" />
+    <string id="SmithingSuite_Overview_BlockValue" text="Über dem Wertlimit" />
+    <string id="SmithingSuite_Overview_Execute" text="Plan ausführen" />
+    <string id="SmithingSuite_Overview_Replan" text="Neu planen" />
+    <string id="SmithingSuite_Overview_Close" text="Schließen" />
+    <string id="SmithingSuite_Overview_ExecuteHint" text="Führt genau den gezeigten Plan aus. Hat sich seitdem etwas geändert, läuft nichts, und der neue Plan wird angezeigt." />
+    <string id="SmithingSuite_Overview_ExecuteDisabledHint" text="Nichts zu tun: Niemand hat Ausdauer oder Material, oder jeder Stapel ist geschützt." />
+    <string id="SmithingSuite_Overview_ReplanHint" text="Liest Gruppe und Inventar neu ein und erstellt einen frischen Plan. Führt nichts aus." />
+    <string id="SmithingSuite_Overview_CloseHint" text="Schließt das Fenster. Es wird nichts ausgeführt." />
+    <string id="SmithingSuite_Overview_EmptyPlan" text="Im Moment nichts zu tun: Niemand hat Ausdauer und Material zum Schmieden." />
+    <string id="SmithingSuite_Overview_NoActionsForSmith" text="Für diesen Schmied ist nichts geplant." />
+    <string id="SmithingSuite_Overview_NoBlocked" text="Kein Stapel ist geschützt." />
+    <string id="SmithingSuite_Overview_NoSmiths" text="Kein Schmied in deiner Gruppe." />
+    <string id="SmithingSuite_Overview_StatusStale" text="Die Lage hat sich geändert - prüfe den neuen Plan" />
+    <string id="SmithingSuite_Overview_StatusDone" text="Plan ausgeführt. Das Fenster zeigt, was übrig ist." />
+    <string id="SmithingSuite_Overview_StatusFailed" text="Das Schmieden wurde unterbrochen." />
+    <string id="SmithingSuite_Overview_StatusRefused" text="Plan ausgeführt, aber das Spiel hat {COUNT} geplante {?(COUNT &gt; 1)}Aktionen{?}Aktion{\?} abgelehnt. Prüfe die Inventarsperren." />
+    <string id="SmithingSuite_Overview_ConfirmTitle" text="Plan ausführen" />
+    <string id="SmithingSuite_Overview_ConfirmText" text="{SMELTS} {?(SMELTS &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen und {REFINES}-mal veredeln? Einschmelzen kann nicht rückgängig gemacht werden." />
+    <string id="SmithingSuite_Overview_ReasonUnknown" text="Kein Grund verfügbar" />
+    <string id="SmithingSuite_Overview_RefineUnknown" text="Veredeln (Details nicht verfügbar)" />
+    <string id="SmithingSuite_Overview_MenuOption" text="Schmieden planen ..." />
+  </strings>
+</base>

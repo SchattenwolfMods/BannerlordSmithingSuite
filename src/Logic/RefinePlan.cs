@@ -12,10 +12,17 @@ namespace SmithingSuite.Logic
         public string HeroId { get; }
         public int FormulaIndex { get; }
 
-        public RefineAction(string heroId, int formulaIndex)
+        /// <summary>
+        /// Why the planner gave this action to this smith (SPEC-SLICE7 B) - set at the moment of
+        /// assignment; see <see cref="RefineRoutingReason"/> for the exact definition.
+        /// </summary>
+        public RefineRoutingReason Reason { get; }
+
+        public RefineAction(string heroId, int formulaIndex, RefineRoutingReason reason)
         {
             HeroId = heroId;
             FormulaIndex = formulaIndex;
+            Reason = reason;
         }
     }
 

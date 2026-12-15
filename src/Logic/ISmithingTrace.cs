@@ -22,19 +22,33 @@ namespace SmithingSuite.Logic
         void Line(string message);
 
         /// <summary>
-        /// Posts a short "smelted N item(s)" message to the in-game message log. A no-op when
-        /// count is 0, so the aggregate "nothing to do" message never gets doubled up by an
-        /// unconditional zero-count line on the common exhausted-stamina click.
+        /// Posts a short "smelted N item(s)" message to the in-game message log - once per run,
+        /// with the total over every smelt phase. A no-op when count is 0, so the aggregate
+        /// "nothing to do" message never gets doubled up by an unconditional zero-count line on
+        /// the common exhausted-stamina click.
         /// </summary>
         void SmeltedToScreen(int count);
 
-        /// <summary>Refine-phase counterpart to <see cref="SmeltedToScreen"/>.</summary>
+        /// <summary>
+        /// Refine counterpart to <see cref="SmeltedToScreen"/>: once per run, every refine counted
+        /// (the charcoal refines of the smelt phases included), matching the run report.
+        /// </summary>
         void RefinedToScreen(int count);
 
         void SmithPool(IReadOnlyList<SmithSnapshot> smiths);
         void StaminaBudgetHeader(int sharePercent);
         void StaminaBudgetEntry(SmithSnapshot fullSmith, SmithSnapshot budgetedSmith);
-        void SmeltCandidates(IReadOnlyList<SmeltCandidate> candidates);
+        /// <summary>
+        /// The candidate stacks a smelt phase sees, guarded ones included. <paramref name="rules"/>
+        /// is passed so the trace can show each blocked stack's reason via
+        /// <see cref="SmeltGuard.Evaluate"/> - the same call the planner filters with.
+        /// </summary>
+        void SmeltCandidates(IReadOnlyList<SmeltCandidate> candidates, SmeltGuardRules rules);
+
+        /// <summary>
+        /// The smelt plan. <paramref name="plan"/> also carries <see cref="SmeltPlan.CharcoalActions"/>
+        /// (wood -&gt; charcoal refines executed before the smelts) - render them from there.
+        /// </summary>
         void SmeltPlanResult(SmeltPlan plan, IReadOnlyList<SmithSnapshot> smiths, IReadOnlyList<SmeltCandidate> candidates);
         void SmeltedTotals(Dictionary<string, int> smeltedCountByHero, IReadOnlyList<SmithSnapshot> smiths);
 

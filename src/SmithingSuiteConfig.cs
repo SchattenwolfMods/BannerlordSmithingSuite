@@ -35,6 +35,15 @@ namespace SmithingSuite
         public static int SmeltStaminaSharePercent { get; set; } = 50;
 
         /// <summary>
+        /// Stacks whose base item value is at or above this are never smelted; 0 switches the
+        /// limit off (SPEC-SLICE7 D3, default off). The only configurable smelt guard - locked,
+        /// player-made and Fine-or-better stacks are always protected. Bridged from MCM
+        /// "Production: Max Smelt Value" and passed to the run as
+        /// <see cref="Logic.SmeltGuardRules.MaxSmeltValue"/> by <see cref="Integration.SmithingBehavior"/>.
+        /// </summary>
+        public static int MaxSmeltValue { get; set; } = 0;
+
+        /// <summary>
         /// When true, <see cref="Integration.TravelStaminaBehavior"/> tops up the player party's
         /// heroes' crafting stamina every in-game hour while they are travelling (outside any
         /// settlement) - vanilla only regenerates this stamina for heroes standing in a

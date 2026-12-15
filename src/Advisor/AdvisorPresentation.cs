@@ -10,7 +10,14 @@ namespace SmithingSuite.Advisor
         Suggestion = 0,
 
         /// <summary>Nothing legal was found - the refusal case (FINDING 1), never a design.</summary>
-        NoImprovement = 1
+        NoImprovement = 1,
+
+        /// <summary>
+        /// Every design made of unlocked pieces - the current one included - is harder than the
+        /// selected smith's crafting skill, so none was offered. Distinct from
+        /// <see cref="NoImprovement"/> so the player learns the cause (smith skill, not parts).
+        /// </summary>
+        NoDesignWithinSkill = 2
     }
 
     /// <summary>One piece of a suggested design, as the player needs to read it back on the screen.</summary>
@@ -20,11 +27,24 @@ namespace SmithingSuite.Advisor
         public string PieceId { get; }
         public int ScalePercentage { get; }
 
-        public SuggestionPiece(AdvisorPieceKind kind, string pieceId, int scalePercentage)
+        /// <summary>Player-facing piece name; empty when unknown - use <see cref="ShownName"/> to read it.</summary>
+        public string DisplayName { get; }
+
+        public SuggestionPiece(AdvisorPieceKind kind, string pieceId, int scalePercentage, string displayName = null)
         {
             Kind = kind;
             PieceId = pieceId;
             ScalePercentage = scalePercentage;
+            DisplayName = displayName ?? string.Empty;
+        }
+
+        /// <summary>
+        /// What the player should read: the display name, or the id when the engine gave no usable
+        /// name (empty or whitespace). Lives here, not in the renderer, so the fallback is unit-tested.
+        /// </summary>
+        public string ShownName
+        {
+            get { return string.IsNullOrWhiteSpace(DisplayName) ? PieceId : DisplayName; }
         }
     }
 
@@ -68,23 +88,38 @@ namespace SmithingSuite.Advisor
         /// </summary>
         public bool BudgetExhausted { get; }
 
-        private SuggestionData(AdvisorSuggestionKey key, IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted)
+        /// <summary>Difficulty of the suggested design; 0 unless <see cref="Key"/> is <see cref="AdvisorSuggestionKey.Suggestion"/>.</summary>
+        public int Difficulty { get; }
+
+        /// <summary>The selected smith's crafting skill the search was capped at (the "/ skill S" part of the text).</summary>
+        public int Skill { get; }
+
+        private SuggestionData(AdvisorSuggestionKey key, IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
+            int difficulty, int skill)
         {
             Key = key;
             Pieces = pieces;
             CombatTotal = combatTotal;
             SaleValue = saleValue;
             BudgetExhausted = budgetExhausted;
+            Difficulty = difficulty;
+            Skill = skill;
         }
 
-        public static SuggestionData ForDesign(IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted)
+        public static SuggestionData ForDesign(IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
+            int difficulty, int skill)
         {
-            return new SuggestionData(AdvisorSuggestionKey.Suggestion, pieces, combatTotal, saleValue, budgetExhausted);
+            return new SuggestionData(AdvisorSuggestionKey.Suggestion, pieces, combatTotal, saleValue, budgetExhausted, difficulty, skill);
         }
 
         public static SuggestionData NoImprovement()
         {
-            return new SuggestionData(AdvisorSuggestionKey.NoImprovement, new SuggestionPiece[0], 0f, 0f, false);
+            return new SuggestionData(AdvisorSuggestionKey.NoImprovement, new SuggestionPiece[0], 0f, 0f, false, 0, 0);
+        }
+
+        public static SuggestionData NoDesignWithinSkill(int skill)
+        {
+            return new SuggestionData(AdvisorSuggestionKey.NoDesignWithinSkill, new SuggestionPiece[0], 0f, 0f, false, 0, skill);
         }
     }
 
@@ -108,22 +143,27 @@ namespace SmithingSuite.Advisor
             return new VerdictData(context, score.CombatTotal, score.SaleValue);
         }
 
-        public static SuggestionData DescribeSuggestion(OptimizationResult result)
+        public static SuggestionData DescribeSuggestion(OptimizationResult result, int skill)
         {
             // HasLegalResult is the ONLY thing that makes result.Best trustworthy (FINDING 1) - an
             // unverified seed must never be shown as "Suggested", so this checks it before Score at
             // all, rather than trusting a non-null Score to imply legality.
             if (result == null || !result.HasLegalResult || result.Score == null)
             {
-                return SuggestionData.NoImprovement();
+                // The skill-specific refusal is only honest when the difficulty cap was the actual
+                // reason (result.ExceededDifficultyCap), never a guess from the missing result.
+                return result != null && result.ExceededDifficultyCap
+                    ? SuggestionData.NoDesignWithinSkill(skill)
+                    : SuggestionData.NoImprovement();
             }
 
             var pieces = result.Best.Pieces
                 .OrderBy(p => p.PieceType)
-                .Select(p => new SuggestionPiece(PieceKindFor(p.PieceType), p.PieceId, p.ScalePercentage))
+                .Select(p => new SuggestionPiece(PieceKindFor(p.PieceType), p.PieceId, p.ScalePercentage, p.DisplayName))
                 .ToList();
 
-            return SuggestionData.ForDesign(pieces, result.Score.CombatTotal, result.Score.SaleValue, result.BudgetExhausted);
+            return SuggestionData.ForDesign(pieces, result.Score.CombatTotal, result.Score.SaleValue, result.BudgetExhausted,
+                result.BestDifficulty, skill);
         }
 
         /// <summary>

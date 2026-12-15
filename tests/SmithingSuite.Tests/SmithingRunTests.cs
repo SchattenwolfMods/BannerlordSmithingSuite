@@ -26,6 +26,9 @@ namespace SmithingSuite.Tests
                 heroId, name: heroId, stamina: stamina, maxStamina: 100,
                 smeltEnergyCost: smeltEnergyCost, refineEnergyCost: refineEnergyCost, refineFormulas: refineFormulas);
 
+        private static SmithingRunOptions Share(int smeltSharePercent)
+            => new SmithingRunOptions(smeltSharePercent, SmeltGuardRules.Default);
+
         private static SmeltCandidate Candidate(string itemId, int count)
             => new SmeltCandidate(itemId, name: itemId, count: count, isLocked: false);
 
@@ -46,10 +49,11 @@ namespace SmithingSuite.Tests
             var smith = Smith("hero-1", stamina: 100, smeltEnergyCost: 10, refineEnergyCost: 10, refineFormulas: new[] { OreToIron1() });
             var stock = new MaterialStock();
             stock.Set(0, 1000); // ample ore - refining is never blocked by material supply here
+            stock.Set(8, 1000); // ample charcoal - smelting (Slice 7) is never blocked by it either
 
             var connector = new FakeSmithingConnector(new[] { smith }, new[] { Candidate("item-sword", count: 100) }, stock);
 
-            var report = SmithingRun.Execute(connector, smeltSharePercent: 50, new NoOpTrace());
+            var report = SmithingRun.Execute(connector, Share(50), new NoOpTrace());
 
             var entry = Assert.Single(report.Entries);
             Assert.True(entry.Smelted <= 5, "smelting must never exceed floor(100 * 50% / 10) = 5 actions");
@@ -57,36 +61,22 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Execute_RefinePhasePlansAgainstThePostSmeltSnapshot_NotThePreSmeltOne()
+        public void Preview_RefinePhasePlansAgainstThePostSmeltState_NotThePreSmeltOne()
         {
-            // The connector's smiths snapshot is queried three times by one run: once for the
-            // smelt phase's budget (pre-smelt), once for the refine phase's own planning snapshot,
-            // once for the final "after" report. Here the SECOND snapshot deliberately reports far
-            // less stamina than the first (as if smelting had spent it, though no smelt candidates
-            // are offered so the smelt phase itself performs zero actions) - isolating that the
-            // refine plan is built from that fresh snapshot, not reused from the smelt phase's.
-            var formulas = new[] { OreToIron1() };
-            var fullStamina = Smith("hero-1", stamina: 100, smeltEnergyCost: 10, refineEnergyCost: 10, refineFormulas: formulas);
-            var reducedStamina = Smith("hero-1", stamina: 20, smeltEnergyCost: 10, refineEnergyCost: 10, refineFormulas: formulas);
-            var stock = new MaterialStock();
-            stock.Set(0, 1000);
+            // 100 stamina, share 50 %: smelting plans 5 smelts (50 stamina). The REFINE plan must
+            // be built from the stamina smelting LEAVES (50 -> 5 refines at cost 10), not from the
+            // pre-smelt 100 (10 refines) - the simulated state, not the first read, feeds phase two.
+            var smith = Smith("hero-1", stamina: 100, smeltEnergyCost: 10, refineEnergyCost: 10, refineFormulas: new[] { OreToIron1() });
+            var connector = new FakeSmithingConnector(
+                new[] { smith },
+                new[] { Candidate("item-sword", count: 5) },
+                TestStock.Of((0, 1000), (TestStock.Charcoal, 100000)));
 
-            var connector = new SequencedSmithsConnector(
-                new IReadOnlyList<SmithSnapshot>[]
-                {
-                    new[] { fullStamina },    // 1: smelt-phase budget snapshot
-                    new[] { reducedStamina }, // 2: refine-phase planning snapshot
-                    new[] { reducedStamina }, // 3: final "after" snapshot
-                },
-                candidates: new SmeltCandidate[0],
-                stock: stock);
+            RunPreview preview = SmithingRun.Preview(connector, Share(50), new NoOpTrace());
 
-            var report = SmithingRun.Execute(connector, smeltSharePercent: 50, new NoOpTrace());
-
-            // RefineCapacity at stamina=100/cost=10 would be 10; at stamina=20/cost=10 it is 2. If
-            // the refine phase had (incorrectly) reused the first snapshot, this would be 10.
-            var entry = Assert.Single(report.Entries);
-            Assert.Equal(2, entry.Refined);
+            Assert.Equal(5, preview.Smelt.Actions.Count);
+            Assert.Equal(5, preview.Refine.Actions.Count);
+            Assert.Equal(0, connector.ExecuteSmeltCallCount);
         }
 
         [Fact]
@@ -96,15 +86,18 @@ namespace SmithingSuite.Tests
             var connector = new FakeSmithingConnector(
                 new[] { smith },
                 new[] { Candidate("item-sword", count: 3) },
-                stock: null,
-                smeltShouldSucceed: (heroId, itemId, callIndex) => callIndex != 2);
+                stock: TestStock.AmpleCharcoal(),
+                smeltShouldSucceed: (heroId, stackKey, callIndex) => callIndex != 2);
 
-            var report = SmithingRun.Execute(connector, smeltSharePercent: 100, new NoOpTrace());
+            var report = SmithingRun.Execute(connector, Share(100), new NoOpTrace());
 
-            // 3 planned actions, all 3 attempted (not aborted after the failure), only 2 counted.
-            Assert.Equal(3, connector.ExecuteSmeltCallCount);
+            // The preview plans 3 smelts, all 3 are attempted (not aborted after the failure), 2
+            // succeed. The failed one left its item in the roster, so the one-click retry plans it
+            // once more: 4 calls, 3 counted. Counting the failure would give 4.
+            Assert.Equal(4, connector.ExecuteSmeltCallCount);
             var entry = Assert.Single(report.Entries);
-            Assert.Equal(2, entry.Smelted);
+            Assert.Equal(3, entry.Smelted);
+            Assert.Equal(1, report.RefusedActions);
         }
 
         [Fact]
@@ -113,14 +106,14 @@ namespace SmithingSuite.Tests
             var smith = Smith("hero-1", stamina: 100, smeltEnergyCost: 10);
             var connectorWithNothingToDo = new FakeSmithingConnector(new[] { smith }, new SmeltCandidate[0]);
 
-            var emptyReport = SmithingRun.Execute(connectorWithNothingToDo, smeltSharePercent: 50, new NoOpTrace());
+            var emptyReport = SmithingRun.Execute(connectorWithNothingToDo, Share(50), new NoOpTrace());
 
             Assert.True(emptyReport.NothingHappened);
             Assert.Empty(emptyReport.Entries);
 
-            var connectorWithWork = new FakeSmithingConnector(new[] { smith }, new[] { Candidate("item-sword", count: 1) });
+            var connectorWithWork = new FakeSmithingConnector(new[] { smith }, new[] { Candidate("item-sword", count: 1) }, TestStock.AmpleCharcoal());
 
-            var nonEmptyReport = SmithingRun.Execute(connectorWithWork, smeltSharePercent: 100, new NoOpTrace());
+            var nonEmptyReport = SmithingRun.Execute(connectorWithWork, Share(100), new NoOpTrace());
 
             Assert.False(nonEmptyReport.NothingHappened);
             Assert.NotEmpty(nonEmptyReport.Entries);
@@ -137,10 +130,10 @@ namespace SmithingSuite.Tests
             var connector = new FakeSmithingConnector(
                 new[] { smith },
                 new[] { Candidate("item-sword", count: 2) },
-                stock: null,
+                stock: TestStock.AmpleCharcoal(),
                 actualSmeltStaminaCost: 7);
 
-            var report = SmithingRun.Execute(connector, smeltSharePercent: 100, new NoOpTrace());
+            var report = SmithingRun.Execute(connector, Share(100), new NoOpTrace());
 
             var entry = Assert.Single(report.Entries);
             Assert.Equal(2, entry.Smelted);
@@ -148,7 +141,7 @@ namespace SmithingSuite.Tests
         }
 
         /// <summary>No-op <see cref="ISmithingTrace"/> - these tests assert on <see cref="RunReport"/>, not on logging.</summary>
-        private sealed class NoOpTrace : ISmithingTrace
+        internal sealed class NoOpTrace : ISmithingTrace
         {
             public void Section(string title) { }
             public void Line(string message) { }
@@ -157,7 +150,7 @@ namespace SmithingSuite.Tests
             public void SmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
             public void StaminaBudgetHeader(int sharePercent) { }
             public void StaminaBudgetEntry(SmithSnapshot fullSmith, SmithSnapshot budgetedSmith) { }
-            public void SmeltCandidates(IReadOnlyList<SmeltCandidate> candidates) { }
+            public void SmeltCandidates(IReadOnlyList<SmeltCandidate> candidates, SmeltGuardRules rules) { }
             public void SmeltPlanResult(SmeltPlan plan, IReadOnlyList<SmithSnapshot> smiths, IReadOnlyList<SmeltCandidate> candidates) { }
             public void SmeltedTotals(Dictionary<string, int> smeltedCountByHero, IReadOnlyList<SmithSnapshot> smiths) { }
             public void RefineSmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
@@ -167,11 +160,13 @@ namespace SmithingSuite.Tests
         }
 
         /// <summary>
-        /// A stateful fake connector: tracks per-hero stamina and per-candidate remaining count,
-        /// mutating them as smelt/refine actions execute - so a second GetSmiths()/GetSmeltCandidates()
-        /// call naturally reflects everything executed so far, exactly like the real connector would.
+        /// A stateful fake connector: tracks per-hero stamina, per-stack remaining count and the
+        /// material stock, mutating them as smelt/refine actions execute - so a later
+        /// GetSmiths()/GetSmeltCandidates()/GetMaterialStock() call naturally reflects everything
+        /// executed so far, exactly like the real connector would. ExecuteSmelt mirrors the real
+        /// connector's hard guards: it refuses when stamina or live charcoal would not cover it.
         /// </summary>
-        private sealed class FakeSmithingConnector : ISmithingConnector
+        internal sealed class FakeSmithingConnector : ISmithingConnector
         {
             private readonly Dictionary<string, SmithSnapshot> _templates = new Dictionary<string, SmithSnapshot>();
             private readonly Dictionary<string, int> _stamina = new Dictionary<string, int>();
@@ -180,16 +175,24 @@ namespace SmithingSuite.Tests
             private readonly MaterialStock _stock;
             private readonly int? _actualSmeltStaminaCost;
             private readonly Func<string, string, int, bool> _smeltShouldSucceed;
+            private readonly Func<string, int, int, bool> _refineShouldSucceed;
             private int _smeltCallIndex;
+            private int _refineCallIndex;
 
             public int ExecuteSmeltCallCount;
+            public int GetSmeltCandidatesCallCount;
+            public int LowestCharcoalSeen = int.MaxValue;
+
+            /// <summary>Every executed call in order, e.g. "refine:hero-1:0" or "smelt:hero-1:item".</summary>
+            public readonly List<string> CallLog = new List<string>();
 
             public FakeSmithingConnector(
                 IEnumerable<SmithSnapshot> smiths,
                 IEnumerable<SmeltCandidate> candidates,
                 MaterialStock stock = null,
                 int? actualSmeltStaminaCost = null,
-                Func<string, string, int, bool> smeltShouldSucceed = null)
+                Func<string, string, int, bool> smeltShouldSucceed = null,
+                Func<string, int, int, bool> refineShouldSucceed = null)
             {
                 foreach (var smith in smiths)
                 {
@@ -200,13 +203,17 @@ namespace SmithingSuite.Tests
                 _candidateTemplates = candidates.ToList();
                 foreach (var candidate in _candidateTemplates)
                 {
-                    _candidateRemaining[candidate.ItemId] = candidate.Count;
+                    _candidateRemaining[candidate.StackKey] = candidate.Count;
                 }
 
                 _stock = stock ?? new MaterialStock();
                 _actualSmeltStaminaCost = actualSmeltStaminaCost;
-                _smeltShouldSucceed = smeltShouldSucceed ?? ((heroId, itemId, callIndex) => true);
+                _smeltShouldSucceed = smeltShouldSucceed ?? ((heroId, stackKey, callIndex) => true);
+                _refineShouldSucceed = refineShouldSucceed ?? ((heroId, formulaIndex, callIndex) => true);
+                TrackCharcoal();
             }
+
+            public int RemainingOf(string stackKey) => _candidateRemaining[stackKey];
 
             public IReadOnlyList<SmithSnapshot> GetSmiths()
             {
@@ -224,26 +231,28 @@ namespace SmithingSuite.Tests
 
             public IReadOnlyList<SmeltCandidate> GetSmeltCandidates()
             {
+                GetSmeltCandidatesCallCount++;
                 var result = new List<SmeltCandidate>();
                 foreach (var candidate in _candidateTemplates)
                 {
-                    int remaining = _candidateRemaining[candidate.ItemId];
+                    int remaining = _candidateRemaining[candidate.StackKey];
                     if (remaining > 0)
                     {
                         result.Add(new SmeltCandidate(candidate.ItemId, candidate.Name, remaining, candidate.IsLocked,
-                            candidate.Value, candidate.TemplateId, candidate.TemplateHasUnopenedParts));
+                            candidate.Value, candidate.TemplateId, candidate.TemplateHasUnopenedParts,
+                            candidate.StackKey, candidate.Output.ToArray(), candidate.IsPlayerCrafted, candidate.Quality));
                     }
                 }
 
                 return result;
             }
 
-            public bool ExecuteSmelt(string heroId, string itemId)
+            public bool ExecuteSmelt(string heroId, string stackKey)
             {
                 ExecuteSmeltCallCount++;
                 _smeltCallIndex++;
 
-                if (!_smeltShouldSucceed(heroId, itemId, _smeltCallIndex))
+                if (!_smeltShouldSucceed(heroId, stackKey, _smeltCallIndex))
                 {
                     return false;
                 }
@@ -254,15 +263,34 @@ namespace SmithingSuite.Tests
                     return false;
                 }
 
+                var candidate = _candidateTemplates.First(c => c.StackKey == stackKey);
+                if (_candidateRemaining[stackKey] <= 0 || _stock.Get(TestStock.Charcoal) + candidate.CharcoalDelta < 0)
+                {
+                    return false;
+                }
+
                 _stamina[heroId] -= cost;
-                _candidateRemaining[itemId]--;
+                _candidateRemaining[stackKey]--;
+                for (int material = 0; material < candidate.Output.Count; material++)
+                {
+                    _stock.Set(material, _stock.Get(material) + candidate.Output[material]);
+                }
+
+                TrackCharcoal();
+                CallLog.Add("smelt:" + heroId + ":" + stackKey);
                 return true;
             }
 
-            public MaterialStock GetMaterialStock() => _stock;
+            public MaterialStock GetMaterialStock() => _stock.Clone();
 
             public bool ExecuteRefine(string heroId, int formulaIndex)
             {
+                _refineCallIndex++;
+                if (!_refineShouldSucceed(heroId, formulaIndex, _refineCallIndex))
+                {
+                    return false;
+                }
+
                 var smith = _templates[heroId];
                 if (formulaIndex < 0 || formulaIndex >= smith.RefineFormulas.Count)
                 {
@@ -277,38 +305,19 @@ namespace SmithingSuite.Tests
 
                 _stamina[heroId] -= smith.RefineEnergyCost;
                 _stock.Apply(formula);
+                TrackCharcoal();
+                CallLog.Add("refine:" + heroId + ":" + formulaIndex);
                 return true;
             }
 
             public void Report(string message, ReportTone tone = ReportTone.Neutral)
             {
             }
-        }
 
-        /// <summary>
-        /// A connector whose GetSmiths() returns pre-set snapshots in call order, ignoring
-        /// whatever ExecuteSmelt/ExecuteRefine actually did - used only to isolate "which snapshot
-        /// does the refine phase plan against" from execution mechanics.
-        /// </summary>
-        private sealed class SequencedSmithsConnector : ISmithingConnector
-        {
-            private readonly Queue<IReadOnlyList<SmithSnapshot>> _smithsSequence;
-            private readonly IReadOnlyList<SmeltCandidate> _candidates;
-            private readonly MaterialStock _stock;
-
-            public SequencedSmithsConnector(IReadOnlyList<SmithSnapshot>[] smithsSequence, IReadOnlyList<SmeltCandidate> candidates, MaterialStock stock)
+            private void TrackCharcoal()
             {
-                _smithsSequence = new Queue<IReadOnlyList<SmithSnapshot>>(smithsSequence);
-                _candidates = candidates;
-                _stock = stock;
+                LowestCharcoalSeen = Math.Min(LowestCharcoalSeen, _stock.Get(TestStock.Charcoal));
             }
-
-            public IReadOnlyList<SmithSnapshot> GetSmiths() => _smithsSequence.Dequeue();
-            public IReadOnlyList<SmeltCandidate> GetSmeltCandidates() => _candidates;
-            public bool ExecuteSmelt(string heroId, string itemId) => false;
-            public MaterialStock GetMaterialStock() => _stock;
-            public bool ExecuteRefine(string heroId, int formulaIndex) => true;
-            public void Report(string message, ReportTone tone = ReportTone.Neutral) { }
         }
     }
 }

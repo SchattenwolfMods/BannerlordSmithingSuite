@@ -4,6 +4,12 @@
        mod -> harness -> this project with the same /p:BannerlordModulesPath, so the two referenced
        DLLs below come from that stage folder. See tests/InGame/README.md. -->
   <Import Project="..\..\..\src\Directory.Build.props" />
+  <!-- T-0606: test modules never deploy into the game folder. Without /p:BannerlordModulesPath (the TestRig runner
+       always passes its stage folder) this project stages into obj\stage\Modules; the mod and TestRig.Harness it
+       references must then be built into that same folder first. -->
+  <PropertyGroup>
+    <BannerlordModulesPath>$(MSBuildProjectDirectory)\obj\stage\Modules</BannerlordModulesPath>
+  </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -60,6 +66,18 @@
       <HintPath>$(BannerlordBinPath)\TaleWorlds.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="TaleWorlds.GauntletUI">
+      <HintPath>$(BannerlordBinPath)\TaleWorlds.GauntletUI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="TaleWorlds.Engine.GauntletUI">
+      <HintPath>$(BannerlordBinPath)\TaleWorlds.Engine.GauntletUI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="TaleWorlds.ScreenSystem">
+      <HintPath>$(BannerlordBinPath)\TaleWorlds.ScreenSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.Library">
       <HintPath>$(BannerlordBinPath)\TaleWorlds.Library.dll</HintPath>
       <Private>False</Private>
@@ -79,6 +97,12 @@
     <Compile Include="SmeltThenRefineScenario.cs" />
     <Compile Include="NothingToDoScenario.cs" />
     <Compile Include="TravelStaminaScenario.cs" />
+    <Compile Include="CharcoalLimitScenario.cs" />
+    <Compile Include="SmeltGuardsScenario.cs" />
+    <Compile Include="SmeltScenarioSupport.cs" />
+    <Compile Include="OverviewScenarioSupport.cs" />
+    <Compile Include="OverviewWindowScenario.cs" />
+    <Compile Include="OverviewStaleScenario.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="SubModule.xml">

@@ -103,6 +103,10 @@ namespace SmithingSuite.UI
         private CraftingPiece _lastPommelPiece;
         private int _lastPommelScale;
 
+        // The smith's crafting skill at the last commit: switching smith changes the difficulty cap
+        // (and the vanilla difficulty text) without touching any piece, so it must count as "changed".
+        private int _lastSkill;
+
         // What the single explanation block falls back to when the pointer is not over any axis row.
         // Held separately from AdvisorExplanationText so that un-hovering an axis restores whatever
         // was last shown - the verdict, or the suggestion if a search has since produced one -
@@ -136,6 +140,16 @@ namespace SmithingSuite.UI
             // OnRefresh - that can run every frame (see class doc). Safe no-op if MCM has not
             // registered the page yet.
             SmithingSuiteMcmSettings.Apply();
+
+            // Switching smith changes the skill (and thus the cap and the verdict's context) without
+            // calling RefreshItem, so the mixin would otherwise show stale numbers until the next
+            // piece change. WeaponDesignVM.CurrentHeroCraftingSkill is an int property whose setter
+            // raises PropertyChangedWithIntValue [V-BIN]; subscribing here and unsubscribing in
+            // OnFinalize keeps the handler from outliving the screen.
+            if (vm != null)
+            {
+                vm.PropertyChangedWithIntValue += OnViewModelIntPropertyChanged;
+            }
 
             _advisorAxes = new MBBindingList<AdvisorAxisItemVM>();
             AdvisorTitleText = AdvisorTextRenderer.Title;
@@ -354,15 +368,37 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// UIExtenderEx patches <c>WeaponDesignVM.RefreshItem()</c> to call this afterwards - and
-        /// <c>GauntletCraftingScreen</c> calls <c>RefreshItem()</c> from its update loop, i.e.
-        /// potentially every frame (SPEC-SLICE4-5.md TODO 11's performance constraint). This method
-        /// must therefore do only cheap work and must short-circuit the instant nothing about the
-        /// design actually changed - see <see cref="RefreshFromCurrentItem"/>.
+        /// UIExtenderEx patches <c>WeaponDesignVM.RefreshItem()</c> to call this afterwards.
+        /// <c>RefreshItem()</c> runs on piece/scale changes and on <c>ReloadPieces</c>, and may be
+        /// called often (SPEC-SLICE4-5.md TODO 11's performance constraint), so this method must do
+        /// only cheap work and short-circuit the instant nothing changed - see
+        /// <see cref="RefreshFromCurrentItem"/>. It is NOT called when the smith is switched
+        /// (<c>CraftingVM.UpdateCraftingHero</c> only refreshes skill and difficulty), which is why
+        /// the constructor subscribes to <c>CurrentHeroCraftingSkill</c> changes separately.
         /// </summary>
         public override void OnRefresh()
         {
             RefreshFromCurrentItem(force: false);
+        }
+
+        public override void OnFinalize()
+        {
+            WeaponDesignVM vm = ViewModel;
+            if (vm != null)
+            {
+                vm.PropertyChangedWithIntValue -= OnViewModelIntPropertyChanged;
+            }
+            base.OnFinalize();
+        }
+
+        private void OnViewModelIntPropertyChanged(object sender, PropertyChangedWithIntValueEventArgs e)
+        {
+            if (e.PropertyName == nameof(WeaponDesignVM.CurrentHeroCraftingSkill))
+            {
+                // Forced re-score: this fires on a smith switch, where no piece changed. Cheap path
+                // only (never the optimizer), like the context toggle.
+                RefreshFromCurrentItem(force: true);
+            }
         }
 
         public void ExecuteOpenAdvisorPopup()
@@ -478,14 +514,19 @@ namespace SmithingSuite.UI
                 var searchClock = Stopwatch.StartNew();
                 int timeBudgetMs = Math.Max(0, SmithingSuiteConfig.AdvisorTimeBudgetMs);
                 int evaluationBudget = SmithingSuiteConfig.AdvisorEvaluationBudget;
-                var options = new OptimizerOptions(evaluationBudget, context, weights, vm.MaxDifficulty,
+                // Capped at the SELECTED smith's crafting skill, not vm.MaxDifficulty (a constant 300):
+                // vanilla never blocks a harder design, but above skill it only costs quality odds, so
+                // a suggestion above skill is not one this smith can craft well. [V-BIN] public int,
+                // refreshed whenever the crafting screen's smith changes.
+                int skill = vm.CurrentHeroCraftingSkill;
+                var options = new OptimizerOptions(evaluationBudget, context, weights, skill,
                     shouldAbort: () => searchClock.ElapsedMilliseconds > timeBudgetMs);
                 var optimizer = new DesignOptimizer(new EngineDesignEvaluator());
                 OptimizationResult result = optimizer.Optimize(seed, catalogue, options);
 
                 LogIfAbortedOnTime(result, searchClock.ElapsedMilliseconds, timeBudgetMs, evaluationBudget);
 
-                SetBaseExplanation(AdvisorTextRenderer.Suggestion(DescribeSuggestion(result)));
+                SetBaseExplanation(AdvisorTextRenderer.Suggestion(DescribeSuggestion(result, skill)));
             }
             catch (Exception ex)
             {
@@ -595,8 +636,9 @@ namespace SmithingSuite.UI
                 int pommelScale;
                 ReadPieceIdentity(vm.SelectedPommelPiece, out pommelPiece, out pommelScale);
 
+                int skill = vm.CurrentHeroCraftingSkill;
                 bool unchanged = DesignUnchanged(bladePiece, bladeScale, guardPiece, guardScale,
-                    handlePiece, handleScale, pommelPiece, pommelScale);
+                    handlePiece, handleScale, pommelPiece, pommelScale, skill);
                 if (!force && unchanged)
                 {
                     return;
@@ -634,7 +676,7 @@ namespace SmithingSuite.UI
                 // Commit only now that a score was actually computed - see the comment on the
                 // stats == null branch above for why an early-out must never reach this line.
                 CommitLastDesign(bladePiece, bladeScale, guardPiece, guardScale,
-                    handlePiece, handleScale, pommelPiece, pommelScale);
+                    handlePiece, handleScale, pommelPiece, pommelScale, skill);
 
                 UpdateAxes(score, crafting);
                 // The design (or context) changed - any previously computed suggestion no longer
@@ -885,9 +927,10 @@ namespace SmithingSuite.UI
             CraftingPiece bladePiece, int bladeScale,
             CraftingPiece guardPiece, int guardScale,
             CraftingPiece handlePiece, int handleScale,
-            CraftingPiece pommelPiece, int pommelScale)
+            CraftingPiece pommelPiece, int pommelScale, int skill)
         {
-            return bladePiece == _lastBladePiece && bladeScale == _lastBladeScale
+            return skill == _lastSkill
+                && bladePiece == _lastBladePiece && bladeScale == _lastBladeScale
                 && guardPiece == _lastGuardPiece && guardScale == _lastGuardScale
                 && handlePiece == _lastHandlePiece && handleScale == _lastHandleScale
                 && pommelPiece == _lastPommelPiece && pommelScale == _lastPommelScale;
@@ -905,8 +948,9 @@ namespace SmithingSuite.UI
             CraftingPiece bladePiece, int bladeScale,
             CraftingPiece guardPiece, int guardScale,
             CraftingPiece handlePiece, int handleScale,
-            CraftingPiece pommelPiece, int pommelScale)
+            CraftingPiece pommelPiece, int pommelScale, int skill)
         {
+            _lastSkill = skill;
             _lastBladePiece = bladePiece;
             _lastBladeScale = bladeScale;
             _lastGuardPiece = guardPiece;
@@ -979,7 +1023,8 @@ namespace SmithingSuite.UI
                             continue;
                         }
 
-                        pieces.Add(new DesignPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, AdvisorSearchPolicy.DefaultScalePercentage));
+                        pieces.Add(new DesignPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, AdvisorSearchPolicy.DefaultScalePercentage,
+                            piece.Name?.ToString()));
                     }
                 }
             }
@@ -1019,7 +1064,7 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            pieces.Add(new DesignPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, element.ScalePercentage));
+            pieces.Add(new DesignPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, element.ScalePercentage, piece.Name?.ToString()));
         }
 
         /// <summary>

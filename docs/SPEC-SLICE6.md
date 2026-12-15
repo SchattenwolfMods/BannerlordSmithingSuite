@@ -126,6 +126,10 @@ In-game (manual, with the log):
       Note: `IronOre` still sits at 949 - that is now **correct**, not starvation. Charcoal is the
       binding constraint, and spending it on Iron5 -> Iron6 is worth more than on ore -> Iron1 when
       ~38,000 Iron1 is already banked. The highest-tier preference picks the economically right one.
+      **Correction 2026-12-14 (Slice 7):** this verification missed that the smelt phase consumed no
+      charcoal - vanilla charges one per smelt, but `DoSmelting` does not check it (run 2026-07-26
+      13:53: charcoal 2, 130 weapons smelted, charcoal 0). Fixed in `SPEC-SLICE7.md`; smelting now pays
+      its charcoal and refining routes charcoal by perk yield.
 - [ ] AC8 Crafting stamina increases while the party travels outside a settlement, and does **not**
       increase at double rate while inside one.
 - [ ] AC9 Disabling `TravelStaminaEnabled` restores exact vanilla recovery behaviour.

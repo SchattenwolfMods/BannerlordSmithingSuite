@@ -59,9 +59,17 @@ namespace SmithingSuite
         // --- Production -------------------------------------------------------
 
         [SettingPropertyInteger("{=SmithingSuite_Mcm_SmeltStaminaShare_Name}Smelt Stamina Share", 0, 100, "0", Order = 0, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_SmeltStaminaShare_Hint}The share of each smith's crafting stamina spent on smelting; the remainder is left for refining.")]
+            HintText = "{=SmithingSuite_Mcm_SmeltStaminaShare_Hint}The share of each smith's crafting stamina spent on smelting first; the remainder goes to refining, and stamina left after refining is used for more smelting. 0 turns smelting off.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int SmeltStaminaSharePercent { get; set; } = 50;
+
+        // 100000 is far above any vanilla weapon's base value, so the slider can express "only
+        // protect the truly expensive pieces" without capping a real use; 0 = off is the default.
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_MaxSmeltValue_Name}Max Smelt Value", 0, 100000, "0", Order = 1, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}Locked items, items you made yourself and items of Fine quality or better are never smelted. " +
+                "This adds a value cap: items worth this much or more are kept too. 0 turns the cap off.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int MaxSmeltValue { get; set; } = 0;
 
         // --- Travel -------------------------------------------------------
 
@@ -149,6 +157,7 @@ namespace SmithingSuite
             SmithingSuiteConfig.LogToScreen = s.LogToScreen;
 
             SmithingSuiteConfig.SmeltStaminaSharePercent = s.SmeltStaminaSharePercent;
+            SmithingSuiteConfig.MaxSmeltValue = s.MaxSmeltValue;
 
             SmithingSuiteConfig.TravelStaminaEnabled = s.TravelStaminaEnabled;
             SmithingSuiteConfig.TravelStaminaMultiplier = s.TravelStaminaMultiplier;

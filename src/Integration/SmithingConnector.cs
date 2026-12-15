@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Helpers;
@@ -20,6 +21,10 @@ namespace SmithingSuite.Integration
     {
         // Matches MaterialStock's internal slot count (IronOre=0 .. Charcoal=8).
         private const int MaterialOrdinalCount = 9;
+
+        // Vanilla CraftingMaterials.Charcoal - the slot GetSmeltingOutputForItem charges one
+        // charcoal from per smelt (AddSmeltingReductions ends with quantities[8]--).
+        private const int CharcoalOrdinal = 8;
 
         public IReadOnlyList<SmithSnapshot> GetSmiths()
         {
@@ -129,11 +134,11 @@ namespace SmithingSuite.Integration
             // (candidates x pieces-per-template) into one piece-walk per distinct template.
             var unopenedPartsByTemplateId = new Dictionary<string, bool>();
 
-            // KNOWN SIMPLIFICATION (accepted for this slice): candidates are keyed by item
-            // StringId, so two roster stacks of the same item differing only by ItemModifier
-            // become two candidates with the same ItemId. ExecuteSmelt resolves the first
-            // matching unlocked element, so this never blocks planning - it just means the
-            // planner cannot distinguish which specific modifier variant gets smelted first.
+            // One candidate per roster STACK (item + modifier), keyed by the lock key: a plain and
+            // a Fine stack of the same sword are two candidates, so the guard can block the Fine
+            // one while the plain one is smelted, and ExecuteSmelt hits exactly the stack the
+            // planner chose (SPEC-SLICE7 D). Protected stacks are NOT filtered here - SmeltGuard
+            // decides, and the trace shows the block list.
             var candidates = new List<SmeltCandidate>();
             for (int i = 0; i < roster.Count; i++)
             {
@@ -146,7 +151,8 @@ namespace SmithingSuite.Integration
 
                 // Locked stacks are still reported (never silently dropped) so the planner is
                 // the single place that decides what to do with the lock.
-                bool isLocked = lockedKeys.Contains(BuildLockKey(element.EquipmentElement));
+                string stackKey = BuildLockKey(element.EquipmentElement);
+                bool isLocked = lockedKeys.Contains(stackKey);
 
                 // Guard: WeaponDesign.Template can itself be null for a malformed/edge-case
                 // design - fall back to "no template info" rather than throwing or skipping the
@@ -156,11 +162,50 @@ namespace SmithingSuite.Integration
                 bool templateHasUnopenedParts = template != null && behavior != null
                     && HasUnopenedParts(behavior, template, unopenedPartsByTemplateId);
 
-                candidates.Add(new SmeltCandidate(item.StringId, item.Name?.ToString() ?? item.StringId,
-                    element.Amount, isLocked, item.Value, templateId, templateHasUnopenedParts));
+                candidates.Add(CreateCandidate(element, stackKey, isLocked, templateId, templateHasUnopenedParts));
             }
 
             return candidates;
+        }
+
+        // Shared by GetSmeltCandidates and ExecuteSmelt's guard re-check, so the stack the planner
+        // judged and the stack the engine boundary re-judges are described by the same mapping.
+        private static SmeltCandidate CreateCandidate(ItemRosterElement element, string stackKey, bool isLocked,
+            string templateId, bool templateHasUnopenedParts)
+        {
+            ItemObject item = element.EquipmentElement.Item;
+            ItemModifier modifier = element.EquipmentElement.ItemModifier;
+
+            // ItemQualityLevel mirrors vanilla ItemQuality member for member (see its doc), so the
+            // ordinal cast is exact. No modifier means vanilla's own default quality, Common.
+            var quality = (ItemQualityLevel)(int)(modifier?.ItemQuality ?? ItemQuality.Common);
+
+            return new SmeltCandidate(item.StringId, item.Name?.ToString() ?? item.StringId,
+                element.Amount, isLocked, item.Value, templateId, templateHasUnopenedParts,
+                stackKey, GetSmeltingDeltas(item), item.IsCraftedByPlayer, quality);
+        }
+
+        // The full smelt output is read from the game per item (D2), never assumed, so a modded
+        // piece whose smelt yields charcoal or wood stays correct and the simulated run (RunState)
+        // moves the same materials as the game.
+        // The model's smelt output per material slot (negative = consumed), always
+        // MaterialOrdinalCount long. Falls back to the vanilla -1 charcoal if the model returns a
+        // short array - assuming "free" would silently reopen the charcoal bug.
+        private static int[] GetSmeltingDeltas(ItemObject item)
+        {
+            var deltas = new int[MaterialOrdinalCount];
+            int[] output = Campaign.Current.Models.SmithingModel.GetSmeltingOutputForItem(item);
+            if (output != null)
+            {
+                Array.Copy(output, deltas, Math.Min(output.Length, MaterialOrdinalCount));
+            }
+
+            if (output == null || output.Length <= CharcoalOrdinal)
+            {
+                deltas[CharcoalOrdinal] = SmeltCandidate.VanillaCharcoalDelta;
+            }
+
+            return deltas;
         }
 
         // True when at least one piece of the template is not yet unlocked - i.e. smelting an
@@ -196,43 +241,89 @@ namespace SmithingSuite.Integration
             return hasUnopenedParts;
         }
 
-        public bool ExecuteSmelt(string heroId, string itemId)
+        public bool ExecuteSmelt(string heroId, string stackKey)
         {
             var behavior = Campaign.Current?.GetCampaignBehavior<ICraftingCampaignBehavior>();
             ItemRoster roster = PartyBase.MainParty?.MobileParty?.ItemRoster;
             if (behavior == null || roster == null)
             {
-                LogSmeltAttempt(heroId, itemId, false, "no crafting behavior or item roster");
+                LogSmeltAttempt(heroId, stackKey, false, "no crafting behavior or item roster");
                 return false;
             }
 
             Hero hero = FindSmith(heroId);
             if (hero == null)
             {
-                LogSmeltAttempt(heroId, itemId, false, "hero not found among available smiths");
+                LogSmeltAttempt(heroId, stackKey, false, "hero not found among available smiths");
                 return false;
             }
 
-            EquipmentElement matchedElement;
-            if (!TryFindUnlockedElement(roster, itemId, out matchedElement))
+            ItemRosterElement matchedElement;
+            if (!TryFindStack(roster, stackKey, out matchedElement))
             {
-                LogSmeltAttempt(heroId, itemId, false, "item not found in roster, or only locked stacks remain");
+                LogSmeltAttempt(heroId, stackKey, false, "stack not found in roster");
                 return false;
             }
+
+            // From here on the stack is known, so log it readably (name and modifier apart)
+            // instead of by the glued lock key.
+            string stackDescription = DescribeStack(matchedElement.EquipmentElement);
+
+            // Defense in depth (SPEC-SLICE7 D): the planner already filters with SmeltGuard, but
+            // DoSmelting itself protects nothing, so the boundary re-checks the FIXED rules
+            // (locked, player-crafted, Fine+) against the live stack - no caller can smelt those,
+            // even one that bypasses the planner. The configurable value limit is deliberately
+            // not re-checked here: it is a run option (SmithingRunOptions.GuardRules), and reading
+            // it again from global config would make a second source of truth that could disagree
+            // with the rules the caller planned with.
+            bool isLocked = GetLockedKeys().Contains(stackKey);
+            SmeltBlockReason blockReason = SmeltGuard.Evaluate(
+                CreateCandidate(matchedElement, stackKey, isLocked, "", false), SmeltGuardRules.Default);
+            if (blockReason != SmeltBlockReason.None)
+            {
+                LogSmeltAttempt(heroId, stackDescription, false, "protected stack: " + blockReason);
+                return false;
+            }
+
+            ItemObject item = matchedElement.EquipmentElement.Item;
 
             // The plan was computed against a snapshot; the world may have moved since (another
             // action already spent this hero's stamina), so re-check against live state rather
             // than trusting the plan blindly.
-            int smeltEnergyCost = Campaign.Current.Models.SmithingModel.GetEnergyCostForSmelting(matchedElement.Item, hero);
+            int smeltEnergyCost = Campaign.Current.Models.SmithingModel.GetEnergyCostForSmelting(item, hero);
             int stamina = behavior.GetHeroCraftingStamina(hero);
             if (stamina < smeltEnergyCost)
             {
-                LogSmeltAttempt(heroId, itemId, false, "stamina " + stamina + " < cost " + smeltEnergyCost);
+                LogSmeltAttempt(heroId, stackDescription, false, "stamina " + stamina + " < cost " + smeltEnergyCost);
                 return false;
             }
 
-            behavior.DoSmelting(hero, matchedElement);
-            LogSmeltAttempt(heroId, itemId, true, null);
+            // Same pattern for materials, and the hard guard behind the planner's charcoal
+            // simulation: vanilla's DoSmelting just calls AddToCounts for every output slot without
+            // checking (the smithy UI greys the button out instead), so without this a stale plan
+            // could drive the stock below 0 - the "smelting is free of charcoal" bug (SPEC-SLICE7 A).
+            // All slots, not just charcoal, matching vanilla CraftingVM.HaveMaterialsNeeded: a
+            // modded smelt output may consume another material too.
+            int[] deltas = GetSmeltingDeltas(item);
+            for (int ordinal = 0; ordinal < MaterialOrdinalCount; ordinal++)
+            {
+                if (deltas[ordinal] >= 0)
+                {
+                    continue;
+                }
+
+                var material = (CraftingMaterials)ordinal;
+                int inStock = CountMaterialInRoster(roster, material);
+                if (inStock + deltas[ordinal] < 0)
+                {
+                    LogSmeltAttempt(heroId, stackDescription, false,
+                        "not enough " + material + " (" + inStock + " in stock, smelt needs " + (-deltas[ordinal]) + ")");
+                    return false;
+                }
+            }
+
+            behavior.DoSmelting(hero, matchedElement.EquipmentElement);
+            LogSmeltAttempt(heroId, stackDescription, true, null);
             return true;
         }
 
@@ -334,29 +425,27 @@ namespace SmithingSuite.Integration
             return null;
         }
 
-        private static bool TryFindUnlockedElement(ItemRoster roster, string itemId, out EquipmentElement matchedElement)
+        // Resolves the exact stack by its lock key (item id + modifier id). The roster merges equal
+        // EquipmentElements into one stack, so the key names at most one element. Lock and guard
+        // state are judged by the caller, not skipped here, so a refusal can say WHY.
+        private static bool TryFindStack(ItemRoster roster, string stackKey, out ItemRosterElement matchedElement)
         {
-            HashSet<string> lockedKeys = GetLockedKeys();
-
             for (int i = 0; i < roster.Count; i++)
             {
                 ItemRosterElement element = roster[i];
-                ItemObject item = element.EquipmentElement.Item;
-                if (item == null || item.StringId != itemId)
+                if (element.EquipmentElement.Item == null || element.Amount <= 0)
                 {
                     continue;
                 }
 
-                if (lockedKeys.Contains(BuildLockKey(element.EquipmentElement)))
+                if (BuildLockKey(element.EquipmentElement) == stackKey)
                 {
-                    continue;
+                    matchedElement = element;
+                    return true;
                 }
-
-                matchedElement = element.EquipmentElement;
-                return true;
             }
 
-            matchedElement = default(EquipmentElement);
+            matchedElement = default(ItemRosterElement);
             return false;
         }
 
@@ -379,7 +468,8 @@ namespace SmithingSuite.Integration
         // Per-action execution detail is logged HERE (not in SmithingBehavior) because this is
         // the only layer that knows WHY an attempt failed (hero gone, item locked, stamina too
         // low) - the behavior only ever sees the bool return value.
-        private static void LogSmeltAttempt(string heroId, string itemId, bool success, string failReason)
+        // stack: DescribeStack's text once the stack is found, else the raw stack key.
+        private static void LogSmeltAttempt(string heroId, string stack, bool success, string failReason)
         {
             if (!SmithingLog.IsVerbose)
             {
@@ -387,7 +477,7 @@ namespace SmithingSuite.Integration
             }
 
             string status = success ? "OK  " : "FAIL";
-            string line = "  " + status + " " + heroId + " -> " + itemId;
+            string line = "  " + status + " " + heroId + " -> " + stack;
             if (!success && failReason != null)
             {
                 line += " (" + failReason + ")";
@@ -470,6 +560,14 @@ namespace SmithingSuite.Integration
             return CountItemInRoster(roster, materialItem) >= requiredCount;
         }
 
+        // Missing material item (should not happen in vanilla) counts as 0 - the conservative
+        // answer for a stock check that guards against going below 0.
+        private static int CountMaterialInRoster(ItemRoster roster, CraftingMaterials material)
+        {
+            ItemObject materialItem = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(material);
+            return materialItem == null ? 0 : CountItemInRoster(roster, materialItem);
+        }
+
         private static int CountItemInRoster(ItemRoster roster, ItemObject item)
         {
             int count = 0;
@@ -515,6 +613,22 @@ namespace SmithingSuite.Integration
             }
 
             return key;
+        }
+
+        // e.g. "Long Sword / Fine (sword_long / fine)" - name and modifier kept apart, unlike the
+        // lock key, which glues the two ids together.
+        private static string DescribeStack(EquipmentElement equipmentElement)
+        {
+            ItemObject item = equipmentElement.Item;
+            ItemModifier modifier = equipmentElement.ItemModifier;
+            string name = item.Name?.ToString() ?? item.StringId;
+            if (modifier == null)
+            {
+                return name + " (" + item.StringId + ")";
+            }
+
+            string modifierName = modifier.Name?.ToString() ?? modifier.StringId;
+            return name + " / " + modifierName + " (" + item.StringId + " / " + modifier.StringId + ")";
         }
 
         private static HashSet<string> GetLockedKeys()

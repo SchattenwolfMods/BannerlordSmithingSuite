@@ -101,7 +101,7 @@ namespace SmithingSuite.Scenarios
             SmithingLog.BeginRun("TestRig");
             try
             {
-                report = SmithingRun.Execute(new SmithingConnector(), SmithingSuiteConfig.SmeltStaminaSharePercent, new SmithingLogTrace());
+                report = SmithingRun.Execute(new SmithingConnector(), SmithingBehavior.CreateRunOptions(), new SmithingLogTrace());
             }
             finally
             {

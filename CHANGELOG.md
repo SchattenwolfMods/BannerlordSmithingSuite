@@ -6,13 +6,50 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Smithy overview window (town option "Plan smithing..."): shows the planned run per smith with
+  stamina now and after, every smelt and refine with its reason, the material table before and
+  after, and the protected stacks with their reason. Execute asks for confirmation and runs exactly
+  the shown plan; a changed inventory executes nothing and re-plans.
+- German translation of all texts.
+
 ### Fixed
 
+- Crafting advisor: it now searches designs within the selected smith's crafting skill (the
+  difficulty vanilla crafts without a quality penalty) instead of the fixed maximum 300, says so
+  when no design from the unlocked parts fits, and re-scores when you switch smith. Part sizes are
+  searched in the vanilla slider range 90-110 % instead of 80-120 %.
+- **Smelting now costs charcoal, as in the vanilla smithy.** Every smelt uses one charcoal (the
+  game's own smelting output). Before, the mod smelted without charcoal: one run smelted 130 weapons
+  with 2 charcoal in stock. Now a run first refines hardwood into charcoal and smelts at most as many
+  weapons as the charcoal allows. Expect fewer smelts per run than before.
+- Protected weapons are no longer smelted: stacks locked in the inventory (as before), weapons you
+  smithed yourself, and weapons of Fine, Masterwork or Legendary quality. Smelting now targets the
+  exact stack it planned, so a Fine copy of an item is no longer picked instead of a plain one.
 - The "Smelt and refine at the smithy" town menu option now sits directly after "Enter smithy".
   It used to land near the top of the menu because it was registered before the game had built
   the town menu.
 
+### Added
+
+- **Perk-aware refining.** Charcoal is made by the smith with the best charcoal yield (Efficient
+  Charcoal Maker), ore by the one with the best iron yield, and ties go to the cheaper refiner. Each
+  planned refine records why it went to that smith (shown in the verbose log).
+- **Second smelting pass.** Stamina left over after refining is used for more smelting, as far as
+  charcoal allows. Refining no longer turns hardwood into charcoal that nothing in the run uses.
+- MCM setting **Max Smelt Value** (Production, 0 = off): weapons worth this much or more are never
+  smelted.
+- In-game test scenarios SM-4 (charcoal limit) and SM-5 (smelt guards) for the test rig.
+- Crafting advisor: suggestions name the pieces ("Blade Falchion") instead of internal ids, and show
+  "difficulty D / skill S" for the selected smith.
+
 ### Changed
+
+- **Smelt Stamina Share 0 now turns smelting off completely**, including the new second pass.
+- The run posts one "smelted" and one "refined" message with the run totals instead of one per
+  phase. Charcoal made for smelting counts as refining.
+- The verbose log names smelted stacks as `Name / Modifier (item_id / modifier_id)`.
 
 - Errors and caught exceptions are now always written to `smithingsuite.log`, tagged `[ERROR]`,
   even with Verbose Logging off. Previously a failure left no trace unless verbose logging was on.

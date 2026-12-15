@@ -165,6 +165,168 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void ShippedScaleSteps_StayWithinVanillasScaleSliderRange() // AC8
+        {
+            // Vanilla's piece-grid slider is -10..10 around 100 %, i.e. 90..110.
+            Assert.All(AdvisorSearchPolicy.ScaleSteps, s => Assert.InRange(s, 90, 110));
+            Assert.Contains(AdvisorSearchPolicy.DefaultScalePercentage, AdvisorSearchPolicy.ScaleSteps);
+        }
+
+        [Fact]
+        public void Optimize_WhenEveryDesignIsAboveTheCap_ReportsNoLegalResultBecauseOfDifficulty() // AC9
+        {
+            var seed = Candidate(
+                "dagger",
+                Piece("blade-a", BladeType, tier: 5),
+                Piece("guard-a", GuardType, tier: 1));
+            var catalogue = new PieceCatalogue(
+                "dagger",
+                new[] { Piece("blade-a", BladeType, tier: 5), Piece("blade-b", BladeType, tier: 6), Piece("guard-a", GuardType, tier: 1) },
+                new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 200));
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.False(result.HasLegalResult);
+            Assert.True(result.ExceededDifficultyCap);
+        }
+
+        [Fact]
+        public void Optimize_WithTwoSlotsDrivingDifficulty_FindsTheLegalDesignInsteadOfFollowingIllegalHighTiers() // K2
+        {
+            // difficulty = 10 * (bladeTier + handleTier), skill cap 40, seed T5/T5 (100). Score rises
+            // with tier, so a score-only per-slot pick climbs the illegal path; the only legal designs
+            // (e.g. T1/T1 = 20) are never evaluated unless illegal candidates rank by lower difficulty.
+            var seed = Candidate("sword", Piece("blade-5", BladeType, 5), Piece("handle-5", HandleType, 5));
+            var pieces = new List<DesignPiece>();
+            for (var t = 1; t <= 5; t++)
+            {
+                pieces.Add(Piece("blade-" + t, BladeType, t));
+                pieces.Add(Piece("handle-" + t, HandleType, t));
+            }
+            var catalogue = new PieceCatalogue("sword", pieces, new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c =>
+            {
+                var b = c.Pieces.First(p => p.PieceType == BladeType).PieceTier;
+                var h = c.Pieces.First(p => p.PieceType == HandleType).PieceTier;
+                return new DesignEvaluation(Stats(10f * b + 5f * h), difficulty: 10 * (b + h));
+            });
+            var options = new OptimizerOptions(500, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.True(result.HasLegalResult);
+            Assert.False(result.ExceededDifficultyCap);
+            Assert.True(result.BestDifficulty <= 40);
+        }
+
+        [Fact]
+        public void Optimize_WhenBudgetAbortsBeforeFindingALegalDesign_DoesNotClaimNothingFitsTheSkill() // K2
+        {
+            var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 5), Piece("guard-a", GuardType, tier: 1));
+            var catalogue = new PieceCatalogue(
+                "dagger",
+                new[] { Piece("blade-a", BladeType, tier: 5), Piece("blade-b", BladeType, tier: 1), Piece("guard-a", GuardType, tier: 1) },
+                new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 200));
+            // Budget 1 = only the seed is evaluated (illegal); the rest was never explored.
+            var options = new OptimizerOptions(1, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.False(result.HasLegalResult);
+            Assert.True(result.BudgetExhausted);
+            Assert.False(result.ExceededDifficultyCap);
+        }
+
+        [Fact]
+        public void Optimize_AcceptsADesignWhoseDifficultyEqualsTheCap() // K2
+        {
+            var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 4));
+            var catalogue = new PieceCatalogue("dagger", new[] { Piece("blade-a", BladeType, tier: 4) }, new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 40));
+            var options = new OptimizerOptions(50, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.True(result.HasLegalResult);
+            Assert.Equal(40, result.BestDifficulty);
+        }
+
+        [Fact]
+        public void Optimize_WithAnEmptyCatalogueSlot_DoesNotBlameTheDifficultyCap() // W2
+        {
+            // No guard in the catalogue and the seed's guard is not a catalogue piece: nothing legal
+            // can ever exist, but difficulty is not the reason (it is within the cap).
+            var seed = Candidate("dagger", Piece("blade-a", BladeType, 1), Piece("guard-x", GuardType, 1));
+            var catalogue = new PieceCatalogue("dagger", new[] { Piece("blade-a", BladeType, 1) }, new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 10));
+            var options = new OptimizerOptions(50, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.False(result.HasLegalResult);
+            Assert.False(result.ExceededDifficultyCap);
+        }
+
+        [Fact]
+        public void Optimize_EveryScaleInTheResultWithShippedStepsLiesInVanillasSliderRange() // AC8
+        {
+            var seed = Candidate("sword", Piece("blade-a", BladeType, 1), Piece("guard-a", GuardType, 1));
+            var catalogue = new PieceCatalogue(
+                "sword",
+                new[] { Piece("blade-a", BladeType, 1), Piece("guard-a", GuardType, 1) },
+                AdvisorSearchPolicy.ScaleSteps);
+            var evaluator = new FakeDesignEvaluator(c =>
+                new DesignEvaluation(Stats(c.Pieces.Sum(p => p.ScalePercentage) / 10f), difficulty: 10));
+            var options = new OptimizerOptions(500, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 50);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.All(result.Best.Pieces, p => Assert.InRange(p.ScalePercentage, 90, 110));
+        }
+
+        [Fact]
+        public void Optimize_WithSkillAsCap_ReturnsADesignWithinItAndReportsItsDifficulty() // AC9
+        {
+            var seed = Candidate("dagger", Piece("blade-cheap", BladeType, tier: 1));
+            var catalogue = new PieceCatalogue(
+                "dagger",
+                new[] { Piece("blade-cheap", BladeType, tier: 1), Piece("blade-expensive", BladeType, tier: 9) },
+                new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c =>
+            {
+                var tier = c.Pieces.First(p => p.PieceType == BladeType).PieceTier;
+                return new DesignEvaluation(Stats(20f + tier * 10f), difficulty: tier * 10);
+            });
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 50);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.True(result.HasLegalResult);
+            Assert.False(result.ExceededDifficultyCap);
+            Assert.Equal(10, result.BestDifficulty);
+        }
+
+        [Fact]
+        public void Optimize_CarriesTheCataloguePiecesDisplayNameIntoTheResult() // AC10
+        {
+            var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 1));
+            var catalogue = new PieceCatalogue(
+                "dagger",
+                new[] { new DesignPiece("blade-a", BladeType, 1, 100, "Fine Blade"), new DesignPiece("blade-b", BladeType, 2, 100, "Better Blade") },
+                new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c =>
+                new DesignEvaluation(Stats(10f * c.Pieces.First(p => p.PieceType == BladeType).PieceTier), difficulty: 1));
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 50);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.Equal("Better Blade", result.Best.Pieces.First(p => p.PieceType == BladeType).DisplayName);
+        }
+
+        [Fact]
         public void Optimize_OnlyEverProposesDesignsWithinTheSeedsTemplate() // AC5
         {
             var seed = Candidate(

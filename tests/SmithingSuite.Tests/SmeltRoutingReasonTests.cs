@@ -43,7 +43,7 @@ namespace SmithingSuite.Tests
         {
             var curiousSmith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10, hasCuriousSmelter: true);
 
-            var plan = SmeltPlanner.Plan(new[] { curiousSmith }, new[] { ResearchCandidate("item", 1) });
+            var plan = SmeltPlanner.Plan(new[] { curiousSmith }, new[] { ResearchCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(SmeltRoutingReason.CuriousSmelterPreferred, plan.Actions.Single().Reason);
         }
@@ -53,7 +53,7 @@ namespace SmithingSuite.Tests
         {
             var practicalSmith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10, hasPracticalSmelter: true);
 
-            var plan = SmeltPlanner.Plan(new[] { practicalSmith }, new[] { BulkCandidate("item", 1) });
+            var plan = SmeltPlanner.Plan(new[] { practicalSmith }, new[] { BulkCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(SmeltRoutingReason.PracticalSmelterPreferred, plan.Actions.Single().Reason);
         }
@@ -65,7 +65,7 @@ namespace SmithingSuite.Tests
             var plainSmith1 = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
             var plainSmith2 = Smith("hero-2", stamina: 10, smeltEnergyCost: 10);
 
-            var plan = SmeltPlanner.Plan(new[] { plainSmith1, plainSmith2 }, new[] { ResearchCandidate("item", 1) });
+            var plan = SmeltPlanner.Plan(new[] { plainSmith1, plainSmith2 }, new[] { ResearchCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(SmeltRoutingReason.FallbackNoPerkedSmith, plan.Actions.Single().Reason);
         }
@@ -80,7 +80,7 @@ namespace SmithingSuite.Tests
             var curiousAtCapacity = Smith("hero-curious", stamina: 5, smeltEnergyCost: 10, hasCuriousSmelter: true);
             var plainWithCapacity = Smith("hero-plain", stamina: 10, smeltEnergyCost: 10);
 
-            var plan = SmeltPlanner.Plan(new[] { curiousAtCapacity, plainWithCapacity }, new[] { ResearchCandidate("item", 1) });
+            var plan = SmeltPlanner.Plan(new[] { curiousAtCapacity, plainWithCapacity }, new[] { ResearchCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
             var action = Assert.Single(plan.Actions);
             Assert.Equal("hero-plain", action.HeroId);
@@ -92,7 +92,7 @@ namespace SmithingSuite.Tests
         {
             var plainSmith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
 
-            var plan = SmeltPlanner.Plan(new[] { plainSmith }, new[] { BulkCandidate("item", 1) });
+            var plan = SmeltPlanner.Plan(new[] { plainSmith }, new[] { BulkCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(SmeltRoutingReason.FallbackNoPerkedSmith, plan.Actions.Single().Reason);
         }
@@ -103,7 +103,7 @@ namespace SmithingSuite.Tests
             var practicalAtCapacity = Smith("hero-practical", stamina: 5, smeltEnergyCost: 10, hasPracticalSmelter: true);
             var plainWithCapacity = Smith("hero-plain", stamina: 10, smeltEnergyCost: 10);
 
-            var plan = SmeltPlanner.Plan(new[] { practicalAtCapacity, plainWithCapacity }, new[] { BulkCandidate("item", 1) });
+            var plan = SmeltPlanner.Plan(new[] { practicalAtCapacity, plainWithCapacity }, new[] { BulkCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
             var action = Assert.Single(plan.Actions);
             Assert.Equal("hero-plain", action.HeroId);

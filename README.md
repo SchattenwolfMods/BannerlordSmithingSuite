@@ -7,7 +7,18 @@ that takes the tedium out of smithing **without taking the game out of it**.
 
 **Production automation.** One menu option in any town smelts and refines across every smith in your
 party — cycling through them the way you would by hand, routing work by their perks, and stopping
-when their crafting stamina runs out.
+when their crafting stamina runs out. Each smelt costs one charcoal, as in the vanilla smithy: the
+run first refines hardwood into charcoal (by the smith with the best charcoal yield) and never smelts
+more than the charcoal allows. Stamina left after refining goes into a second smelting pass.
+
+It never smelts a stack you locked in the inventory, a weapon you smithed yourself, or anything of
+Fine quality or better. An optional value limit protects more expensive weapons as well.
+
+**A smithy overview.** A second town option, *Plan smithing...*, opens a window that shows the whole
+run before anything happens: every smith's stamina now and after, each planned smelt and refine with
+the reason it was chosen, the nine materials before and after, and the stacks that are protected and
+why. *Execute* asks once (smelting cannot be undone) and then runs exactly that plan; if the
+inventory changed in the meantime, nothing runs and the window shows the new plan.
 
 **A crafting advisor.** Weapon crafting stays a deliberate manual act, but the vanilla crafting
 screen gets an inline panel that scores the current design on named, explained axes and can suggest
@@ -17,9 +28,10 @@ a better combination of pieces and part scales for the weapon form you already c
 
 Existing smithing automation mods remove the crafting-stamina limit and make smithing overpowered.
 This one does not. It calls the game's own `DoSmelting` and `DoRefinement` operations in a loop and
-stops when stamina is spent — **it clicks faster, never cheaper**. That guarantee is structural, not
-a matter of discipline: the mod cannot grant free production without deliberately bypassing the
-engine, which it never does.
+stops when stamina is spent — **it clicks faster, never cheaper**. It pays every cost the vanilla
+smithy charges: stamina, and the one charcoal per smelt that the vanilla screen requires before it
+enables the smelt button. (`DoSmelting` itself does not check charcoal, so the mod checks it before
+every smelt; versions before Slice 7 missed this and smelted without charcoal.)
 
 The one deliberate exception is opt-out and clearly marked: crafting stamina can optionally recover
 while travelling, not only while parked in a settlement. It is off with a single switch.
@@ -43,7 +55,8 @@ There is no Workshop or Nexus release yet — build from source until the first 
 ## Settings
 
 Configured via MCM, in four groups: **General** turns verbose file logging on or off. **Production**
-controls how a smith's crafting stamina is split between smelting and refining. **Travel** toggles
+controls how a smith's crafting stamina is split between smelting and refining, and an optional
+value limit above which weapons are never smelted (0 = off). **Travel** toggles
 optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
 exposes the axis weights (speed vs reach vs damage vs value) and the search budget the optimizer
 uses — these weights are a labelled opinion, not engine truth.

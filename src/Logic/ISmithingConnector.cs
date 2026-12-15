@@ -6,7 +6,7 @@ namespace SmithingSuite.Logic
     /// The engine boundary for smelting automation. Its sole purpose is to keep the rest of
     /// <see cref="SmithingSuite.Logic"/> free of TaleWorlds types: this interface references
     /// only Logic value types and BCL types, never anything engine-specific. Lives in Logic
-    /// (moved from Integration by Refactor A) because <see cref="SmithingRun"/> - the two-phase
+    /// (moved from Integration by Refactor A) because <see cref="SmithingRun"/> - the multi-phase
     /// orchestration - depends on it directly, and orchestration must stay in the engine-free,
     /// test-compiled layer.
     /// </summary>
@@ -19,17 +19,22 @@ namespace SmithingSuite.Logic
         IReadOnlyList<SmithSnapshot> GetSmiths();
 
         /// <summary>
-        /// Every smeltable item stack in the party inventory, including locked ones (the
-        /// planner is the single place that decides what to do with a lock).
+        /// Every smeltable item stack (item + modifier) in the party inventory, including locked,
+        /// player-crafted, <c>Fine</c>+ and high-value ones: <see cref="SmeltGuard"/> is the
+        /// single place that decides what is protected, and blocked stacks stay visible to the
+        /// trace with their reason.
         /// </summary>
         IReadOnlyList<SmeltCandidate> GetSmeltCandidates();
 
         /// <summary>
-        /// Executes one planned smelt action against the live game state. Returns false
-        /// (without throwing) if the hero or item can no longer be resolved, or if the hero's
-        /// current stamina no longer covers the smelt cost.
+        /// Executes one planned smelt action against the live game state, on the exact roster
+        /// stack named by <paramref name="stackKey"/> (see <see cref="SmeltCandidate.StackKey"/>).
+        /// Returns false (without throwing) if the hero or stack can no longer be resolved, if the
+        /// hero's current stamina no longer covers the smelt cost, or if the live charcoal would
+        /// go below 0 - vanilla's DoSmelting does not check materials itself, so this re-check is
+        /// the hard guard behind the planner's charcoal simulation (SPEC-SLICE7 A).
         /// </summary>
-        bool ExecuteSmelt(string heroId, string itemId);
+        bool ExecuteSmelt(string heroId, string stackKey);
 
         /// <summary>
         /// The party's current count of every refining material (ordinals 0..8, matching

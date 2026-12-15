@@ -90,10 +90,11 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Plan_PerSmithActionCountNeverExceedsFloorOfStaminaOverRefineEnergyCost()
         {
-            // Capacity = floor(25 / 10) = 2. Only a single-input formula and abundant wood, so
-            // stamina - not supply - is the binding constraint.
-            var smith = Smith("hero-1", stamina: 25, refineEnergyCost: 10, WoodToCharcoal());
-            var stock = Stock((Wood, 1000));
+            // Capacity = floor(25 / 10) = 2. Abundant ore and charcoal, so stamina - not supply -
+            // is the binding constraint. (Slice 7: wood alone no longer works as the fixture -
+            // charcoal without a consumer is not made, D4.)
+            var smith = Smith("hero-1", stamina: 25, refineEnergyCost: 10, OreToIron1(index: 0));
+            var stock = Stock((IronOre, 1000), (Charcoal, 1000));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
 
@@ -119,13 +120,13 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Plan_PrefersCharcoalProducerWhenCharcoalIsBelowRemainingSmithCapacity()
+        public void Plan_UsesCharcoalInStockFirst_AndMakesNoneItCannotUse()
         {
-            // Charcoal (1) is already enough to make ore->iron1 applicable, but it is below this
-            // smith's remaining capacity (2), so the smith would run dry before finishing its
-            // refines - the charcoal producer must be picked first even though ore->iron1 is the
-            // higher tier and would otherwise win. Formulas are deliberately listed iron-first to
-            // prove the ordering comes from the charcoal-aware policy, not from list order.
+            // Slice 7 (just-in-time charcoal, replaces the Slice 2 "charcoal below remaining
+            // capacity first" rule): charcoal 1 covers the first ore->iron1, so iron goes first.
+            // The second refine would then need charcoal, but making it spends the smith's last
+            // refine - nobody could pay the iron action afterwards, so no charcoal is made.
+            // Formulas are listed iron-first to prove the order comes from the policy.
             var oreToIron1 = OreToIron1(index: 0);
             var woodToCharcoal = WoodToCharcoal(index: 1);
             var smith = Smith("hero-1", stamina: 12, refineEnergyCost: 6, oreToIron1, woodToCharcoal);
@@ -133,8 +134,7 @@ namespace SmithingSuite.Tests
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
 
-            Assert.NotEmpty(plan.Actions);
-            Assert.Equal(1, plan.Actions[0].FormulaIndex);
+            Assert.Equal(new[] { 0 }, plan.Actions.Select(a => a.FormulaIndex).ToArray());
         }
 
         [Fact]
@@ -209,15 +209,16 @@ namespace SmithingSuite.Tests
         public void Plan_TreatsFormulaWithZeroInput2CountAsSingleInputNotRequiringIron1()
         {
             // Wood->charcoal declares a dummy Iron1 second input with count 0. Iron1 is
-            // deliberately absent from stock to prove it is not treated as a requirement.
+            // deliberately absent from stock to prove it is not treated as a requirement. Ore is
+            // there so the charcoal has a consumer (Slice 7, D4) - ore->iron1 needs no Iron1.
             var woodToCharcoal = WoodToCharcoal();
-            var smith = Smith("hero-1", stamina: 6, refineEnergyCost: 6, woodToCharcoal);
-            var stock = Stock((Wood, 2));
+            // Stamina for two refines: the charcoal one, then the ore refine it is made for.
+            var smith = Smith("hero-1", stamina: 12, refineEnergyCost: 6, woodToCharcoal, OreToIron1());
+            var stock = Stock((Wood, 2), (IronOre, 1));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
 
-            Assert.Single(plan.Actions);
-            Assert.Equal(0, plan.Actions[0].FormulaIndex);
+            Assert.Equal(new[] { 0, 1 }, plan.Actions.Select(a => a.FormulaIndex).ToArray());
         }
 
         [Fact]

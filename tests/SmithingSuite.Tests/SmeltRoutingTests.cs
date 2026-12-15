@@ -52,7 +52,7 @@ namespace SmithingSuite.Tests
             var bulkCandidate = Candidate("item-bulk", count: 5, value: 1000, templateId: "tpl-bulk", templateHasUnopenedParts: false);
             var researchCandidate = Candidate("item-research", count: 5, value: 1, templateId: "tpl-research", templateHasUnopenedParts: true);
 
-            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { bulkCandidate, researchCandidate });
+            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { bulkCandidate, researchCandidate }, TestStock.AmpleCharcoal(), null);
 
             Assert.Single(plan.Actions);
             Assert.Equal("item-research", plan.Actions[0].ItemId);
@@ -67,7 +67,7 @@ namespace SmithingSuite.Tests
             var lowValue = Candidate("item-low", count: 5, value: 10, templateId: "tpl-a", templateHasUnopenedParts: true);
             var highValue = Candidate("item-high", count: 5, value: 500, templateId: "tpl-b", templateHasUnopenedParts: true);
 
-            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { lowValue, highValue });
+            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { lowValue, highValue }, TestStock.AmpleCharcoal(), null);
 
             Assert.Single(plan.Actions);
             Assert.Equal("item-high", plan.Actions[0].ItemId);
@@ -83,7 +83,7 @@ namespace SmithingSuite.Tests
             var curiousSmith = Smith("hero-curious", stamina: 10, smeltEnergyCost: 10, hasCuriousSmelter: true);
             var candidate = Candidate("item-research", count: 1, value: 100, templateId: "tpl", templateHasUnopenedParts: true);
 
-            var plan = SmeltPlanner.Plan(new[] { plainSmith, curiousSmith }, new[] { candidate });
+            var plan = SmeltPlanner.Plan(new[] { plainSmith, curiousSmith }, new[] { candidate }, TestStock.AmpleCharcoal(), null);
 
             Assert.Single(plan.Actions);
             Assert.Equal("hero-curious", plan.Actions[0].HeroId);
@@ -99,7 +99,7 @@ namespace SmithingSuite.Tests
             var practicalSmith = Smith("hero-practical", stamina: 10, smeltEnergyCost: 10, hasPracticalSmelter: true);
             var candidate = Candidate("item-bulk", count: 1, value: 50, templateId: "tpl", templateHasUnopenedParts: false);
 
-            var plan = SmeltPlanner.Plan(new[] { plainSmith, practicalSmith }, new[] { candidate });
+            var plan = SmeltPlanner.Plan(new[] { plainSmith, practicalSmith }, new[] { candidate }, TestStock.AmpleCharcoal(), null);
 
             Assert.Single(plan.Actions);
             Assert.Equal("hero-practical", plan.Actions[0].HeroId);
@@ -119,7 +119,7 @@ namespace SmithingSuite.Tests
                 Candidate("item-bulk", count: 100, value: 20, templateId: "tpl-b", templateHasUnopenedParts: false),
             };
 
-            var plan = SmeltPlanner.Plan(smiths, candidates);
+            var plan = SmeltPlanner.Plan(smiths, candidates, TestStock.AmpleCharcoal(), null);
 
             var sumOfCapacities = smiths.Sum(s => s.Capacity);
             Assert.True(plan.Actions.Count <= sumOfCapacities);
@@ -146,7 +146,7 @@ namespace SmithingSuite.Tests
             var lockedResearch = Candidate("item-locked", count: 5, isLocked: true, value: 1000, templateId: "tpl", templateHasUnopenedParts: true);
             var unlockedBulk = Candidate("item-free", count: 3, isLocked: false, value: 1, templateId: "tpl2", templateHasUnopenedParts: false);
 
-            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { lockedResearch, unlockedBulk });
+            var plan = SmeltPlanner.Plan(new[] { smith }, new[] { lockedResearch, unlockedBulk }, TestStock.AmpleCharcoal(), null);
 
             Assert.DoesNotContain(plan.Actions, a => a.ItemId == "item-locked");
             Assert.Equal(3, plan.Actions.Count(a => a.ItemId == "item-free"));
@@ -162,7 +162,7 @@ namespace SmithingSuite.Tests
             var smiths = new[] { smith1, smith2 };
             var candidates = new[] { Candidate("item-sword", count: 100, value: 10, templateId: "tpl", templateHasUnopenedParts: false) };
 
-            var plan = SmeltPlanner.Plan(smiths, candidates);
+            var plan = SmeltPlanner.Plan(smiths, candidates, TestStock.AmpleCharcoal(), null);
 
             Assert.Equal(1, plan.Actions.Count(a => a.HeroId == "hero-1"));
             Assert.Equal(2, plan.Actions.Count(a => a.HeroId == "hero-2"));

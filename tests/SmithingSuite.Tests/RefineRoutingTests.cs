@@ -1,15 +1,14 @@
+using System.Linq;
 using SmithingSuite.Logic;
 using Xunit;
 
 namespace SmithingSuite.Tests
 {
     /// <summary>
-    /// Red-state test for the not-yet-implemented Slice 3 refine routing policy
-    /// (SPEC-SLICE3.md TODO 5, ahead of the TODO 6 implementation). Specifies AC8: smiths with
-    /// <c>HasPracticalRefiner</c> are processed before others, so their actions appear first in
-    /// the plan even when they are listed later in the input. The refine policy itself
-    /// (charcoal-first, then highest tier - AC9) is unchanged and stays covered by the untouched
-    /// Slice 2 tests in <c>RefinePlannerTests</c>.
+    /// Slice 3 AC8 (PracticalRefiner smiths go first), as re-expressed by SPEC-SLICE7 B: routing
+    /// is now per action - yield, then refine cost, then roster order - so the PracticalRefiner
+    /// advantage is its lower refine cost, and the action records <see cref="RefineRoutingReason"/>.
+    /// The full Slice 7 routing matrix lives in <c>RefinePerkRoutingTests</c>.
     /// </summary>
     public class RefineRoutingTests
     {
@@ -51,22 +50,33 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Plan_ProcessesPracticalRefinerSmithsBeforeOthers()
+        public void Plan_APracticalRefinerSmithWinsAYieldTie_ByItsLowerRefineCost()
         {
-            // hero-plain has no perk and is listed FIRST; hero-perked has PracticalRefiner and is
-            // listed SECOND. Both can afford exactly one action with abundant wood, so the only
-            // way to tell who went first is the order of actions in the resulting plan - the
-            // perked smith must appear first despite being listed second.
-            var formula = WoodToCharcoal();
-            var plainSmith = Smith("hero-plain", stamina: 6, refineEnergyCost: 6, hasPracticalRefiner: false, formula);
-            var perkedSmith = Smith("hero-perked", stamina: 6, refineEnergyCost: 6, hasPracticalRefiner: true, formula);
-            var stock = Stock((Wood, 10));
+            // hero-plain has no perk and is listed FIRST; hero-perked has PracticalRefiner (and
+            // therefore the lower refine cost the perk grants) and is listed SECOND. Both make the
+            // same 3 charcoal from 2 wood. Slice 7 routes per action, by yield then cost, so the
+            // perked smith must make the charcoal despite being listed second - and say why.
+            // (Slice 7: ore in stock gives the charcoal a consumer, D4.)
+            var plainSmith = Smith("hero-plain", stamina: 6, refineEnergyCost: 6, hasPracticalRefiner: false, WoodToCharcoal(), OreToIron1());
+            var perkedSmith = Smith("hero-perked", stamina: 6, refineEnergyCost: 3, hasPracticalRefiner: true, WoodToCharcoal(), OreToIron1());
+            var stock = Stock((Wood, 10), (0, 10)); // 0 = IronOre
 
             var plan = RefinePlanner.Plan(new[] { plainSmith, perkedSmith }, stock, new MaterialStock());
 
-            Assert.Equal(2, plan.Actions.Count);
-            Assert.Equal("hero-perked", plan.Actions[0].HeroId);
-            Assert.Equal("hero-plain", plan.Actions[1].HeroId);
+            // hero-perked (2 refines) makes the charcoal and refines the first ore, each time
+            // beating hero-plain on cost; hero-plain (1 refine) then uses the leftover charcoal,
+            // with nobody else left to compare against.
+            var expected = new[]
+            {
+                ("hero-perked", 0, RefineRoutingReason.LowerCost),
+                ("hero-perked", 1, RefineRoutingReason.LowerCost),
+                ("hero-plain", 1, RefineRoutingReason.OnlyCandidate),
+            };
+            Assert.Equal(expected, plan.Actions.Select(a => (a.HeroId, a.FormulaIndex, a.Reason)).ToArray());
         }
+
+        // IronOre 1 + Charcoal 1 -> Iron1 2.
+        private static RefineFormulaSnapshot OreToIron1(int index = 1)
+            => new RefineFormulaSnapshot(index, 0, 1, Charcoal, 1, 1, 2, 0, 0);
     }
 }

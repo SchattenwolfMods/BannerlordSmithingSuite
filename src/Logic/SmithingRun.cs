@@ -3,12 +3,18 @@ using System.Collections.Generic;
 namespace SmithingSuite.Logic
 {
     /// <summary>
-    /// The two-phase run orchestration (Refactor A): budget and plan a SMELT phase, execute it,
-    /// then plan a REFINE phase against a FRESH post-smelt snapshot, execute it, and report what
-    /// happened. Moved here (out of SmithingBehavior, which the test project cannot compile) so
-    /// the one bug this mod actually shipped in-game - smelting spending all stamina and leaving
-    /// refining nothing, because the composition of two individually-correct planners was wrong -
-    /// can never regress silently again; see SmithingRunTests for the tests this now makes possible.
+    /// The three-phase run orchestration: a budgeted SMELT phase, a REFINE phase against a FRESH
+    /// post-smelt snapshot, and a REST SMELT phase that spends whatever stamina refining left
+    /// (SPEC-SLICE7 C), then a report of what happened. Moved here (Refactor A, out of
+    /// SmithingBehavior, which the test project cannot compile) so the one bug this mod actually
+    /// shipped in-game - smelting spending all stamina and leaving refining nothing, because the
+    /// composition of two individually-correct planners was wrong - can never regress silently
+    /// again; see SmithingRunTests for the tests this makes possible.
+    ///
+    /// Since Slice 8 a run is two steps: <see cref="Preview"/> plans all three phases against
+    /// SIMULATED state (no action executed), <see cref="Execute(ISmithingConnector, RunPreview, ISmithingTrace)"/>
+    /// replays exactly that plan. The one-click path is just both in a row, so a window can never
+    /// show a plan the menu option would not run (SPEC-SLICE8 D3).
     ///
     /// Pure orchestration over <see cref="ISmithingConnector"/> and the engine-free planners - no
     /// engine types, no TextObject, no SmithingLog. Every observation is reported through
@@ -16,66 +22,270 @@ namespace SmithingSuite.Logic
     /// </summary>
     public static class SmithingRun
     {
+        /// <summary>
+        /// The one-click run: <see cref="Preview"/> then <see cref="Execute(ISmithingConnector, RunPreview, ISmithingTrace)"/>.
+        /// If the game refused any action (the plan is replayed as shown, so a refusal leaves work
+        /// undone), exactly ONE more Preview+Execute is run from the live state - the old live
+        /// run re-planned after every phase and would have picked that work up. Bounded to one
+        /// retry: a refusal that repeats (a deterministic one) is reported, not looped on.
+        /// </summary>
         /// <param name="connector">The engine boundary (see <see cref="ISmithingConnector"/>).</param>
-        /// <param name="smeltSharePercent">
-        /// Percentage of each smith's stamina the SMELT phase may plan against; read from
-        /// SmithingSuiteConfig by the caller and passed in, since this layer cannot reference
-        /// that config type. See <see cref="SmithSnapshot.ForSmeltShare"/> for the clamp.
+        /// <param name="options">
+        /// Smelt share and guard rules, read from SmithingSuiteConfig by the caller and passed in,
+        /// since this layer cannot reference that config type. Null means 100 % share, default rules.
         /// </param>
         /// <param name="trace">Diagnostics sink - see <see cref="ISmithingTrace"/>.</param>
-        public static RunReport Execute(ISmithingConnector connector, int smeltSharePercent, ISmithingTrace trace)
+        public static RunReport Execute(ISmithingConnector connector, SmithingRunOptions options, ISmithingTrace trace)
         {
-            IReadOnlyList<SmithSnapshot> smithsBefore = connector.GetSmiths();
-            Dictionary<string, int> smeltedCountByHero = RunSmeltPhase(connector, smithsBefore, smeltSharePercent, trace);
-
-            // Smelting produces the raw materials refining consumes (ore, wood -> iron chain,
-            // charcoal), so it must run first, and refining must plan against a FRESH post-smelt
-            // snapshot of both stamina and material stock rather than smithsBefore - both have
-            // changed by the time refining plans. RunRefinePhase takes its own connector.GetSmiths()
-            // snapshot for exactly this reason - see SmithingRunTests for the regression this
-            // guards against.
-            Dictionary<string, int> refinedCountByHero = RunRefinePhase(connector, trace);
-
-            if (smeltedCountByHero.Count == 0 && refinedCountByHero.Count == 0)
+            RunPreview preview = Preview(connector, options, trace);
+            Execution first = Replay(connector, preview, trace);
+            if (first.IsStale)
             {
-                trace.Line("Nothing to do this run.");
-                // No "after" snapshot is taken on this path (matches pre-refactor behaviour
-                // exactly) - RunReport.From still yields NothingHappened=true and no entries from
-                // two empty count dictionaries and an empty smithsAfter list.
-                return RunReport.From(smithsBefore, new SmithSnapshot[0], smeltedCountByHero, refinedCountByHero);
+                // Preview and Replay read the same live state back to back, so this is only
+                // reachable if something else changed the game in between; doing nothing is the
+                // safe answer (D4).
+                return RunReport.From(preview.Before.Smiths, new SmithSnapshot[0], new Dictionary<string, int>(), new Dictionary<string, int>());
             }
 
-            IReadOnlyList<SmithSnapshot> smithsAfter = connector.GetSmiths();
-            RunReport report = RunReport.From(smithsBefore, smithsAfter, smeltedCountByHero, refinedCountByHero);
-            trace.RunSummary(report);
-            return report;
+            Execution second = null;
+            if (first.Planned > first.Executed)
+            {
+                trace.Line("Some actions were refused - planning once more from the live state.");
+                RunPreview retry = Preview(connector, options, trace);
+                second = Replay(connector, retry, trace);
+                if (second.IsStale)
+                {
+                    second = null;
+                }
+            }
+
+            return Finish(connector, trace, first, second).Report;
         }
 
-        private static Dictionary<string, int> RunSmeltPhase(
-            ISmithingConnector connector, IReadOnlyList<SmithSnapshot> smiths, int smeltSharePercent, ISmithingTrace trace)
+        /// <summary>
+        /// Plans the whole run without executing anything: reads the live state once, plans SMELT
+        /// on the share-budgeted state, applies it, plans REFINE on the resulting (unbudgeted)
+        /// state, applies it, plans REST SMELT on that. Each later phase therefore sees the stamina
+        /// and materials the earlier ones leave - the same thing the live run saw, because the
+        /// planners are the same and <see cref="RunState"/> applies the same costs and outputs.
+        /// </summary>
+        public static RunPreview Preview(ISmithingConnector connector, SmithingRunOptions options, ISmithingTrace trace)
         {
+            options = options ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
+
+            RunState before = RunState.Read(connector);
+
+            // SMELT. Slice 6 fix: smelting used to plan against the smith's FULL stamina and
+            // consume all of it, leaving refining only the integer-division remainder. Budget the
+            // planning copy down to the configured share; the state itself keeps full stamina, so
+            // the REFINE phase naturally sees the untouched remainder. Charcoal refines for these
+            // smelts are paid from the same share (D1).
             trace.Section("SMELT phase");
-            trace.SmithPool(smiths);
+            trace.SmithPool(before.Smiths);
+            SmeltPlan smelt = PlanSmelts(before, options, trace, applyShare: true);
+            RunState afterSmelt = before.Apply(smelt);
 
-            // Slice 6 fix: smelting used to plan against the smith's FULL stamina and consume all
-            // of it, leaving refining only the integer-division remainder. Budget smelting down to
-            // its configured share; the REFINE phase keeps taking its own fresh, unbudgeted
-            // snapshot afterwards, so it naturally sees the untouched remainder.
-            IReadOnlyList<SmithSnapshot> budgetedSmiths = ApplySmeltStaminaBudget(smiths, smeltSharePercent, trace);
+            // REFINE against the post-smelt state: stamina and stock both changed by smelting.
+            trace.Section("REFINE phase");
+            trace.MaterialStockSnapshot("Material stock BEFORE", afterSmelt.Stock);
+            trace.RefineSmithPool(afterSmelt.Smiths);
 
-            IReadOnlyList<SmeltCandidate> candidates = connector.GetSmeltCandidates();
-            trace.SmeltCandidates(candidates);
+            // No floors in this slice (null) - fully aggressive refining per the approved policy.
+            RefinePlan refine = RefinePlanner.Plan(afterSmelt.Smiths, afterSmelt.Stock, null);
+            trace.RefinePlanResult(refine, afterSmelt.Smiths);
+            RunState afterRefine = afterSmelt.Apply(refine);
+            trace.MaterialStockSnapshot("Material stock AFTER", afterRefine.Stock);
 
-            SmeltPlan plan = SmeltPlanner.Plan(budgetedSmiths, candidates);
-            trace.SmeltPlanResult(plan, budgetedSmiths, candidates);
+            // REST SMELT (SPEC-SLICE7 C): stamina refining could not use (no iron inputs, D4: no
+            // charcoal stockpiling) would regenerate against the cap and be lost while candidates
+            // wait - so smelt with all of it. Skipped when the share is 0 (that means "no smelting
+            // at all") and when nobody can pay one smelt.
+            trace.Section("REST SMELT phase");
+            SmeltPlan rest = new SmeltPlan(new SmeltAction[0]);
+            RunState after = afterRefine;
+            if (options.SmeltSharePercent <= 0)
+            {
+                trace.Line("Skipped: smelt stamina share is 0 % (smelting is off).");
+            }
+            else if (!AnySmithCanPayOneSmelt(afterRefine.Smiths))
+            {
+                trace.Line("Skipped: no smith can pay for one smelt.");
+            }
+            else
+            {
+                trace.SmithPool(afterRefine.Smiths);
+                rest = PlanSmelts(afterRefine, options, trace, applyShare: false);
+                after = afterRefine.Apply(rest);
+            }
 
-            Dictionary<string, int> smeltedCountByHero = ExecuteSmeltPlan(connector, plan, trace);
-            trace.SmeltedTotals(smeltedCountByHero, budgetedSmiths);
+            var blocked = new List<BlockedStack>();
+            foreach (SmeltCandidate candidate in before.Candidates)
+            {
+                SmeltBlockReason reason = SmeltGuard.Evaluate(candidate, options.GuardRules);
+                if (reason != SmeltBlockReason.None)
+                {
+                    blocked.Add(new BlockedStack(candidate, reason));
+                }
+            }
 
-            int smeltedCount = SumValues(smeltedCountByHero);
-            trace.SmeltedToScreen(smeltedCount);
+            return new RunPreview(smelt, refine, rest, before, after, blocked, options);
+        }
 
-            return smeltedCountByHero;
+        /// <summary>
+        /// Replays <paramref name="preview"/> on the live game, in plan order (charcoal refines,
+        /// smelts, refines, rest charcoal refines, rest smelts). First re-reads the live state: if
+        /// its <see cref="RunFingerprint"/> differs from the preview's, nothing is executed and
+        /// <see cref="RunOutcome.Stale"/> is returned (D4). The connector's own re-checks stay the
+        /// last line of defence: an action it refuses is counted in <see cref="RunOutcome.Refused"/>,
+        /// not as done.
+        /// </summary>
+        public static RunOutcome Execute(ISmithingConnector connector, RunPreview preview, ISmithingTrace trace)
+        {
+            Execution execution = Replay(connector, preview, trace);
+            return execution.IsStale ? RunOutcome.Stale : Finish(connector, trace, execution, null);
+        }
+
+        /// <summary>
+        /// Like <see cref="Execute(ISmithingConnector, RunPreview, ISmithingTrace)"/>, for a window
+        /// that outlives the settings it planned with: if the CURRENT options differ from the ones
+        /// the preview was computed with (share or value limit changed), the plan is stale and
+        /// nothing is executed.
+        /// </summary>
+        public static RunOutcome Execute(ISmithingConnector connector, RunPreview preview, SmithingRunOptions currentOptions, ISmithingTrace trace)
+        {
+            currentOptions = currentOptions ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
+            if (currentOptions.SmeltSharePercent != preview.Options.SmeltSharePercent
+                || currentOptions.GuardRules.MaxSmeltValue != preview.Options.GuardRules.MaxSmeltValue)
+            {
+                trace.Line("Settings changed since the preview - nothing executed.");
+                return RunOutcome.Stale;
+            }
+
+            return Execute(connector, preview, trace);
+        }
+
+        private sealed class Execution
+        {
+            public bool IsStale;
+            public int Planned;
+            public int Executed;
+            public IReadOnlyList<SmithSnapshot> SmithsBefore;
+            public readonly Dictionary<string, int> Smelted = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> Refined = new Dictionary<string, int>();
+        }
+
+        private static Execution Replay(ISmithingConnector connector, RunPreview preview, ISmithingTrace trace)
+        {
+            var execution = new Execution();
+            execution.SmithsBefore = connector.GetSmiths();
+            var live = new RunState(execution.SmithsBefore, connector.GetSmeltCandidates(), connector.GetMaterialStock());
+            if (RunFingerprint.Of(live) != preview.Fingerprint)
+            {
+                trace.Line("State changed since the preview - nothing executed.");
+                execution.IsStale = true;
+                return execution;
+            }
+
+            execution.Planned = preview.Smelt.CharcoalActions.Count + preview.Smelt.Actions.Count
+                + preview.Refine.Actions.Count + preview.Rest.CharcoalActions.Count + preview.Rest.Actions.Count;
+
+            trace.Section("EXECUTE");
+            ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined);
+            MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions));
+            ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined);
+
+            execution.Executed = SumValues(execution.Smelted) + SumValues(execution.Refined);
+            return execution;
+        }
+
+        // Turns one or two replays into the run's single report. Screen messages, the summary and
+        // the "after" snapshot happen here, once per run, so a retry cannot double them.
+        private static RunOutcome Finish(ISmithingConnector connector, ISmithingTrace trace, Execution first, Execution second)
+        {
+            var smelted = new Dictionary<string, int>(first.Smelted);
+            var refined = new Dictionary<string, int>(first.Refined);
+            int planned = first.Planned;
+            int executed = first.Executed;
+            if (second != null)
+            {
+                MergeCounts(smelted, second.Smelted);
+                MergeCounts(refined, second.Refined);
+                planned += second.Planned;
+                executed += second.Executed;
+            }
+
+            // One message per kind per run (not per phase), summed over every phase - the same
+            // numbers the report shows; refined includes the charcoal refines of the smelt phases.
+            trace.SmeltedToScreen(SumValues(smelted));
+            trace.RefinedToScreen(SumValues(refined));
+
+            RunReport report;
+            if (smelted.Count == 0 && refined.Count == 0)
+            {
+                // Distinct from "nothing to do": work was planned and the game refused all of it.
+                trace.Line(planned > 0
+                    ? "All " + planned + " planned actions were refused by the game."
+                    : "Nothing to do this run.");
+                // No "after" snapshot is taken on this path - RunReport.From still yields
+                // NothingHappened=true and no entries from two empty count dictionaries.
+                report = RunReport.From(first.SmithsBefore, new SmithSnapshot[0], smelted, refined);
+            }
+            else
+            {
+                report = RunReport.From(first.SmithsBefore, connector.GetSmiths(), smelted, refined);
+                trace.RunSummary(report);
+            }
+
+            report = report.WithActionCounts(planned, planned - executed);
+            return RunOutcome.Done(report, planned, executed);
+        }
+
+        // Shared by both smelt phases, so the charcoal rule and the guards can never differ
+        // between them.
+        private static SmeltPlan PlanSmelts(RunState state, SmithingRunOptions options, ISmithingTrace trace, bool applyShare)
+        {
+            IReadOnlyList<SmithSnapshot> smiths = state.Smiths;
+            if (applyShare)
+            {
+                smiths = ApplySmeltStaminaBudget(smiths, options.SmeltSharePercent, trace);
+            }
+
+            trace.SmeltCandidates(state.Candidates, options.GuardRules);
+            trace.MaterialStockSnapshot("Material stock", state.Stock);
+
+            SmeltPlan plan = SmeltPlanner.Plan(smiths, state.Candidates, state.Stock, options.GuardRules);
+            trace.SmeltPlanResult(plan, smiths, state.Candidates);
+            return plan;
+        }
+
+        // Charcoal refines first: the smelts were planned against the charcoal these produce.
+        // They count as refines in the report.
+        private static void ExecutePhase(
+            ISmithingConnector connector,
+            SmeltPlan plan,
+            ISmithingTrace trace,
+            IReadOnlyList<SmithSnapshot> smiths,
+            Dictionary<string, int> smeltedCountByHero,
+            Dictionary<string, int> refinedCountByHero)
+        {
+            MergeCounts(refinedCountByHero, ExecuteRefineActions(connector, plan.CharcoalActions));
+
+            Dictionary<string, int> phaseSmeltedCountByHero = ExecuteSmeltActions(connector, plan.Actions);
+            trace.SmeltedTotals(phaseSmeltedCountByHero, smiths);
+            MergeCounts(smeltedCountByHero, phaseSmeltedCountByHero);
+        }
+
+        private static bool AnySmithCanPayOneSmelt(IReadOnlyList<SmithSnapshot> smiths)
+        {
+            foreach (SmithSnapshot smith in smiths)
+            {
+                if (smith.Capacity > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Maps each smith to a copy whose stamina is scaled down to the configured smelt share, so
@@ -98,67 +308,47 @@ namespace SmithingSuite.Logic
             return budgeted;
         }
 
-        private static Dictionary<string, int> RunRefinePhase(ISmithingConnector connector, ISmithingTrace trace)
+        private static Dictionary<string, int> ExecuteSmeltActions(ISmithingConnector connector, IReadOnlyList<SmeltAction> actions)
         {
-            trace.Section("REFINE phase");
-
-            MaterialStock stockBefore = connector.GetMaterialStock();
-            trace.MaterialStockSnapshot("Material stock BEFORE", stockBefore);
-
-            IReadOnlyList<SmithSnapshot> smiths = connector.GetSmiths();
-            trace.RefineSmithPool(smiths);
-
-            // No floors in this slice (null) - fully aggressive refining per the approved policy.
-            RefinePlan plan = RefinePlanner.Plan(smiths, stockBefore, null);
-            trace.RefinePlanResult(plan, smiths);
-
-            Dictionary<string, int> refinedCountByHero = ExecuteRefinePlan(connector, plan, trace);
-
-            MaterialStock stockAfter = connector.GetMaterialStock();
-            trace.MaterialStockSnapshot("Material stock AFTER", stockAfter);
-
-            int refinedCount = SumValues(refinedCountByHero);
-            trace.RefinedToScreen(refinedCount);
-
-            return refinedCountByHero;
-        }
-
-        private static Dictionary<string, int> ExecuteSmeltPlan(ISmithingConnector connector, SmeltPlan plan, ISmithingTrace trace)
-        {
-            trace.Line("Execution:");
             var smeltedCountByHero = new Dictionary<string, int>();
-            foreach (SmeltAction action in plan.Actions)
+            foreach (SmeltAction action in actions)
             {
-                if (!connector.ExecuteSmelt(action.HeroId, action.ItemId))
+                if (connector.ExecuteSmelt(action.HeroId, action.StackKey))
                 {
-                    continue;
+                    Increment(smeltedCountByHero, action.HeroId, 1);
                 }
-
-                int countSoFar;
-                smeltedCountByHero.TryGetValue(action.HeroId, out countSoFar);
-                smeltedCountByHero[action.HeroId] = countSoFar + 1;
             }
 
             return smeltedCountByHero;
         }
 
-        private static Dictionary<string, int> ExecuteRefinePlan(ISmithingConnector connector, RefinePlan plan, ISmithingTrace trace)
+        private static Dictionary<string, int> ExecuteRefineActions(ISmithingConnector connector, IReadOnlyList<RefineAction> actions)
         {
-            trace.Line("Execution:");
             var refinedCountByHero = new Dictionary<string, int>();
-            foreach (RefineAction action in plan.Actions)
+            foreach (RefineAction action in actions)
             {
-                if (!connector.ExecuteRefine(action.HeroId, action.FormulaIndex))
+                if (connector.ExecuteRefine(action.HeroId, action.FormulaIndex))
                 {
-                    continue;
+                    Increment(refinedCountByHero, action.HeroId, 1);
                 }
-
-                int countSoFar;
-                refinedCountByHero.TryGetValue(action.HeroId, out countSoFar);
-                refinedCountByHero[action.HeroId] = countSoFar + 1;
             }
 
             return refinedCountByHero;
+        }
+
+        private static void MergeCounts(Dictionary<string, int> target, Dictionary<string, int> source)
+        {
+            foreach (KeyValuePair<string, int> entry in source)
+            {
+                Increment(target, entry.Key, entry.Value);
+            }
+        }
+
+        private static void Increment(Dictionary<string, int> counts, string heroId, int amount)
+        {
+            int countSoFar;
+            counts.TryGetValue(heroId, out countSoFar);
+            counts[heroId] = countSoFar + amount;
         }
 
         private static int SumValues(Dictionary<string, int> counts)

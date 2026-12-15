@@ -7,6 +7,7 @@
     <string id="SmithingSuite_MenuOption" text="Smelt and refine at the smithy" />
     <string id="SmithingSuite_HeroSummary" text="{HERO} smelted {SMELTED} {?(SMELTED &gt; 1)}items{?}item{\?} and refined {REFINED} {?(REFINED &gt; 1)}items{?}item{\?}, spending {STAMINA} stamina." />
     <string id="SmithingSuite_NothingToDo" text="Nobody in your party has the stamina or materials to smith right now." />
+    <string id="SmithingSuite_ActionsRefused" text="The game refused every planned smithing action. Check the inventory locks and try again." />
     <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
 
     <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
@@ -37,9 +38,10 @@
 
     <string id="SmithingSuite_Advisor_Verdict" text="Combat score ({CONTEXT}): {COMBAT_TOTAL} - sale value {GOLD} gold. Axes below explain why." />
     <string id="SmithingSuite_Advisor_NoImprovement" text="No craftable improvement was found within the current smithing skill and unlocked parts." />
-    <string id="SmithingSuite_Advisor_Suggestion" text="Suggested: {PIECES} -&gt; combat score {COMBAT_TOTAL}, sale value {GOLD} gold{BUDGET_NOTE}." />
+    <string id="SmithingSuite_Advisor_NoDesignWithinSkill" text="No design from your unlocked parts is within this smith's crafting skill ({SKILL}) - pick another smith or unlock easier parts." />
+    <string id="SmithingSuite_Advisor_Suggestion" text="Suggested: {PIECES} -&gt; combat score {COMBAT_TOTAL}, sale value {GOLD} gold, difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_BudgetExhausted" text="(search budget exhausted - best found so far)" />
-    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_ID} @{SCALE}%" />
+    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME} @{SCALE}%" />
 
     <string id="SmithingSuite_Advisor_Piece_Blade" text="Blade" />
     <string id="SmithingSuite_Advisor_Piece_Guard" text="Guard" />
@@ -71,7 +73,9 @@
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Also posts short phase messages to the in-game message log, in addition to the summary shown after every use." />
 
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Smelt Stamina Share" />
-    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="The share of each smith's crafting stamina spent on smelting; the remainder is left for refining." />
+    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="The share of each smith's crafting stamina spent on smelting first; the remainder goes to refining, and stamina left after refining is used for more smelting. 0 turns smelting off." />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Max Smelt Value" />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Locked items, items you made yourself and items of Fine quality or better are never smelted. This adds a value cap: items worth this much or more are kept too. 0 turns the cap off." />
 
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Recover Stamina While Travelling" />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="When enabled, heroes in your own party also recover crafting stamina while travelling between settlements, not just inside one. Never affects AI-controlled parties." />
@@ -100,5 +104,73 @@
     <string id="SmithingSuite_Mcm_MountedReachWeight_Hint" text="How much reach counts towards the mounted score. A tuning value, not a game rule." />
     <string id="SmithingSuite_Mcm_MountedHandlingWeight_Name" text="Mounted Handling Weight" />
     <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="How much handling counts towards the mounted score. A tuning value, not a game rule." />
+
+    <string id="SmithingSuite_Overview_Title" text="Smithy overview" />
+    <string id="SmithingSuite_Overview_Header" text="{SETTLEMENT} - smelting may use up to {SHARE}% of each smith&#x27;s stamina" />
+    <string id="SmithingSuite_Overview_HeaderHint" text="The smelt share is set in the mod settings (MCM). Refining uses the stamina left over; leftover stamina is smelted at the end." />
+    <string id="SmithingSuite_Overview_SectionSmiths" text="Smiths" />
+    <string id="SmithingSuite_Overview_SectionActions" text="Planned actions" />
+    <string id="SmithingSuite_Overview_SectionMaterials" text="Materials" />
+    <string id="SmithingSuite_Overview_SectionBlockedOpen" text="Protected stacks ({COUNT}) - click to hide" />
+    <string id="SmithingSuite_Overview_SectionBlockedClosed" text="Protected stacks ({COUNT}) - click to show" />
+    <string id="SmithingSuite_Overview_BlockedHint" text="Stacks the plan will never smelt, with the reason. Change the value limit in the mod settings." />
+    <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
+    <string id="SmithingSuite_Overview_ColBefore" text="Before" />
+    <string id="SmithingSuite_Overview_ColAfter" text="After" />
+    <string id="SmithingSuite_Overview_ColChange" text="Change" />
+    <string id="SmithingSuite_Overview_MaterialHint" text="Stock in your inventory now, and as simulated after the whole plan has run." />
+    <string id="SmithingSuite_Overview_Stamina" text="{NOW} / {MAX} -&gt; {AFTER}" />
+    <string id="SmithingSuite_Overview_StaminaHint" text="Smithing stamina: now / maximum -&gt; after the plan. Click to see this smith&#x27;s actions." />
+    <string id="SmithingSuite_Overview_Counts" text="{SMELTS} {?(SMELTS &gt; 1)}smelts{?}smelt{\?}, {REFINES} {?(REFINES &gt; 1)}refines{?}refine{\?}" />
+    <string id="SmithingSuite_Overview_PhaseSmelt" text="1. Smelting" />
+    <string id="SmithingSuite_Overview_PhaseRefine" text="2. Refining" />
+    <string id="SmithingSuite_Overview_PhaseRest" text="3. Smelting with leftover stamina" />
+    <string id="SmithingSuite_Overview_SmeltActionN" text="Smelt {ITEM} x{COUNT}" />
+    <string id="SmithingSuite_Overview_SmeltAction" text="Smelt {ITEM}" />
+    <string id="SmithingSuite_Overview_RefineActionN" text="Refine {INPUTS} into {OUTPUTS} x{COUNT}" />
+    <string id="SmithingSuite_Overview_RefineAction" text="Refine {INPUTS} into {OUTPUTS}" />
+    <string id="SmithingSuite_Overview_Cost" text="-{COST} stamina" />
+    <string id="SmithingSuite_Overview_Stack" text="{ITEM} x{COUNT}" />
+    <string id="SmithingSuite_Overview_QualityPoor" text="Poor" />
+    <string id="SmithingSuite_Overview_QualityInferior" text="Inferior" />
+    <string id="SmithingSuite_Overview_QualityFine" text="Fine" />
+    <string id="SmithingSuite_Overview_QualityMasterwork" text="Masterwork" />
+    <string id="SmithingSuite_Overview_QualityLegendary" text="Legendary" />
+    <string id="SmithingSuite_Overview_ItemQuality" text="{ITEM} ({QUALITY})" />
+    <string id="SmithingSuite_Overview_Quantity" text="{COUNT} {NAME}" />
+    <string id="SmithingSuite_Overview_Plus" text="{A} + {B}" />
+    <string id="SmithingSuite_Overview_ReasonCurious" text="Curious Smelter: may open new design parts" />
+    <string id="SmithingSuite_Overview_ReasonPractical" text="Practical Smelter: cheaper smelts" />
+    <string id="SmithingSuite_Overview_ReasonNoPerked" text="Nobody in the party has the fitting perk" />
+    <string id="SmithingSuite_Overview_ReasonAtCapacity" text="Smiths with the fitting perk are out of stamina" />
+    <string id="SmithingSuite_Overview_ReasonYield" text="Highest yield" />
+    <string id="SmithingSuite_Overview_ReasonCost" text="Lowest stamina cost" />
+    <string id="SmithingSuite_Overview_ReasonRoster" text="Same result, first in party order" />
+    <string id="SmithingSuite_Overview_ReasonOnly" text="Only smith who can do it" />
+    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Charcoal needed for the smelts" />
+    <string id="SmithingSuite_Overview_BlockLocked" text="Locked in the inventory" />
+    <string id="SmithingSuite_Overview_BlockCrafted" text="Smithed by you" />
+    <string id="SmithingSuite_Overview_BlockQuality" text="Fine quality or better" />
+    <string id="SmithingSuite_Overview_BlockValue" text="Above the value limit" />
+    <string id="SmithingSuite_Overview_Execute" text="Execute plan" />
+    <string id="SmithingSuite_Overview_Replan" text="Re-plan" />
+    <string id="SmithingSuite_Overview_Close" text="Close" />
+    <string id="SmithingSuite_Overview_ExecuteHint" text="Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown." />
+    <string id="SmithingSuite_Overview_ExecuteDisabledHint" text="Nothing to do: nobody has the stamina or materials, or every stack is protected." />
+    <string id="SmithingSuite_Overview_ReplanHint" text="Reads your party and inventory again and builds a fresh plan. Executes nothing." />
+    <string id="SmithingSuite_Overview_CloseHint" text="Close the window. Nothing is executed." />
+    <string id="SmithingSuite_Overview_EmptyPlan" text="Nothing to do right now: nobody has the stamina and materials for smithing." />
+    <string id="SmithingSuite_Overview_NoActionsForSmith" text="This smith has nothing planned." />
+    <string id="SmithingSuite_Overview_NoBlocked" text="No stack is protected." />
+    <string id="SmithingSuite_Overview_NoSmiths" text="No smith in your party." />
+    <string id="SmithingSuite_Overview_StatusStale" text="The situation changed - review the new plan" />
+    <string id="SmithingSuite_Overview_StatusDone" text="Plan executed. The window shows what is left." />
+    <string id="SmithingSuite_Overview_StatusFailed" text="Smithing was interrupted." />
+    <string id="SmithingSuite_Overview_StatusRefused" text="Plan executed, but the game refused {COUNT} planned {?(COUNT &gt; 1)}actions{?}action{\?}. Check the inventory locks." />
+    <string id="SmithingSuite_Overview_ConfirmTitle" text="Execute plan" />
+    <string id="SmithingSuite_Overview_ConfirmText" text="Smelt {SMELTS} {?(SMELTS &gt; 1)}items{?}item{\?} and refine {REFINES} {?(REFINES &gt; 1)}times{?}time{\?}? Smelting cannot be undone." />
+    <string id="SmithingSuite_Overview_ReasonUnknown" text="No reason available" />
+    <string id="SmithingSuite_Overview_RefineUnknown" text="Refine (details unavailable)" />
+    <string id="SmithingSuite_Overview_MenuOption" text="Plan smithing..." />
   </strings>
 </base>

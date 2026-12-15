@@ -49,7 +49,7 @@ namespace SmithingSuite.Tests
                 new DesignPiece("blade-basic", BladeType, pieceTier: 1, scalePercentage: 100));
             var result = new OptimizationResult(seed, hasLegalResult: false, score: null, evaluationsUsed: 3, budgetExhausted: false);
 
-            var suggestion = AdvisorPresentation.DescribeSuggestion(result);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 100);
 
             Assert.Equal(AdvisorSuggestionKey.NoImprovement, suggestion.Key);
             // Not one piece of the unverified seed may leak into what a renderer can display.
@@ -60,7 +60,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void DescribeSuggestion_WhenResultIsNull_RefusesToPresentIt()
         {
-            var suggestion = AdvisorPresentation.DescribeSuggestion(null);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(null, skill: 100);
 
             Assert.Equal(AdvisorSuggestionKey.NoImprovement, suggestion.Key);
             Assert.Empty(suggestion.Pieces);
@@ -77,7 +77,7 @@ namespace SmithingSuite.Tests
                 new DesignPiece("blade-basic", BladeType, pieceTier: 1, scalePercentage: 100));
             var result = new OptimizationResult(best, hasLegalResult: true, score: null, evaluationsUsed: 0, budgetExhausted: true);
 
-            var suggestion = AdvisorPresentation.DescribeSuggestion(result);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 100);
 
             Assert.Equal(AdvisorSuggestionKey.NoImprovement, suggestion.Key);
             Assert.Empty(suggestion.Pieces);
@@ -91,7 +91,7 @@ namespace SmithingSuite.Tests
                 new DesignPiece("blade-decent", BladeType, pieceTier: 2, scalePercentage: 110));
             var result = new OptimizationResult(best, hasLegalResult: true, score: Score(), evaluationsUsed: 200, budgetExhausted: true);
 
-            var suggestion = AdvisorPresentation.DescribeSuggestion(result);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 100);
 
             Assert.Equal(AdvisorSuggestionKey.Suggestion, suggestion.Key);
             Assert.True(suggestion.BudgetExhausted);
@@ -105,7 +105,7 @@ namespace SmithingSuite.Tests
                 new DesignPiece("blade-decent", BladeType, pieceTier: 2, scalePercentage: 110));
             var result = new OptimizationResult(best, hasLegalResult: true, score: Score(), evaluationsUsed: 5, budgetExhausted: false);
 
-            var suggestion = AdvisorPresentation.DescribeSuggestion(result);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 100);
 
             Assert.Equal(AdvisorSuggestionKey.Suggestion, suggestion.Key);
             Assert.False(suggestion.BudgetExhausted);
@@ -125,7 +125,7 @@ namespace SmithingSuite.Tests
                 new DesignPiece("guard-plain", GuardType, pieceTier: 1, scalePercentage: 100));
             var result = new OptimizationResult(best, hasLegalResult: true, score: Score(combatTotal: 61f, saleValue: 480f), evaluationsUsed: 12, budgetExhausted: false);
 
-            var suggestion = AdvisorPresentation.DescribeSuggestion(result);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 100);
 
             Assert.Equal(
                 new[] { AdvisorPieceKind.Blade, AdvisorPieceKind.Guard, AdvisorPieceKind.Handle, AdvisorPieceKind.Pommel },
@@ -138,6 +138,58 @@ namespace SmithingSuite.Tests
                 suggestion.Pieces.Select(p => p.ScalePercentage).ToArray());
             Assert.Equal(61f, suggestion.CombatTotal, 3);
             Assert.Equal(480f, suggestion.SaleValue, 3);
+        }
+
+        [Fact]
+        public void DescribeSuggestion_UsesTheDisplayNameAndFallsBackToTheIdWhenItIsEmpty() // AC10
+        {
+            var best = Candidate(
+                "one-handed-sword",
+                new DesignPiece("blade-decent", BladeType, 2, 100, "Decent Blade"),
+                new DesignPiece("guard-plain", GuardType, 1, 100),
+                new DesignPiece("handle-long", HandleType, 3, 100, "   "));
+            var result = new OptimizationResult(best, true, Score(), 5, false);
+
+            var shown = AdvisorPresentation.DescribeSuggestion(result, skill: 100).Pieces.Select(p => p.ShownName).ToArray();
+
+            Assert.Equal(new[] { "Decent Blade", "guard-plain", "handle-long" }, shown);
+        }
+
+        [Fact]
+        public void DescribeSuggestion_CarriesDifficultyAndSkill() // AC9
+        {
+            var best = Candidate("one-handed-sword", new DesignPiece("blade-decent", BladeType, 2, 100));
+            var result = new OptimizationResult(best, true, Score(), 5, false, bestDifficulty: 85);
+
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 120);
+
+            Assert.Equal(AdvisorSuggestionKey.Suggestion, suggestion.Key);
+            Assert.Equal(85, suggestion.Difficulty);
+            Assert.Equal(120, suggestion.Skill);
+        }
+
+        [Fact]
+        public void DescribeSuggestion_WhenNothingFitsTheSkill_SaysSoInsteadOfGenericRefusal() // AC9
+        {
+            var seed = Candidate("one-handed-sword", new DesignPiece("blade-basic", BladeType, 1, 100));
+            var result = new OptimizationResult(seed, false, null, 4, false, exceededDifficultyCap: true);
+
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 30);
+
+            Assert.Equal(AdvisorSuggestionKey.NoDesignWithinSkill, suggestion.Key);
+            Assert.Equal(30, suggestion.Skill);
+            Assert.Empty(suggestion.Pieces);
+        }
+
+        [Fact]
+        public void DescribeSuggestion_WhenNoLegalResultAndNoCapFlag_IsPlainNoImprovement() // W2
+        {
+            var seed = Candidate("one-handed-sword", new DesignPiece("blade-basic", BladeType, 1, 100));
+            var result = new OptimizationResult(seed, false, null, 4, false);
+
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 30);
+
+            Assert.Equal(AdvisorSuggestionKey.NoImprovement, suggestion.Key);
         }
 
         [Fact]

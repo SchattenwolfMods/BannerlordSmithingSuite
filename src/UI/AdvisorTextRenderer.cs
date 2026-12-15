@@ -233,9 +233,21 @@ namespace SmithingSuite.UI
                     + "was found within the current smithing skill and unlocked parts.");
             }
 
+            if (suggestion.Key == AdvisorSuggestionKey.NoDesignWithinSkill)
+            {
+                var refusal = new TextObject(
+                    "{=SmithingSuite_Advisor_NoDesignWithinSkill}No design from your unlocked parts is "
+                    + "within this smith's crafting skill ({SKILL}) - pick another smith or unlock "
+                    + "easier parts.", null);
+                refusal.SetTextVariable("SKILL", suggestion.Skill.ToString());
+                return refusal.ToString();
+            }
+
             var text = new TextObject(
                 "{=SmithingSuite_Advisor_Suggestion}Suggested: {PIECES} -> combat score "
-                + "{COMBAT_TOTAL}, sale value {GOLD} gold{BUDGET_NOTE}.", null);
+                + "{COMBAT_TOTAL}, sale value {GOLD} gold, difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}.", null);
+            text.SetTextVariable("DIFFICULTY", suggestion.Difficulty.ToString());
+            text.SetTextVariable("SKILL", suggestion.Skill.ToString());
             text.SetTextVariable("PIECES", PieceList(suggestion.Pieces));
             text.SetTextVariable("COMBAT_TOTAL", Whole(suggestion.CombatTotal));
             text.SetTextVariable("GOLD", Gold(suggestion.SaleValue));
@@ -256,9 +268,10 @@ namespace SmithingSuite.UI
         private static string RenderPiece(SuggestionPiece piece)
         {
             var text = new TextObject(
-                "{=SmithingSuite_Advisor_SuggestionPiece}{PIECE_KIND} {PIECE_ID} @{SCALE}%", null);
+                "{=SmithingSuite_Advisor_SuggestionPiece}{PIECE_KIND} {PIECE_NAME} @{SCALE}%", null);
             text.SetTextVariable("PIECE_KIND", PieceKindWord(piece.Kind));
-            text.SetTextVariable("PIECE_ID", piece.PieceId);
+            // Display name, id when the engine gave none (SuggestionPiece.ShownName).
+            text.SetTextVariable("PIECE_NAME", piece.ShownName);
             text.SetTextVariable("SCALE", piece.ScalePercentage.ToString());
             return text.ToString();
         }

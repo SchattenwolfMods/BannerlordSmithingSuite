@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MCM.Abstractions;
 using SmithingSuite.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -59,6 +60,7 @@ namespace SmithingSuite.Scenarios
                 return false;
             }
 
+            SmithingSession.Reset();
             Settings = SmithingSuiteMcmSettings.Instance;
             ctx.Check("setup.mcm", Settings != null, "SmithingSuiteMcmSettings.Instance != null", Settings != null ? "ok" : "null");
             Crafting = Campaign.Current.GetCampaignBehavior<ICraftingCampaignBehavior>();
@@ -127,6 +129,8 @@ namespace SmithingSuite.Scenarios
 
         public void Restore(IScenarioContext ctx)
         {
+            SmeltScenarioSupport.RestoreStep(ctx, "session", SmithingSession.Reset);
+
             if (Stash != null)
             {
                 SmeltScenarioSupport.RestoreStep(ctx, "roster", Stash.Restore);
@@ -141,9 +145,16 @@ namespace SmithingSuite.Scenarios
             {
                 SmeltScenarioSupport.RestoreStep(ctx, "mcm", () =>
                 {
+                    // The window's slider saves the MCM page when it closes with a moved value: if the share differs from the one
+                    // the scenario started with, the saved file is stale too, so it is written again with the starting value.
+                    bool shareDiffers = Settings.SmeltStaminaSharePercent != _shareBefore;
                     Settings.SmeltStaminaSharePercent = _shareBefore;
                     Settings.MaxSmeltValue = _maxValueBefore;
                     SmithingSuiteMcmSettings.Apply();
+                    if (shareDiffers)
+                    {
+                        BaseSettingsProvider.Instance?.SaveSettings(Settings);
+                    }
                 });
             }
         }

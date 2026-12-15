@@ -13,6 +13,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.Library;
 using TaleWorlds.ObjectSystem;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
@@ -41,6 +42,7 @@ namespace SmithingSuite.Scenarios
     {
         private const int ScreenWaitTicks = 60;
         private const int MaterialRowCount = 9;
+        private const int CleanupLoopCap = 5;
         private const string AutoOptionId = "smithingsuite_auto";
 
         private static readonly string[] WidgetIds =
@@ -205,6 +207,12 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("close.executes-nothing", afterClose == before, "roster and stamina identical to before opening",
                     afterClose == before ? "identical" : "before " + before + " / after " + afterClose);
 
+                // PRINZIPIEN 7: the same window in German, once.
+                foreach (ScenarioStep step in GermanPart(ctx))
+                {
+                    yield return step;
+                }
+
                 // Part 1a (AC-E5): the crafting screen shows the new stock and stamina after a run in the window.
                 foreach (ScenarioStep step in RefreshPart(ctx, fixture))
                 {
@@ -282,18 +290,22 @@ namespace SmithingSuite.Scenarios
             }
             finally
             {
-                // Pop synchronously so no layer outlives the scenario, whatever failed above.
-                while (ScreenManager.TopScreen is SmithyOverviewScreen)
+                // Pop synchronously so no layer outlives the scenario, whatever failed above (capped: a pop that does nothing must not hang the rig).
+                for (int pops = 0; pops < CleanupLoopCap && ScreenManager.TopScreen is SmithyOverviewScreen; pops++)
                 {
                     ScreenManager.PopScreen();
                 }
 
+                // A confirmation a failed step left open must not survive the scenario.
+                InformationManager.HideInquiry();
+
                 // Then the crafting state, so the town menu is back before the party leaves.
-                while (Game.Current.GameStateManager.ActiveState is CraftingState)
+                for (int pops = 0; pops < CleanupLoopCap && Game.Current.GameStateManager.ActiveState is CraftingState; pops++)
                 {
                     Game.Current.GameStateManager.PopState();
                 }
 
+                SmithingSession.Reset();
                 fixture.Restore(ctx);
                 TownFixture.LeaveTownNow();
             }
@@ -554,7 +566,7 @@ namespace SmithingSuite.Scenarios
             ctx.Check("leftout.can-execute", vm.CanExecute, "Execute is enabled for the plan without the stack", "CanExecute " + vm.CanExecute);
             if (vm.CanExecute)
             {
-                foreach (ScenarioStep step in RunByClick(ctx, "leftout.run", holder.Screen))
+                foreach (ScenarioStep step in RunByClick(ctx, "leftout.run", holder.Screen, "overview-confirm"))
                 {
                     yield return step;
                 }
@@ -808,29 +820,37 @@ namespace SmithingSuite.Scenarios
             }
 
             int original = vm.SmeltSharePercent;
-            string before = PlanSignature(vm);
-            int target = original >= 50 ? 0 : 100;
-            ctx.Check("slider.initial", original == SmithingSuiteConfig.SmeltStaminaSharePercent && original == mcm.SmeltStaminaSharePercent && slider.ValueInt == original,
-                "the slider starts at the effective setting", "vm " + original + ", config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", mcm " + mcm.SmeltStaminaSharePercent + ", widget " + slider.ValueInt);
-
-            vm.SetSmeltShare(target);
-            yield return ScenarioStep.Ticks(2);
-            string after = PlanSignature(vm);
-            ctx.Check("slider.plan-changed", after != before, "(VM setter, no drag) the plan shown for the selected smith differs after the slider moved " + original + " -> " + target,
-                "before [" + before + "], after [" + after + "]");
-            ctx.Check("slider.config", SmithingSuiteConfig.SmeltStaminaSharePercent == target, "SmithingSuiteConfig.SmeltStaminaSharePercent == " + target, SmithingSuiteConfig.SmeltStaminaSharePercent.ToString());
-            ctx.Check("slider.mcm", mcm.SmeltStaminaSharePercent == target, "the MCM instance's Smelt Stamina Share == " + target, mcm.SmeltStaminaSharePercent.ToString());
-            ctx.Check("slider.widget-follows", slider.ValueInt == target && vm.SmeltShareText.Contains(target + "%"), "the widget value and the label follow the VM",
-                "widget " + slider.ValueInt + ", label '" + vm.SmeltShareText + "'");
-            foreach (ScenarioStep step in ctx.Screenshot("overview-slider"))
+            try
             {
-                yield return step;
-            }
+                string before = PlanSignature(vm);
+                int target = original >= 50 ? 0 : 100;
+                ctx.Check("slider.initial", original == SmithingSuiteConfig.SmeltStaminaSharePercent && original == mcm.SmeltStaminaSharePercent && slider.ValueInt == original,
+                    "the slider starts at the effective setting", "vm " + original + ", config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", mcm " + mcm.SmeltStaminaSharePercent + ", widget " + slider.ValueInt);
 
-            vm.SetSmeltShare(original);
-            yield return ScenarioStep.Ticks(2);
-            ctx.Check("slider.restored", PlanSignature(vm) == before && SmithingSuiteConfig.SmeltStaminaSharePercent == original && mcm.SmeltStaminaSharePercent == original,
-                "the original value and plan are back", "plan [" + PlanSignature(vm) + "], config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", mcm " + mcm.SmeltStaminaSharePercent);
+                vm.SetSmeltShare(target);
+                yield return ScenarioStep.Ticks(2);
+                string after = PlanSignature(vm);
+                ctx.Check("slider.plan-changed", after != before, "(VM setter, no drag) the plan shown for the selected smith differs after the slider moved " + original + " -> " + target,
+                    "before [" + before + "], after [" + after + "]");
+                ctx.Check("slider.config", SmithingSuiteConfig.SmeltStaminaSharePercent == target, "SmithingSuiteConfig.SmeltStaminaSharePercent == " + target, SmithingSuiteConfig.SmeltStaminaSharePercent.ToString());
+                ctx.Check("slider.mcm", mcm.SmeltStaminaSharePercent == target, "the MCM instance's Smelt Stamina Share == " + target, mcm.SmeltStaminaSharePercent.ToString());
+                ctx.Check("slider.widget-follows", slider.ValueInt == target && vm.SmeltShareText.Contains(target + "%"), "the widget value and the label follow the VM",
+                    "widget " + slider.ValueInt + ", label '" + vm.SmeltShareText + "'");
+                foreach (ScenarioStep step in ctx.Screenshot("overview-slider"))
+                {
+                    yield return step;
+                }
+
+                vm.SetSmeltShare(original);
+                yield return ScenarioStep.Ticks(2);
+                ctx.Check("slider.restored", PlanSignature(vm) == before && SmithingSuiteConfig.SmeltStaminaSharePercent == original && mcm.SmeltStaminaSharePercent == original,
+                    "the original value and plan are back", "plan [" + PlanSignature(vm) + "], config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", mcm " + mcm.SmeltStaminaSharePercent);
+            }
+            finally
+            {
+                // The slider writes the live MCM instance: always put the starting value back, whatever failed above.
+                vm.SetSmeltShare(original);
+            }
         }
 
         private static string MaterialName(OverviewFixture fixture, int ordinal)

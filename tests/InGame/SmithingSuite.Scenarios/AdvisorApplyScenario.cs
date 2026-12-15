@@ -17,6 +17,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
+using TaleWorlds.Library;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ObjectSystem;
@@ -40,6 +41,7 @@ namespace SmithingSuite.Scenarios
         private const string TemplateId = "OneHandedSword";
         private const int SetupSkill = 250;
         private const int WaitTicks = 180;
+        private const int CleanupLoopCap = 5;
 
         public string Id => "smithing.advisor-apply";
 
@@ -175,6 +177,7 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
                 yield return ScenarioStep.Ticks(3);
+                ctx.Check("suggest.click", suggested.Clicked, "AdvisorSuggestButton found, enabled and clicked", suggested.Note);
                 for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
                 {
                     yield return ScenarioStep.Ticks(1);
@@ -318,16 +321,27 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
                 yield return ScenarioStep.Ticks(3);
+                ctx.Check("apply.twice-first-click", appliedFirst.Clicked, "the first Apply click went through", appliedFirst.Note);
                 string designFirst = DesignOf(crafting);
+                Widget applyAfterFirst = root.FindChild("AdvisorApplyButton", true);
+                ctx.Check("apply.twice-button-disabled", applyAfterFirst != null && !applyAfterFirst.IsEnabled,
+                    "AdvisorApplyButton is disabled after the first Apply (the design equals the suggestion)",
+                    applyAfterFirst == null ? "missing" : applyAfterFirst.IsEnabled.ToString());
+
+                // A disabled button is not clickable: the press is recorded as such, nothing is asserted on its result.
                 var appliedSecond = new ClickResult();
                 foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", false, appliedSecond))
                 {
                     yield return step;
                 }
+                ctx.Log("second Apply press while disabled (not clickable): " + appliedSecond.Note);
+
+                // The VM guard (Apply while AlreadyCurrent is a no-op), exercised once by a direct call: the button cannot reach it.
+                mixin.ExecuteApplySuggestion();
                 yield return ScenarioStep.Ticks(3);
                 string designSecond = DesignOf(crafting);
                 ctx.Check("apply.twice-second-is-noop", designFirst == expected && designSecond == designFirst && mixin.ApplyState == ApplyAvailability.AlreadyCurrent,
-                    "first Apply sets the suggestion, the second changes nothing and the state is AlreadyCurrent",
+                    "first Apply sets the suggestion, the second (VM guard, button disabled, direct call) changes nothing and the state is AlreadyCurrent",
                     "first " + designFirst + " / second " + designSecond + " / state " + mixin.ApplyState);
                 design.ExecuteUndo();
                 yield return ScenarioStep.Ticks(3);
@@ -356,6 +370,7 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
                     yield return ScenarioStep.Ticks(3);
+                    ctx.Check("apply.class-suggest-click", classSuggested.Clicked, "AdvisorSuggestButton clicked after the class change", classSuggested.Note);
                     for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
                     {
                         yield return ScenarioStep.Ticks(1);
@@ -391,6 +406,7 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
                     yield return ScenarioStep.Ticks(3);
+                    ctx.Check("apply.class-apply-click", classApplied.Clicked, "AdvisorApplyButton clicked after the class change", classApplied.Note);
                     string classExpected = ExpectedDesign(classSuggestion);
                     string classActual = DesignOf(newCrafting);
                     ctx.Check("apply.after-class-change", classActual == classExpected, "after a class change Apply sets the suggestion on the NEW Crafting",
@@ -433,10 +449,12 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 // Leave no crafting state behind, whatever failed above.
-                while (Game.Current.GameStateManager.ActiveState is CraftingState)
+                for (int pops = 0; pops < CleanupLoopCap && Game.Current.GameStateManager.ActiveState is CraftingState; pops++)
                 {
                     Game.Current.GameStateManager.PopState();
                 }
+
+                InformationManager.HideInquiry();
 
                 TownFixture.LeaveTownNow();
                 SmeltScenarioSupport.RestoreStep(ctx, "unlocked-parts", () => RelockParts(behavior, unlockedParts, createdLists));

@@ -157,8 +157,9 @@ namespace SmithingSuite.Scenarios
                 int ironAfter = fixture.Roster.GetItemNumber(DefaultItems.IronOre);
                 ctx.Check("auto.roster-as-predicted", maulAfter == maulBefore - plannedMaulSmelts,
                     "the maul stack shrank by the " + plannedMaulSmelts + " smelts the preview planned", maulBefore + " -> " + maulAfter);
-                ctx.Check("auto.materials-changed", ironAfter != ironBefore || maulAfter < maulBefore,
-                    "smelting produced materials (iron ore " + ironBefore + " before)", "iron ore " + ironAfter);
+                System.Collections.Generic.List<string> diffs = OverviewStaleScenario.StockDiffs(preview);
+                ctx.Check("auto.stock-as-predicted", diffs.Count == 0, "the whole 9-material party stock after the run equals the preview's predicted stock",
+                    diffs.Count == 0 ? "equal (iron ore " + ironBefore + " -> " + ironAfter + ")" : string.Join("; ", diffs));
                 ctx.Check("auto.left-out-kept", hammerAfter == hammerBefore, "the left-out hammer stack is still in the roster, unchanged",
                     hammerBefore + " -> " + hammerAfter);
 

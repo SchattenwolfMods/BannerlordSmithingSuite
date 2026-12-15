@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using SmithingSuite.Integration;
+using SmithingSuite.Logic;
 using SmithingSuite.UI;
 using SmithingSuite.UI.Overview;
 using TaleWorlds.CampaignSystem;
@@ -13,6 +14,7 @@ using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Smelting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
+using TaleWorlds.Localization;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
 using TestRig.Harness.Fixtures;
@@ -76,10 +78,9 @@ namespace SmithingSuite.Scenarios
         }
 
         // Clicks ExecuteButton, then answers the confirmation like the player's "Yes": ExecuteRun shows a vanilla InquiryData through
-        // InformationManager.ShowInquiry. The inquiry is captured from OnShowInquiry; the check asserts it was shown (and that the
-        // inquiry layer reports itself active); the "Yes" button itself is not clicked: the inquiry's AffirmativeAction delegate is
-        // invoked after HideInquiry, which is what the vanilla inquiry view does on "Yes" (honest name: ".inquiry-yes-by-delegate").
-        private static IEnumerable<ScenarioStep> RunByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen)
+        // InformationManager.ShowInquiry. The inquiry is captured from OnShowInquiry; the check asserts it was shown (IsAnyInquiryActive is not asserted, see below); the "Yes" button itself is not clicked: the inquiry's AffirmativeAction delegate is
+        // invoked after HideInquiry, which is what the vanilla inquiry view does on "Yes" (check ".yes-delegate-ran").
+        private static IEnumerable<ScenarioStep> RunByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen, string confirmShot = null)
         {
             InquiryData shown = null;
             Action<InquiryData, bool, bool> capture = (data, pause, prioritize) => shown = data;
@@ -100,16 +101,36 @@ namespace SmithingSuite.Scenarios
 
             ctx.Check(prefix + ".inquiry-shown", shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
                 "clicking ExecuteButton shows the confirmation inquiry with a Yes action", shown == null ? "no inquiry shown" : "'" + shown.TitleText + "'");
-            ctx.Check(prefix + ".inquiry-active", InformationManager.IsAnyInquiryActive(), "InformationManager.IsAnyInquiryActive() while the confirmation is open",
-                InformationManager.IsAnyInquiryActive().ToString());
+            // No IsAnyInquiryActive() check: it reads GauntletQueryManager's active data source, which only exists once the query
+            // manager is initialized; the rig did not get a true there (job 20261215-154744-a736), so the captured InquiryData is the proof.
             if (shown == null || shown.AffirmativeAction == null)
             {
                 yield break;
             }
 
+            if (confirmShot != null)
+            {
+                // The confirmation as the player sees it, before it is hidden; a few ticks so it is drawn.
+                yield return ScenarioStep.Ticks(5);
+                foreach (ScenarioStep step in ctx.Screenshot(confirmShot))
+                {
+                    yield return step;
+                }
+            }
+
             InformationManager.HideInquiry();
-            shown.AffirmativeAction();
-            ctx.Check(prefix + ".inquiry-yes-by-delegate", true, "the inquiry's Yes delegate invoked (the Yes button is not clicked)", "done");
+            string failure = null;
+            try
+            {
+                shown.AffirmativeAction();
+            }
+            catch (Exception ex)
+            {
+                failure = ex.GetType().Name + ": " + ex.Message;
+            }
+
+            // That the Yes delegate really ran the plan is proven by the callers' effect checks (stock, stamina, run count, status).
+            ctx.Check(prefix + ".yes-delegate-ran", failure == null, "the inquiry's Yes delegate ran without an exception (the Yes button is not clicked)", failure ?? "ok");
             yield return ScenarioStep.Ticks(2);
         }
 
@@ -153,7 +174,7 @@ namespace SmithingSuite.Scenarios
         }
 
         /// <summary>
-        /// Appended to a "window.top" failure: whether the click reached the command (<see cref="CraftingOverviewMixin.LastOpenAttempt"/>)
+        /// Appended to a "window.top" failure: whether the click reached the command (its "open attempt" lines in the log)
         /// and the last lines of the mod log as they are on disk (flushed first), so a rig run explains itself.
         /// </summary>
         private static string ClickDiagnostics()
@@ -173,7 +194,8 @@ namespace SmithingSuite.Scenarios
                 log = "log unreadable: " + ex.Message;
             }
 
-            return "; command: " + CraftingOverviewMixin.LastOpenAttempt + "; log tail: " + log;
+            // The command logs "CraftingOverviewMixin: open attempt - <status>" per attempt, so the tail names where the click ended.
+            return "; log tail (open attempts are 'CraftingOverviewMixin: open attempt - ...'): " + log;
         }
 
         // The Esc branch of SmithyOverviewScreen.OnFrameTick calls Close(); the key cannot be injected, so call it directly.
@@ -271,10 +293,74 @@ namespace SmithingSuite.Scenarios
             yield return ScenarioStep.Ticks(2);
         }
 
+        private const int RefreshStackCount = 3;
+        private const string GermanLanguageId = "Deutsch";
+
+        // PRINZIPIEN 7: the window in German, one screenshot. The window's static texts (title, headers, buttons) are resolved when
+        // its view model is built, so the window is opened fresh after the language switch (the opening click is the real one);
+        // the Refresh button is clicked once so the plan lines are built in German too. The language is put back in the finally.
+        private static IEnumerable<ScenarioStep> GermanPart(IScenarioContext ctx)
+        {
+            string original = MBTextManager.ActiveTextLanguage;
+            try
+            {
+                bool switched = MBTextManager.ChangeLanguage(GermanLanguageId) && MBTextManager.ActiveTextLanguage == GermanLanguageId;
+                ctx.Check("de.language-switched", switched, "MBTextManager.ActiveTextLanguage is " + GermanLanguageId + " while the screenshot is taken", MBTextManager.ActiveTextLanguage);
+                if (!switched)
+                {
+                    yield break;
+                }
+
+                var holder = new ScreenRef();
+                foreach (ScenarioStep step in OpenOverviewByClick(ctx, "de.window", holder))
+                {
+                    yield return step;
+                }
+
+                bool up = holder.Screen != null;
+                ctx.Check("de.window.top", up, "SmithyOverviewScreen on top", up ? "ok" : "not up");
+                if (!up)
+                {
+                    yield break;
+                }
+
+                SmithyOverviewVM vm = DataSource(holder.Screen);
+                yield return ScenarioStep.Ticks(2);
+                foreach (ScenarioStep step in PressOverview(ctx, "de.click-refresh", holder.Screen, "ReplanButton", true))
+                {
+                    yield return step;
+                }
+
+                yield return ScenarioStep.Ticks(5);
+                ctx.Check("de.texts-german", vm.ExecuteText != "Smelt and refine now" && vm.TitleText != "Smithy overview", "the window's texts are not the English ones",
+                    "title '" + vm.TitleText + "', execute '" + vm.ExecuteText + "'");
+                foreach (ScenarioStep step in ctx.Screenshot("overview-filled-de"))
+                {
+                    yield return step;
+                }
+
+                foreach (ScenarioStep step in CloseByClick(ctx, "de.close", holder.Screen, false))
+                {
+                    yield return step;
+                }
+
+                yield return ScenarioStep.Ticks(2);
+            }
+            finally
+            {
+                bool restored = MBTextManager.ChangeLanguage(original) && MBTextManager.ActiveTextLanguage == original;
+                ctx.Check("de.restored", restored, "the language is back to " + original, MBTextManager.ActiveTextLanguage);
+            }
+        }
+
+
         // AC-E5 (R-C2): in smelting mode the stack the plan will smelt is selected BEFORE the window opens; after "Smelt and
         // refine now" and the close the crafting view model shows the new stock and stamina and holds no stale selection.
         private static IEnumerable<ScenarioStep> RefreshPart(IScenarioContext ctx, OverviewFixture fixture)
         {
+            // A small stack, so the plan smelts ALL of it: the stack then leaves the roster and the R-C2 clear of the stale
+            // selection is really exercised (the end of this part puts the full stock back).
+            fixture.Roster.AddToCounts(fixture.Weapon, -(OverviewFixture.WeaponCount - RefreshStackCount));
             var crafting = new CraftingRef();
             foreach (ScenarioStep step in CraftingEntry.Enter(ctx, "refresh", crafting))
             {
@@ -303,6 +389,7 @@ namespace SmithingSuite.Scenarios
 
             int[] materialsBefore = vm.PlayerCurrentMaterials.Select(m => m.ResourceAmount).ToArray();
             int stackBefore = stack.NumOfItems;
+            float[] staminaBefore = vm.AvailableCharactersForSmithing.Select(e => e.CurrentStamina).ToArray();
             int rosterBefore = fixture.Roster.GetItemNumber(fixture.Weapon);
 
             var holder = new ScreenRef();
@@ -320,6 +407,12 @@ namespace SmithingSuite.Scenarios
 
             SmithyOverviewVM overview = DataSource(holder.Screen);
             yield return ScenarioStep.Ticks(2);
+            RunPreview shownPlan = PreviewOf(overview);
+            string weaponKey = shownPlan == null ? null : shownPlan.Before.Candidates.Where(c => c.ItemId == fixture.Weapon.StringId).Select(c => c.StackKey).FirstOrDefault();
+            int plannedOfStack = shownPlan == null || weaponKey == null ? -1
+                : shownPlan.Smelt.Actions.Concat(shownPlan.Rest.Actions).Count(a => a.StackKey == weaponKey);
+            ctx.Check("refresh.stack-fully-planned", plannedOfStack == rosterBefore, "every item of the selected stack is planned for smelting, so the run empties the stack",
+                "planned " + plannedOfStack + " of " + rosterBefore);
             ctx.Check("refresh.can-execute", overview.CanExecute, "the window can run its plan", "CanExecute " + overview.CanExecute);
             if (!overview.CanExecute)
             {
@@ -381,10 +474,27 @@ namespace SmithingSuite.Scenarios
             SmeltingItemVM stackAfter = vm.Smelting.SmeltableItemList.FirstOrDefault(i => i.EquipmentElement.Item == fixture.Weapon);
             ctx.Check("refresh.stack-updated", stackAfter == null || stackAfter.NumOfItems < stackBefore, "the smelted stack is gone from the smelting list or its count dropped",
                 stackAfter == null ? "gone" : stackBefore + " -> " + stackAfter.NumOfItems);
+            ctx.Check("refresh.stack-gone", stackAfter == null, "the fully smelted stack is gone from the smelting list", stackAfter == null ? "gone" : stackAfter.NumOfItems + " left");
 
             SmeltingItemVM selected = vm.Smelting.CurrentSelectedItem;
-            ctx.Check("refresh.no-stale-selection", selected == null || vm.Smelting.SmeltableItemList.Contains(selected), "CurrentSelectedItem is null or a member of the list",
+            bool exercised = stackAfter == null;
+            if (!exercised)
+            {
+                ctx.Log("refresh.no-stale-selection: the selected stack survived the run - the R-C2 clear was NOT exercised");
+            }
+
+            ctx.Check("refresh.no-stale-selection", selected == null || vm.Smelting.SmeltableItemList.Contains(selected),
+                exercised ? "the selected stack left the roster, so CurrentSelectedItem is null (R-C2 clear exercised)" : "CurrentSelectedItem is null or a member of the list (R-C2 clear NOT exercised: the stack survived)",
                 selected == null ? "null" : "member");
+
+            bool staminaChanged = false;
+            foreach (CraftingAvailableHeroItemVM entry in vm.AvailableCharactersForSmithing)
+            {
+                staminaChanged |= !staminaBefore.Contains(entry.CurrentStamina);
+            }
+
+            ctx.Check("refresh.stamina-changed", staminaChanged || !vm.AvailableCharactersForSmithing.Select(e => e.CurrentStamina).SequenceEqual(staminaBefore), "at least one smith's stamina in the crafting view model changed",
+                string.Join(",", staminaBefore) + " -> " + string.Join(",", vm.AvailableCharactersForSmithing.Select(e => e.CurrentStamina)));
 
             int[] materialsAfter = vm.PlayerCurrentMaterials.Select(m => m.ResourceAmount).ToArray();
             bool changed = !materialsBefore.SequenceEqual(materialsAfter);

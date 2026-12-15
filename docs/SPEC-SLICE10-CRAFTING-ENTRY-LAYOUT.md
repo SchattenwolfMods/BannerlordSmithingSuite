@@ -104,7 +104,8 @@ not in RefreshValues); the CraftingVM stays the live one for the whole crafting 
   session, so absence is diagnosable in the log. The bridge stores a static failure flag; `SmithingBehavior`
   shows the chat line once on `OnAfterSessionLaunched`.
 - R-W1 Refresh runs in `Close()` after `PopScreen` (and after the focus fix), inside try/catch with
-  `SmithingLog.Error`, and always on close (cheap, no "run happened" flag). Never from `OnFinalize`. A screen
+  `SmithingLog.Error`. The on-closed callback is `Action<bool>`: the screen passes whether a run happened in the window
+  (`SmithyOverviewVM.RunCount`, counted before Execute so partial runs count). Never from `OnFinalize`. A screen
   popped by the engine (load game, state change) calls nothing.
 - R-W2/W3 Button placement: `[PrefabExtension("Crafting", "//ListPanel[@Id='CharacterSelection']")]` with
   `InsertType.Append` (next sibling, so it stays below the vanilla popups in draw order), placed ABOVE the smith
@@ -119,7 +120,8 @@ not in RefreshValues); the CraftingVM stays the live one for the whole crafting 
   like the advisor commands. Unit-testable pure decisions go to `src/Logic`: `SmithyAccess.Decide(hasSettlement,
   canDo, shouldDisable, disabledText)` (AC-E6) and the UIExtenderEx notice selection (AC-E7).
 - R-W5 Refresh order: `CraftingVM.UpdateCraftingHero(CurrentCraftingHero)` (public; refreshes skill/difficulty
-  after smelting XP; resets the refinement default selection, acceptable after a run), then
+  after smelting XP; resets the refinement default selection) and the refinement list refresh run ONLY when a run happened
+  in the window (`ranAny`); materials, stamina, smelting list + stale clears (R-C2) and `UpdateAll` always run. Order: hero update, then
   `Smelting.RefreshList()` + R-C2 clear, `Refinement.RefreshRefinementActionsList(hero)` + R-C2 clear, then the
   private `UpdateAll` by reflection; if the reflection lookup fails, call the public `ExecuteSwitchTo<mode>` for
   the current mode instead (also ends in UpdateAll).

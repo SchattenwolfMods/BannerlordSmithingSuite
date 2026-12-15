@@ -6,11 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 10 - crafting-screen entry and layout
+
+- **Smelt and refine automatically**: the town menu has one entry, directly after "Enter smithy". One click
+  runs the plan the overview shows, keeps the weapon stacks you left out there, and reports one line per
+  smith (and a line when the game refused part of the plan or when everything is left out).
+- **Smithy overview button** on the crafting screen opens the overview window over it; closing it refreshes
+  stock, stamina and the lists of the crafting screen. The town entry "Plan smithing..." is gone.
+- Overview layout reworked: protected stacks collapsed by default, charcoal preparation shown as a
+  subordinate row, identical plan steps folded into one row, assignment-only reasons hidden when the party
+  has one smith, unchanged material rows dimmed.
+- **Smelting share slider** in the overview (0-100 %, live value while dragging, same setting as the mod
+  options, saved when the window closes).
+- Left-out stacks now last for the campaign session and also apply to the one-click option.
+- **Crafting advisor buttons fixed**: Suggest, Apply, close and the context button did nothing since the advisor
+  slice because their command methods lacked `[DataSourceMethod]`; a test now guards this and typos in the
+  fragment prefabs.
+- Without UIExtenderEx the mod says so once per campaign in the chat (overview button and advisor are off).
+- German texts for all of the above.
+
 ### Changed
 
 - The town menu has one Smithing Suite entry, "Plan smithing...", directly after "Enter smithy".
   The one-click option "Smelt and refine at the smithy" is removed; smelting and refining now run
-  from the overview window.
+  from the overview window. (Superseded by Slice 10 above.)
 - Smithy overview: "Re-plan" is now "Refresh", "Execute plan" is now "Smelt and refine now", and the
   smelt reason "Nobody in the party has the fitting perk" reads "Any smith - nobody has a smelting perk".
 

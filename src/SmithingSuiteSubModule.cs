@@ -1,4 +1,6 @@
+using System;
 using SmithingSuite.Integration;
+using SmithingSuite.Logic;
 using SmithingSuite.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
@@ -32,6 +34,14 @@ namespace SmithingSuite
                 CampaignGameStarter campaignGameStarter = (CampaignGameStarter)gameStarterObject;
                 campaignGameStarter.AddBehavior(new SmithingBehavior(new SmithingConnector()));
                 campaignGameStarter.AddBehavior(new TravelStaminaBehavior());
+
+                // Written even with Verbose Logging off, so every log shows which build ran and how it logs.
+                SmithingSuiteMcmSettings settings = SmithingSuiteMcmSettings.Instance;
+                SmithingLog.Always(LogMarkers.FormatSessionStart(
+                    DateTime.Now.ToString("HH:mm:ss.fff"),
+                    typeof(SmithingSuiteSubModule).Assembly.GetName().Version.ToString(3),
+                    settings == null ? (bool?)null : settings.VerboseLogging,
+                    !UiExtensionBridge.RegistrationFailed));
             }
         }
     }

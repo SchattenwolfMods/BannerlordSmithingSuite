@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Smelting share slider** in the overview (0-100 %, live value while dragging, same setting as the mod
   options, saved when the window closes).
 - Left-out stacks now last for the campaign session and also apply to the one-click option.
+- Slider handle and fill now line up with the track (an in-game check covers min, mid and max). The one-click
+  option only says "all left out" when that is really why nothing ran, not when stamina or materials are short.
+- The log now gets one line at every campaign start, even with Verbose Logging off:
+  `SmithingSuite <version> loaded, verbose=off, UIExtenderEx=ok`.
 - **Crafting advisor buttons fixed**: Suggest, Apply, close and the context button did nothing since the advisor
   slice because their command methods lacked `[DataSourceMethod]`; a test now guards this and typos in the
   fragment prefabs.

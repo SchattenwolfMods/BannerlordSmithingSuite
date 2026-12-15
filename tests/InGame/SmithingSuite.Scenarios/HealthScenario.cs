@@ -31,9 +31,10 @@ namespace SmithingSuite.Scenarios
 
         // Error paths (SmithingBehavior.AutoTownConsequence, WeaponDesignAdvisorMixin,
         // EngineDesignEvaluator) call SmithingLog.Error, which writes a line carrying this tag
-        // regardless of VerboseLogging, so the check is meaningful with default settings. Info and
-        // trace lines (e.g. the "UIExtenderEx unavailable" optional-dependency note) are written
-        // only while VerboseLogging is on and are not errors. The check covers error lines only.
+        // regardless of VerboseLogging, so the check is meaningful with default settings. Apart from
+        // the session-start line, info and trace lines (e.g. the "UIExtenderEx unavailable"
+        // optional-dependency note) are written only while VerboseLogging is on and are not errors.
+        // The check covers error lines only.
         private static readonly string[] ErrorMarkers = { LogMarkers.ErrorTag };
 
         // The harness calls Run twice on the same instance: "@0" before the soak, "@N" after it.
@@ -65,6 +66,7 @@ namespace SmithingSuite.Scenarios
                 // First call (@0): a missing log counts as length 0.
                 _logLengthAtStart = GetLogLength();
                 ctx.Log("mod log length at start: " + _logLengthAtStart + " bytes (" + LogFilePath + ")");
+                CheckSessionStartLine(ctx);
                 return;
             }
 
@@ -99,6 +101,34 @@ namespace SmithingSuite.Scenarios
             ctx.Check("log.no-error-markers", found == null,
                 "no error marker in the " + (end - start) + " bytes appended since @0 (" + string.Join(" | ", ErrorMarkers) + ")",
                 found ?? "none");
+        }
+
+        // The session-start line (LogMarkers.FormatSessionStart) is written at every campaign start even with Verbose
+        // Logging off. The log survives between jobs, so the last such line must carry a time of day from this game
+        // process (between its start and now); across midnight any time is accepted.
+        private static void CheckSessionStartLine(IScenarioContext ctx)
+        {
+            string log = ReadFrom(0) ?? string.Empty;
+            const string Marker = " loaded, verbose=";
+            int at = log.LastIndexOf(Marker, StringComparison.Ordinal);
+            string line = null;
+            bool fresh = false;
+            if (at >= 0)
+            {
+                int lineStart = log.LastIndexOf('\n', at) + 1;
+                int lineEnd = log.IndexOf('\n', at);
+                line = (lineEnd < 0 ? log.Substring(lineStart) : log.Substring(lineStart, lineEnd - lineStart)).Trim();
+                TimeSpan written;
+                if (line.Length > 13 && line[0] == '[' && TimeSpan.TryParse(line.Substring(1, 12), out written))
+                {
+                    TimeSpan processStart = System.Diagnostics.Process.GetCurrentProcess().StartTime.TimeOfDay - TimeSpan.FromSeconds(1);
+                    TimeSpan now = DateTime.Now.TimeOfDay + TimeSpan.FromSeconds(1);
+                    fresh = processStart <= now ? written >= processStart && written <= now : true;
+                }
+            }
+
+            ctx.Check("log.session-start-line", line != null && line.Contains("SmithingSuite ") && !line.Contains(LogMarkers.ErrorTag) && fresh,
+                "the log holds a 'SmithingSuite <version> loaded, verbose=...' line written by this game process", line ?? "no such line");
         }
 
         private static long GetLogLength()

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using SmithingSuite.Integration;
+using SmithingSuite.UI;
 using SmithingSuite.UI.Overview;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
@@ -60,6 +63,30 @@ namespace SmithingSuite.Scenarios
             {
                 yield return step;
             }
+        }
+
+        /// <summary>
+        /// Appended to a "window.top" failure: whether the click reached the command (<see cref="CraftingOverviewMixin.LastOpenAttempt"/>)
+        /// and the last lines of the mod log as they are on disk (flushed first), so a rig run explains itself.
+        /// </summary>
+        private static string ClickDiagnostics()
+        {
+            string log;
+            try
+            {
+                SmithingLog.Flush();
+                string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                    "Mount and Blade II Bannerlord", "SmithingSuite", "smithingsuite.log");
+                log = File.Exists(path)
+                    ? string.Join(" | ", File.ReadAllLines(path).Reverse().Take(10).Reverse())
+                    : "no log file at " + path;
+            }
+            catch (Exception ex)
+            {
+                log = "log unreadable: " + ex.Message;
+            }
+
+            return "; command: " + CraftingOverviewMixin.LastOpenAttempt + "; log tail: " + log;
         }
 
         // The Esc branch of SmithyOverviewScreen.OnFrameTick calls Close(); the key cannot be injected, so call it directly.

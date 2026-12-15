@@ -121,7 +121,7 @@ namespace SmithingSuite.Scenarios
                 SmithyOverviewScreen screen = holder1.Screen;
                 bool up = screen != null;
                 ctx.Check("window.top", up, "SmithyOverviewScreen on top with a data source and a Gauntlet layer",
-                    up ? "ok" : "not up after " + ScreenWaitTicks + " ticks, top screen: " + (ScreenManager.TopScreen?.GetType().Name ?? "null"));
+                    up ? "ok" : "not up after " + ScreenWaitTicks + " ticks, top screen: " + (ScreenManager.TopScreen?.GetType().Name ?? "null") + ClickDiagnostics());
                 if (!up)
                 {
                     yield break;

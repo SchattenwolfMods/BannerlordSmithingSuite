@@ -127,27 +127,45 @@ namespace SmithingSuite.UI
             }
         }
 
-        /// <summary>The button's command: opens the overview window on top of the crafting screen.</summary>
+        /// <summary>
+        /// Status of the most recent <see cref="ExecuteOpenSmithyOverview"/> call: "never called" until the command
+        /// ran, then where it ended ("gate closed", "no behavior", "opened", "failed: ..."). Read by the in-game
+        /// scenario to tell "the click never reached the command" from "the command ran but no window came up".
+        /// </summary>
+        public static string LastOpenAttempt { get; private set; } = "never called";
+
+        /// <summary>
+        /// The button's command: opens the overview window on top of the crafting screen. The attribute is what
+        /// makes UIExtenderEx register the method in the host view model's command table
+        /// (<c>ViewModelComponent.CollectMixinMethods</c>); without it <c>ViewModel.ExecuteCommand</c> finds no
+        /// method named like the binding on CraftingVM and silently does nothing.
+        /// </summary>
+        [DataSourceMethod]
         public void ExecuteOpenSmithyOverview()
         {
+            LastOpenAttempt = "entered";
             try
             {
                 if (!CanOpenOverview)
                 {
+                    LastOpenAttempt = "gate closed (CanOpenOverview false)";
                     return;
                 }
 
                 SmithingBehavior behavior = Campaign.Current == null ? null : Campaign.Current.GetCampaignBehavior<SmithingBehavior>();
                 if (behavior == null)
                 {
+                    LastOpenAttempt = "SmithingBehavior not registered";
                     SmithingLog.Error("CraftingOverviewMixin: SmithingBehavior is not registered - the overview cannot open");
                     return;
                 }
 
                 behavior.OpenOverview(RefreshCraftingScreen);
+                LastOpenAttempt = "OpenOverview returned";
             }
             catch (Exception ex)
             {
+                LastOpenAttempt = "failed: " + ex.GetType().Name + ": " + ex.Message;
                 SmithingLog.Error("CraftingOverviewMixin.ExecuteOpenSmithyOverview: " + ex);
             }
         }

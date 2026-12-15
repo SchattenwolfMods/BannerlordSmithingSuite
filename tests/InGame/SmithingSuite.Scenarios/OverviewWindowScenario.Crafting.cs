@@ -12,6 +12,7 @@ using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Smelting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
+using TaleWorlds.Library;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
 using TestRig.Harness.Fixtures;
@@ -25,6 +26,92 @@ namespace SmithingSuite.Scenarios
     {
         private const string WrapperId = "SmithingSuiteOverviewButtonWrapper";
         private const string HeroPopupId = "CraftingHeroPopup";
+
+        // Rig rule (T-0627): every check of one of OUR buttons clicks through the real helper (CraftingEntry.Press ->
+        // ButtonWidget.HandleClick); reading VM state for assertions stays direct. Vanilla buttons (CraftingVM.ExecuteSwitchTo*,
+        // ExecuteCancel, SmeltingVM item selection) stay direct calls. The slider is a VM setter (SetSmeltShare): a drag cannot be simulated.
+
+        // Clicks the overview's button with this id (live tree of the overview layer) and records the click as a check.
+        private static IEnumerable<ScenarioStep> PressOverview(IScenarioContext ctx, string checkName, SmithyOverviewScreen screen, string id, bool requireEnabled)
+        {
+            Widget root = FindLayer(screen).UIContext.Root;
+            var result = new ClickResult();
+            foreach (ScenarioStep step in CraftingEntry.Press(root, id, requireEnabled, result))
+            {
+                yield return step;
+            }
+
+            ctx.Check(checkName, result.Clicked, "a real click on " + id, result.Note);
+        }
+
+        // The footer Close button (or, when cornerClose, the corner one); executes nothing.
+        private static IEnumerable<ScenarioStep> CloseByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen, bool cornerClose)
+        {
+            return PressOverview(ctx, prefix + ".click-close", screen, cornerClose ? "CornerCloseButton" : "CloseButton", true);
+        }
+
+        // Clicks the StackToggle of the given action row. The widget belonging to a row: the overview's ActionList is bound to
+        // vm.Actions, so its n-th child is the widget of vm.Actions[n] (the child count is checked to be equal); the toggle is that
+        // child's StackToggle descendant.
+        private static IEnumerable<ScenarioStep> ClickRowToggle(IScenarioContext ctx, string checkName, SmithyOverviewScreen screen, SmithyOverviewVM vm, ActionRowVM row)
+        {
+            Widget list = FindLayer(screen).UIContext.Root.FindChild("ActionList", true);
+            int index = vm.Actions.ToList().IndexOf(row);
+            bool aligned = list != null && list.ChildCount == vm.Actions.Count && index >= 0;
+            ctx.Check(checkName + "-row-widget", aligned, "ActionList has one widget child per VM action row, so the row's widget is child " + index,
+                "children " + (list == null ? "none" : list.ChildCount.ToString()) + ", rows " + vm.Actions.Count + ", index " + index);
+            if (!aligned)
+            {
+                yield break;
+            }
+
+            Widget rowWidget = list.GetChild(index);
+            var result = new ClickResult();
+            foreach (ScenarioStep step in CraftingEntry.Press(() => rowWidget.FindChild("StackToggle", true), "StackToggle of row " + index, true, result))
+            {
+                yield return step;
+            }
+
+            ctx.Check(checkName, result.Clicked, "a real click on the row's StackToggle", result.Note);
+        }
+
+        // Clicks ExecuteButton, then answers the confirmation like the player's "Yes": ExecuteRun shows a vanilla InquiryData through
+        // InformationManager.ShowInquiry. The inquiry is captured from OnShowInquiry; the check asserts it was shown (and that the
+        // inquiry layer reports itself active); the "Yes" button itself is not clicked: the inquiry's AffirmativeAction delegate is
+        // invoked after HideInquiry, which is what the vanilla inquiry view does on "Yes" (honest name: ".inquiry-yes-by-delegate").
+        private static IEnumerable<ScenarioStep> RunByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen)
+        {
+            InquiryData shown = null;
+            Action<InquiryData, bool, bool> capture = (data, pause, prioritize) => shown = data;
+            InformationManager.OnShowInquiry += capture;
+            try
+            {
+                foreach (ScenarioStep step in PressOverview(ctx, prefix + ".click-execute", screen, "ExecuteButton", true))
+                {
+                    yield return step;
+                }
+
+                yield return ScenarioStep.Ticks(2);
+            }
+            finally
+            {
+                InformationManager.OnShowInquiry -= capture;
+            }
+
+            ctx.Check(prefix + ".inquiry-shown", shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
+                "clicking ExecuteButton shows the confirmation inquiry with a Yes action", shown == null ? "no inquiry shown" : "'" + shown.TitleText + "'");
+            ctx.Check(prefix + ".inquiry-active", InformationManager.IsAnyInquiryActive(), "InformationManager.IsAnyInquiryActive() while the confirmation is open",
+                InformationManager.IsAnyInquiryActive().ToString());
+            if (shown == null || shown.AffirmativeAction == null)
+            {
+                yield break;
+            }
+
+            InformationManager.HideInquiry();
+            shown.AffirmativeAction();
+            ctx.Check(prefix + ".inquiry-yes-by-delegate", true, "the inquiry's Yes delegate invoked (the Yes button is not clicked)", "done");
+            yield return ScenarioStep.Ticks(2);
+        }
 
         /// <summary>
         /// Opens the overview the way a player does: crafting screen up (vanilla town_smithy), the widget root captured BEFORE
@@ -236,16 +323,27 @@ namespace SmithingSuite.Scenarios
             ctx.Check("refresh.can-execute", overview.CanExecute, "the window can run its plan", "CanExecute " + overview.CanExecute);
             if (!overview.CanExecute)
             {
-                overview.ExecuteClose();
+                foreach (ScenarioStep step in CloseByClick(ctx, "refresh.cannot-run", holder.Screen, false))
+                {
+                    yield return step;
+                }
+
                 yield break;
             }
 
-            overview.RunConfirmed();
-            yield return ScenarioStep.Ticks(2);
+            foreach (ScenarioStep step in RunByClick(ctx, "refresh.run", holder.Screen))
+            {
+                yield return step;
+            }
+
             int rosterAfter = fixture.Roster.GetItemNumber(fixture.Weapon);
             ctx.Check("refresh.ran", rosterAfter < rosterBefore, "the run smelted from the selected stack in the party roster", rosterBefore + " -> " + rosterAfter);
 
-            overview.ExecuteClose();
+            foreach (ScenarioStep step in CloseByClick(ctx, "refresh.close", holder.Screen, false))
+            {
+                yield return step;
+            }
+
             yield return ScenarioStep.Ticks(2);
             CheckAfterClose(ctx, "refresh.close", holder.State);
 

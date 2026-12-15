@@ -27,6 +27,13 @@ namespace SmithingSuite.Scenarios
         public bool IsUp => Screen != null && Vm != null && Mixin != null && Root != null;
     }
 
+    /// <summary>Outcome of <see cref="CraftingEntry.Press(System.Func{Widget}, string, bool, ClickResult)"/>.</summary>
+    internal sealed class ClickResult
+    {
+        public bool Clicked;
+        public string Note = "not attempted";
+    }
+
     /// <summary>
     /// How the overview scenarios reach the Smithy overview since SPEC-SLICE10: the player's path. The crafting
     /// screen is opened through vanilla's own "town_smithy" town option (condition checked, then
@@ -152,6 +159,46 @@ namespace SmithingSuite.Scenarios
 
             handle.Invoke(button, null);
             return true;
+        }
+
+        /// <summary>Ticks a button may take to become visible (and enabled) before <see cref="Press(Func{Widget}, string, bool, ClickResult)"/> gives up.</summary>
+        public const int ButtonWaitTicks = 60;
+
+        /// <summary>
+        /// The rig rule for our own buttons (T-0627): wait (bounded) until <paramref name="find"/> yields a visible - and, if asked,
+        /// enabled - widget, then click it with <see cref="Click"/>. A button that never becomes ready is reported in
+        /// <paramref name="result"/>, not clicked. Vanilla buttons (CraftingVM.ExecuteSwitchTo*, ExecuteCancel, SmeltingVM item
+        /// selection) may stay direct VM calls.
+        /// </summary>
+        public static IEnumerable<ScenarioStep> Press(Func<Widget> find, string label, bool requireEnabled, ClickResult result)
+        {
+            Widget button = null;
+            for (int tick = 0; tick < ButtonWaitTicks; tick++)
+            {
+                button = find();
+                if (button != null && button.IsVisible && (!requireEnabled || button.IsEnabled))
+                {
+                    break;
+                }
+
+                button = null;
+                yield return ScenarioStep.Ticks(1);
+            }
+
+            if (button == null)
+            {
+                result.Note = label + " not visible" + (requireEnabled ? " and enabled" : string.Empty) + " after " + ButtonWaitTicks + " ticks";
+                yield break;
+            }
+
+            result.Clicked = Click(button);
+            result.Note = label + (result.Clicked ? " clicked" : " not clickable");
+        }
+
+        /// <summary><see cref="Press(Func{Widget}, string, bool, ClickResult)"/> for the button with this id in the live tree below <paramref name="root"/>.</summary>
+        public static IEnumerable<ScenarioStep> Press(Widget root, string id, bool requireEnabled, ClickResult result)
+        {
+            return Press(() => root.FindChild(id, true), id, requireEnabled, result);
         }
 
         /// <summary>The widget's rectangle in screen pixels.</summary>

@@ -169,7 +169,7 @@ namespace SmithingSuite.Scenarios
 
                 CheckBlockedPanel(ctx, root, vm);
                 CheckPreparationRow(ctx, root, vm);
-                foreach (ScenarioStep step in BlockedToggleCheck(ctx, root, vm))
+                foreach (ScenarioStep step in BlockedToggleCheck(ctx, root, vm, screen))
                 {
                     yield return step;
                 }
@@ -190,11 +190,15 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                // Close via the VM's close command: executes nothing.
-                vm.ExecuteClose();
+                // Close via the footer Close button: executes nothing.
+                foreach (ScenarioStep step in CloseByClick(ctx, "close", screen, false))
+                {
+                    yield return step;
+                }
+
                 yield return ScenarioStep.Ticks(2);
                 bool gone = !(ScreenManager.TopScreen is SmithyOverviewScreen);
-                ctx.Check("close.screen-gone", gone, "no SmithyOverviewScreen on top after ExecuteClose",
+                ctx.Check("close.screen-gone", gone, "no SmithyOverviewScreen on top after the Close button click",
                     gone ? "ok" : "still on top");
                 CheckAfterClose(ctx, "close", openState1);
                 string afterClose = fixture.Snapshot();
@@ -246,7 +250,12 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
 
-                    emptyVm.ExecuteClose();
+                    // The corner close (X) button, once per scenario; the footer one is used everywhere else.
+                    foreach (ScenarioStep step in CloseByClick(ctx, "empty.close", emptyScreen, true))
+                    {
+                        yield return step;
+                    }
+
                     yield return ScenarioStep.Ticks(2);
                     CheckAfterClose(ctx, "empty.close", openState2);
                 }
@@ -484,13 +493,21 @@ namespace SmithingSuite.Scenarios
                 "maul " + (row == null ? "none" : row.ActionText) + ", hammer key " + (otherKey ?? "none"));
             if (row == null || otherKey == null)
             {
-                vm.ExecuteClose();
+                foreach (ScenarioStep step in CloseByClick(ctx, "leftout.abort", holder.Screen, false))
+                {
+                    yield return step;
+                }
+
                 yield break;
             }
 
             int maulBefore = fixture.Roster.GetItemNumber(fixture.Weapon);
             int hammerBefore = fixture.Roster.GetItemNumber(second);
-            row.ExecuteToggle();
+            foreach (ScenarioStep step in ClickRowToggle(ctx, "leftout.click-toggle", holder.Screen, vm, row))
+            {
+                yield return step;
+            }
+
             yield return ScenarioStep.Ticks(2);
 
             // The plan's own smelt actions, not the VM's input set.
@@ -498,7 +515,11 @@ namespace SmithingSuite.Scenarios
             ctx.Check("leftout.preview", preview != null && !ReferenceEquals(preview, first), "the toggle re-planned (a new preview)", preview == null ? "null" : "ok");
             if (preview == null)
             {
-                vm.ExecuteClose();
+                foreach (ScenarioStep step in CloseByClick(ctx, "leftout.abort2", holder.Screen, false))
+                {
+                    yield return step;
+                }
+
                 yield break;
             }
 
@@ -529,12 +550,15 @@ namespace SmithingSuite.Scenarios
                 yield return step;
             }
 
-            // The confirmed path: what the confirmation's "Yes" calls (the dialog itself is not driven).
+            // The run: ExecuteButton click, the confirmation inquiry shown, then its Yes delegate (see RunByClick).
             ctx.Check("leftout.can-execute", vm.CanExecute, "Execute is enabled for the plan without the stack", "CanExecute " + vm.CanExecute);
             if (vm.CanExecute)
             {
-                vm.RunConfirmed();
-                yield return ScenarioStep.Ticks(2);
+                foreach (ScenarioStep step in RunByClick(ctx, "leftout.run", holder.Screen))
+                {
+                    yield return step;
+                }
+
                 int maulAfter = fixture.Roster.GetItemNumber(fixture.Weapon);
                 int hammerAfter = fixture.Roster.GetItemNumber(second);
                 ctx.Check("leftout.count-unchanged", maulAfter == maulBefore, "the left-out stack's count is unchanged", maulBefore + " -> " + maulAfter);
@@ -550,7 +574,11 @@ namespace SmithingSuite.Scenarios
                     replanned == null ? "no preview" : "new preview " + !ReferenceEquals(replanned, preview) + ", excluded " + replanned.ExcludedStacks.Contains(key));
             }
 
-            vm.ExecuteClose();
+            foreach (ScenarioStep step in CloseByClick(ctx, "leftout.close", holder.Screen, false))
+            {
+                yield return step;
+            }
+
             yield return ScenarioStep.Ticks(2);
             CheckAfterClose(ctx, "leftout.close", open);
         }
@@ -617,7 +645,11 @@ namespace SmithingSuite.Scenarios
                 yield return step;
             }
 
-            vm.ExecuteClose();
+            foreach (ScenarioStep step in CloseByClick(ctx, "hardwood.close", holder.Screen, false))
+            {
+                yield return step;
+            }
+
             yield return ScenarioStep.Ticks(2);
             CheckAfterClose(ctx, "hardwood.close", open);
 
@@ -708,7 +740,7 @@ namespace SmithingSuite.Scenarios
         }
 
         // The toggle shows the list and flips its label; it is collapsed again afterwards.
-        private static IEnumerable<ScenarioStep> BlockedToggleCheck(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
+        private static IEnumerable<ScenarioStep> BlockedToggleCheck(IScenarioContext ctx, Widget root, SmithyOverviewVM vm, SmithyOverviewScreen screen)
         {
             Widget field = root.FindChild("BlockedField", true);
             if (field == null)
@@ -716,11 +748,19 @@ namespace SmithingSuite.Scenarios
                 yield break;
             }
 
-            vm.ExecuteToggleBlocked();
+            foreach (ScenarioStep step in PressOverview(ctx, "blocked.click-show", screen, "BlockedToggle", true))
+            {
+                yield return step;
+            }
+
             yield return ScenarioStep.Ticks(2);
             ctx.Check("blocked.expands", vm.BlockedExpanded && field.IsVisible && vm.BlockedToggleText == "Hide", "after the toggle the list is visible and the button reads 'Hide'",
                 "expanded " + vm.BlockedExpanded + ", field visible " + field.IsVisible + ", button '" + vm.BlockedToggleText + "'");
-            vm.ExecuteToggleBlocked();
+            foreach (ScenarioStep step in PressOverview(ctx, "blocked.click-hide", screen, "BlockedToggle", true))
+            {
+                yield return step;
+            }
+
             yield return ScenarioStep.Ticks(2);
             ctx.Check("blocked.collapses", !vm.BlockedExpanded && !field.IsVisible, "toggled again the list is hidden", "expanded " + vm.BlockedExpanded + ", field visible " + field.IsVisible);
         }
@@ -756,7 +796,7 @@ namespace SmithingSuite.Scenarios
             return (row == null ? "no smith" : row.StaminaText + " | " + row.CountsText) + " | " + vm.Actions.Count + " rows | " + vm.PlanStaminaText;
         }
 
-        // AC-S1: setting the slider's bound property (what a drag does) changes the plan and the MCM instance's value; the screenshot shows it; then it is put back.
+        // AC-S1: the slider stays a VM setter (SetSmeltShare, what a drag sets): a drag cannot be simulated. Setting the bound property changes the plan and the MCM instance's value; the screenshot shows it; then it is put back.
         private static IEnumerable<ScenarioStep> SliderPart(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
         {
             SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
@@ -776,7 +816,7 @@ namespace SmithingSuite.Scenarios
             vm.SetSmeltShare(target);
             yield return ScenarioStep.Ticks(2);
             string after = PlanSignature(vm);
-            ctx.Check("slider.plan-changed", after != before, "the plan shown for the selected smith differs after the slider moved " + original + " -> " + target,
+            ctx.Check("slider.plan-changed", after != before, "(VM setter, no drag) the plan shown for the selected smith differs after the slider moved " + original + " -> " + target,
                 "before [" + before + "], after [" + after + "]");
             ctx.Check("slider.config", SmithingSuiteConfig.SmeltStaminaSharePercent == target, "SmithingSuiteConfig.SmeltStaminaSharePercent == " + target, SmithingSuiteConfig.SmeltStaminaSharePercent.ToString());
             ctx.Check("slider.mcm", mcm.SmeltStaminaSharePercent == target, "the MCM instance's Smelt Stamina Share == " + target, mcm.SmeltStaminaSharePercent.ToString());

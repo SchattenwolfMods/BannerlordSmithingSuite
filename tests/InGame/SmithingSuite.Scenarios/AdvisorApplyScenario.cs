@@ -40,7 +40,6 @@ namespace SmithingSuite.Scenarios
         private const string TemplateId = "OneHandedSword";
         private const int SetupSkill = 250;
         private const int WaitTicks = 180;
-        private const int ButtonWaitTicks = 60;
 
         public string Id => "smithing.advisor-apply";
 
@@ -546,39 +545,10 @@ namespace SmithingSuite.Scenarios
             return field == null ? null : field.GetValue(screen) as CraftingVM;
         }
 
-        private sealed class ClickResult
-        {
-            public bool Clicked;
-            public string Note = "not attempted";
-        }
-
-        /// <summary>
-        /// Waits (bounded) until the button is in the live tree, visible and - if asked - enabled, then clicks it with
-        /// <see cref="CraftingEntry.Click"/>. A button that never becomes ready is reported in the result, not clicked.
-        /// </summary>
+        // The shared helper (CraftingEntry.Press): bounded wait, then a real click.
         private static IEnumerable<ScenarioStep> PressButton(Widget root, string id, bool requireEnabled, ClickResult result)
         {
-            Widget button = null;
-            for (int tick = 0; tick < ButtonWaitTicks; tick++)
-            {
-                button = root.FindChild(id, true);
-                if (button != null && button.IsVisible && (!requireEnabled || button.IsEnabled))
-                {
-                    break;
-                }
-
-                button = null;
-                yield return ScenarioStep.Ticks(1);
-            }
-
-            if (button == null)
-            {
-                result.Note = id + " not visible" + (requireEnabled ? " and enabled" : string.Empty) + " after " + ButtonWaitTicks + " ticks";
-                yield break;
-            }
-
-            result.Clicked = CraftingEntry.Click(button);
-            result.Note = id + (result.Clicked ? " clicked" : " not clickable");
+            return CraftingEntry.Press(root, id, requireEnabled, result);
         }
 
         private static Widget FindRoot(ScreenBase screen)

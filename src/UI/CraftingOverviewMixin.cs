@@ -128,13 +128,6 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// Status of the most recent <see cref="ExecuteOpenSmithyOverview"/> call: "never called" until the command
-        /// ran, then where it ended ("gate closed", "no behavior", "opened", "failed: ..."). Read by the in-game
-        /// scenario to tell "the click never reached the command" from "the command ran but no window came up".
-        /// </summary>
-        public static string LastOpenAttempt { get; private set; } = "never called";
-
-        /// <summary>
         /// The button's command: opens the overview window on top of the crafting screen. The attribute is what
         /// makes UIExtenderEx register the method in the host view model's command table
         /// (<c>ViewModelComponent.CollectMixinMethods</c>); without it <c>ViewModel.ExecuteCommand</c> finds no
@@ -143,30 +136,28 @@ namespace SmithingSuite.UI
         [DataSourceMethod]
         public void ExecuteOpenSmithyOverview()
         {
-            LastOpenAttempt = "entered";
+            SmithingLog.Line("CraftingOverviewMixin: open attempt - entered");
             try
             {
                 if (!CanOpenOverview)
                 {
-                    LastOpenAttempt = "gate closed (CanOpenOverview false)";
+                    SmithingLog.Line("CraftingOverviewMixin: open attempt - gate closed (CanOpenOverview false)");
                     return;
                 }
 
                 SmithingBehavior behavior = Campaign.Current == null ? null : Campaign.Current.GetCampaignBehavior<SmithingBehavior>();
                 if (behavior == null)
                 {
-                    LastOpenAttempt = "SmithingBehavior not registered";
-                    SmithingLog.Error("CraftingOverviewMixin: SmithingBehavior is not registered - the overview cannot open");
+                    SmithingLog.Error("CraftingOverviewMixin: open attempt - SmithingBehavior is not registered, the overview cannot open");
                     return;
                 }
 
-                behavior.OpenOverview(RefreshCraftingScreen);
-                LastOpenAttempt = "OpenOverview returned";
+                behavior.OpenOverview(ranAny => RefreshCraftingScreen(ranAny));
+                SmithingLog.Line("CraftingOverviewMixin: open attempt - OpenOverview returned");
             }
             catch (Exception ex)
             {
-                LastOpenAttempt = "failed: " + ex.GetType().Name + ": " + ex.Message;
-                SmithingLog.Error("CraftingOverviewMixin.ExecuteOpenSmithyOverview: " + ex);
+                SmithingLog.Error("CraftingOverviewMixin: open attempt - failed: " + ex);
             }
         }
 
@@ -210,9 +201,11 @@ namespace SmithingSuite.UI
 
         /// <summary>
         /// Brings the crafting view model up to date after the overview window closed (SPEC-SLICE10 R-W5, R-C2).
-        /// Always runs on close (cheap); each step is independent so one failure does not skip the rest.
+        /// The list refreshes, the stale-selection clears and UpdateAll always run (cheap, harmless). The hero update
+        /// (it resets the refinement selection) only runs when a run happened in the window. Each step is independent
+        /// so one failure does not skip the rest.
         /// </summary>
-        private void RefreshCraftingScreen()
+        private void RefreshCraftingScreen(bool ranAny)
         {
             CraftingVM vm = ViewModel;
             if (vm == null)
@@ -220,14 +213,18 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            // Skill and difficulty of the smith (smelting XP); also resets the refinement default selection.
-            Step("UpdateCraftingHero", () =>
+            // Skill and difficulty of the smith (smelting XP); also resets the refinement default selection,
+            // so only after a run - not when the window was just looked at.
+            if (ranAny)
             {
-                if (vm.CurrentCraftingHero != null)
+                Step("UpdateCraftingHero", () =>
                 {
-                    vm.UpdateCraftingHero(vm.CurrentCraftingHero);
-                }
-            });
+                    if (vm.CurrentCraftingHero != null)
+                    {
+                        vm.UpdateCraftingHero(vm.CurrentCraftingHero);
+                    }
+                });
+            }
 
             Step("Smelting.RefreshList", () =>
             {
@@ -244,7 +241,7 @@ namespace SmithingSuite.UI
 
             Step("Refinement.RefreshRefinementActionsList", () =>
             {
-                if (vm.CurrentCraftingHero != null)
+                if (ranAny && vm.CurrentCraftingHero != null)
                 {
                     vm.Refinement.RefreshRefinementActionsList(vm.CurrentCraftingHero.Hero);
                 }

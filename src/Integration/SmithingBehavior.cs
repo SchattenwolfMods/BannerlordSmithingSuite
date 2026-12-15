@@ -68,7 +68,6 @@ namespace SmithingSuite.Integration
 
             // Left-out stacks live for one campaign session only (SPEC-SLICE10 E1).
             SmithingSession.Reset();
-            ShowUiExtenderNotice();
 
             if (campaignGameStarter == null)
             {
@@ -91,28 +90,38 @@ namespace SmithingSuite.Integration
                 "{=SmithingSuite_Auto_MenuOption}Smelt and refine automatically",
                 new GameMenuOption.OnConditionDelegate(SmithingTownCondition),
                 new GameMenuOption.OnConsequenceDelegate(AutoTownConsequence), false, index, false);
+
+            // After the registration: a failing notice must not cost the town option.
+            ShowUiExtenderNotice();
         }
 
         // R-C3/R-W7: without UIExtenderEx the window and the advisor are off; say so once per
         // session as one chat line. The bridge only stores the failure flag.
         private void ShowUiExtenderNotice()
         {
-            string notice = UiExtenderNotice.Select(UiExtensionBridge.RegistrationFailed, _uiExtenderNoticeShown);
-            if (notice == null)
+            try
             {
-                return;
-            }
+                string notice = UiExtenderNotice.Select(UiExtensionBridge.RegistrationFailed, _uiExtenderNoticeShown);
+                if (notice == null)
+                {
+                    return;
+                }
 
-            _uiExtenderNoticeShown = true;
-            _connector.Report(new TextObject("{=SmithingSuite_UiExtenderUnavailable}" + notice, null).ToString());
+                _uiExtenderNoticeShown = true;
+                _connector.Report(new TextObject("{=SmithingSuite_UiExtenderUnavailable}" + notice, null).ToString());
+            }
+            catch (Exception ex)
+            {
+                SmithingLog.Error("SmithingBehavior: could not show the UIExtenderEx notice - " + ex);
+            }
         }
 
         /// <summary>
         /// Opens the Smithy overview window on top of the current screen (the crafting screen's button
-        /// calls this, SPEC-SLICE10 R-W4). <paramref name="onClosed"/> runs after the window closed. A failure
+        /// calls this, SPEC-SLICE10 R-W4). <paramref name="onClosed"/> runs after the window closed, with whether a run happened in it. A failure
         /// is logged and shown as one chat line; it never escapes to the caller.
         /// </summary>
-        public void OpenOverview(Action onClosed)
+        public void OpenOverview(Action<bool> onClosed)
         {
             try
             {
@@ -149,6 +158,8 @@ namespace SmithingSuite.Integration
 
                 SmithingRunOptions options = CreateRunOptions();
                 RunPreview preview = SmithingRun.Preview(_connector, options, _trace, SmithingSession.ExcludedStacks);
+                // Same rule as the window: a stack that is gone cannot stay left out (a stale key matches no candidate, so the plan is unaffected).
+                SmithingSession.PruneExcluded(preview.Before.Candidates);
                 RunOutcome outcome = SmithingRun.Execute(_connector, preview, options, _trace);
 
                 if (outcome.IsStale)
@@ -163,11 +174,19 @@ namespace SmithingSuite.Integration
                 {
                     // Planned work the game refused is not "nothing to do" - say so, or the player
                     // would be told they lack stamina/materials when they do not.
-                    _connector.Report(outcome.Report.RefusedActions > 0 ? ActionsRefusedMessage() : NothingToDoMessage());
+                    int leftOut = SmithingSession.ExcludedStacks.Count;
+                    _connector.Report(outcome.Report.RefusedActions > 0 ? ActionsRefusedMessage()
+                        : leftOut > 0 ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage());
                     return;
                 }
 
                 ReportHeroSummaries(_connector, outcome.Report);
+
+                // Part of the plan was refused: the same line the window shows.
+                if (outcome.Refused > 0)
+                {
+                    _connector.Report(OverviewTextRenderer.StatusRefused(outcome.Refused));
+                }
             }
             catch (Exception ex)
             {
@@ -299,6 +318,15 @@ namespace SmithingSuite.Integration
             return new TextObject(
                 "{=SmithingSuite_NothingToDo}Nobody in your party has the stamina or materials to smith right now.",
                 null).ToString();
+        }
+
+        private static string NothingToDoLeftOutMessage(int count)
+        {
+            return new TextObject(
+                    "{=SmithingSuite_NothingToDoLeftOut}Nothing to smith: {COUNT} weapon {?(COUNT > 1)}stacks are{?}stack is{\\?} left out in the Smithy overview.",
+                    null)
+                .SetTextVariable("COUNT", count)
+                .ToString();
         }
 
         private static string ActionsRefusedMessage()

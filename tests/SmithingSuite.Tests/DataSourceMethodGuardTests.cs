@@ -12,11 +12,22 @@ namespace SmithingSuite.Tests
     /// [DataSourceMethod]; without it ViewModel.ExecuteCommand silently does nothing on a click (T-0627).
     /// Source-text guard, needs no game install: every prefab Command.*="Name" that names a public method
     /// of a BaseViewModelMixin class must have that attribute.
+    ///
+    /// Second rule (typos): in the fragment prefabs that bind to a mixin (<see cref="MixinFragments"/>) every Command.*="Name"
+    /// except the vanilla hint pair must name a public method of some mixin or ViewModel class in src. Without it a misspelt
+    /// command is not a mixin method at all, so the first rule skips it and the click stays dead without any error.
     /// </summary>
     public sealed class DataSourceMethodGuardTests
     {
-        private static readonly Regex CommandBinding = new Regex(@"Command\.\w+\s*=\s*""(\w+)""", RegexOptions.Compiled);
+        private static readonly Regex CommandBinding = new Regex(@"(Command\.\w+)\s*=\s*""(\w+)""", RegexOptions.Compiled);
         private static readonly Regex MixinClass = new Regex(@"class\s+(\w+)\s*:\s*BaseViewModelMixin<", RegexOptions.Compiled);
+        private static readonly Regex ViewModelOrMixinClass = new Regex(@"class\s+(\w+)\s*:\s*(?:BaseViewModelMixin<|ViewModel\b)", RegexOptions.Compiled);
+
+        // Prefabs that are fragments injected into a vanilla screen and bound to a mixin (the overview window has its own view model).
+        private static readonly string[] MixinFragments = { "AdvisorTriggerButton.xml", "AdvisorPopup.xml", "SmithingSuiteOverviewButton.xml" };
+
+        // Vanilla's hint pair, provided by the engine on the data source of every HintWidget; not a method of ours.
+        private static readonly string[] HintCommands = { "ExecuteBeginHint", "ExecuteEndHint" };
         private static readonly Regex PublicMethod = new Regex(@"^\s*public\s+(?:override\s+|static\s+)*[\w<>\[\],.?]+\s+(\w+)\s*\(", RegexOptions.Compiled);
 
         private static string RepoRoot()
@@ -34,6 +45,11 @@ namespace SmithingSuite.Tests
         /// <summary>Mixin class name -> (method name -> has [DataSourceMethod]).</summary>
         private static Dictionary<string, Dictionary<string, bool>> MixinMethods(string root)
         {
+            return ClassMethods(root, MixinClass);
+        }
+
+        private static Dictionary<string, Dictionary<string, bool>> ClassMethods(string root, Regex classPattern)
+        {
             var result = new Dictionary<string, Dictionary<string, bool>>();
             foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
             {
@@ -45,7 +61,7 @@ namespace SmithingSuite.Tests
                 var lines = File.ReadAllLines(file);
                 for (var i = 0; i < lines.Length; i++)
                 {
-                    var cls = MixinClass.Match(lines[i]);
+                    var cls = classPattern.Match(lines[i]);
                     if (!cls.Success)
                     {
                         continue;
@@ -99,7 +115,7 @@ namespace SmithingSuite.Tests
             foreach (var xml in Directory.EnumerateFiles(Path.Combine(root, "src", "UI", "Prefabs"), "*.xml"))
             {
                 var names = CommandBinding.Matches(File.ReadAllText(xml)).Cast<Match>()
-                    .Select(m => m.Groups[1].Value).Distinct();
+                    .Select(m => m.Groups[2].Value).Distinct();
                 foreach (var name in names)
                 {
                     foreach (var mixin in mixins)
@@ -113,7 +129,7 @@ namespace SmithingSuite.Tests
                         checkedCount++;
                         if (!annotated)
                         {
-                            failures.Add(Path.GetFileName(xml) + ": Command.*=\"" + name + "\" -> "
+                            failures.Add(Path.GetFileName(xml) + ": " + EventsOf(xml, name) + "=\"" + name + "\" -> "
                                 + mixin.Key + "." + name + " lacks [DataSourceMethod]");
                         }
                     }
@@ -121,6 +137,46 @@ namespace SmithingSuite.Tests
             }
 
             Assert.True(checkedCount > 0, "No prefab command bound to a mixin method was found: the guard checked nothing.");
+            Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        }
+
+        // The real binding name(s) for a method in a prefab, e.g. Command.Click.
+        private static string EventsOf(string xml, string method)
+        {
+            return string.Join("/", CommandBinding.Matches(File.ReadAllText(xml)).Cast<Match>()
+                .Where(m => m.Groups[2].Value == method).Select(m => m.Groups[1].Value).Distinct());
+        }
+
+        [Fact]
+        public void EveryCommandInAMixinFragmentPrefabNamesAMethodThatExists()
+        {
+            var root = RepoRoot();
+            var known = new HashSet<string>(ClassMethods(root, ViewModelOrMixinClass).SelectMany(c => c.Value.Keys));
+            Assert.NotEmpty(known);
+
+            var failures = new List<string>();
+            var checkedCount = 0;
+            foreach (var name in MixinFragments)
+            {
+                var xml = Path.Combine(root, "src", "UI", "Prefabs", name);
+                Assert.True(File.Exists(xml), name + " not found: update MixinFragments");
+                foreach (Match m in CommandBinding.Matches(File.ReadAllText(xml)))
+                {
+                    var method = m.Groups[2].Value;
+                    if (HintCommands.Contains(method))
+                    {
+                        continue;
+                    }
+
+                    checkedCount++;
+                    if (!known.Contains(method))
+                    {
+                        failures.Add(name + ": " + m.Groups[1].Value + "=\"" + method + "\" names no public method of a mixin or ViewModel class in src");
+                    }
+                }
+            }
+
+            Assert.True(checkedCount > 0, "No command was checked: the guard checked nothing.");
             Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
         }
     }

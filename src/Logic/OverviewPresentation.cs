@@ -121,6 +121,27 @@ namespace SmithingSuite.Logic
     {
         public const string CharcoalForSmeltingKey = "CharcoalForSmelting";
 
+        /// <summary>
+        /// True for the reason keys that only explain which smith got a step (a tie-break, a fallback, "only smith who can").
+        /// With a single smith in the party they say nothing, so the window leaves them out. The perk reasons (Curious/Practical
+        /// Smelter) and <see cref="CharcoalForSmeltingKey"/> describe the step itself and always show.
+        /// </summary>
+        public static bool IsAssignmentOnlyReason(string reasonKey)
+        {
+            switch (reasonKey)
+            {
+                case "OnlyCandidate":
+                case "RosterOrder":
+                case "LowerCost":
+                case "HigherYield":
+                case "FallbackNoPerkedSmith":
+                case "FallbackPerkedSmithAtCapacity":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         public int SmeltSharePercent { get; }
         public IReadOnlyList<OverviewSmith> Smiths { get; }
         public IReadOnlyList<OverviewMaterial> Materials { get; }

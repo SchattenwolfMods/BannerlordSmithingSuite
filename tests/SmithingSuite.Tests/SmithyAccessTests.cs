@@ -1,3 +1,7 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
 using SmithingSuite.Logic;
 using Xunit;
 
@@ -58,6 +62,24 @@ namespace SmithingSuite.Tests
             Assert.Equal(UiExtenderNotice.Sentence, notice);
             Assert.Contains("Smithy overview window are off", notice);
             Assert.Contains("'Smelt and refine automatically' in the town menu still works.", notice);
+        }
+
+        [Fact]
+        public void TheEnglishStringFileSaysExactlyTheSentence()
+        {
+            // The game shows the XML text under SmithingSuite_UiExtenderUnavailable (the code text is only its fallback).
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "src", "ModuleData", "Languages", "std_smithingsuite_strings.xml")))
+            {
+                dir = dir.Parent;
+            }
+
+            Assert.NotNull(dir);
+            var text = XDocument.Load(Path.Combine(dir.FullName, "src", "ModuleData", "Languages", "std_smithingsuite_strings.xml"))
+                .Descendants("string").Where(e => (string)e.Attribute("id") == "SmithingSuite_UiExtenderUnavailable")
+                .Select(e => (string)e.Attribute("text")).SingleOrDefault();
+
+            Assert.Equal(UiExtenderNotice.Sentence, text);
         }
 
         [Fact]

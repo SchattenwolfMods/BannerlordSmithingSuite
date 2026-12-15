@@ -25,11 +25,31 @@ namespace SmithingSuite.Tests
 
     internal static class GameAssets
     {
-        // TaleWorlds modules only; our own module and third-party mods are no valid source.
-        private static readonly string[] OfficialModules =
+        // Only the TaleWorlds modules this mod depends on (src/SubModule.xml DependedModules): an asset from a module the player
+        // may not have loaded draws nothing, silently. Our own module and third-party mods are no valid source either.
+        private static readonly string[] KnownTaleWorldsModules =
         {
             "Native", "SandBox", "SandBoxCore", "StoryMode", "CustomBattle", "Multiplayer", "BirthAndDeath", "NavalDLC"
         };
+
+        private static string[] DependedOfficialModules()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "src", "SubModule.xml")))
+            {
+                dir = dir.Parent;
+            }
+
+            if (dir == null)
+            {
+                throw new InvalidOperationException("src/SubModule.xml not found above " + AppContext.BaseDirectory);
+            }
+
+            var depended = XDocument.Load(Path.Combine(dir.FullName, "src", "SubModule.xml")).Descendants("DependedModule")
+                .Select(e => (string)e.Attribute("Id")).Where(id => id != null);
+            return KnownTaleWorldsModules
+                .Where(known => depended.Any(id => string.Equals(id, known, StringComparison.OrdinalIgnoreCase))).ToArray();
+        }
 
         private const string Suffix = @"\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord";
 
@@ -56,7 +76,7 @@ namespace SmithingSuite.Tests
         private static IEnumerable<string> ModuleGuiDirs()
         {
             var modules = Path.Combine(GamePath(), "Modules");
-            return OfficialModules.Select(m => Path.Combine(modules, m, "GUI")).Where(Directory.Exists);
+            return DependedOfficialModules().Select(m => Path.Combine(modules, m, "GUI")).Where(Directory.Exists);
         }
 
         public static HashSet<string> SpriteNames()

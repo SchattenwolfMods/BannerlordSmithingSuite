@@ -24,9 +24,9 @@ namespace SmithingSuite.UI.Overview
         private SmithyOverviewVM _dataSource;
         private bool _initFailed;
         private bool _layerAdded;
-        private readonly Action _onClosed;
+        private readonly Action<bool> _onClosed;
 
-        private SmithyOverviewScreen(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action onClosed)
+        private SmithyOverviewScreen(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action<bool> onClosed)
         {
             _connector = connector;
             _trace = trace;
@@ -36,10 +36,11 @@ namespace SmithingSuite.UI.Overview
 
         /// <summary>
         /// Open the overview, unless it is already on top. <paramref name="onClosed"/> runs when the window is
-        /// closed by the player (Close button, Esc), after the screen below has its focus back - never when the
+        /// closed by the player (Close button, Esc), after the screen below has its focus back, with whether a run
+        /// happened in the window - never when the
         /// engine pops the screen (load game, state change) and never from OnFinalize (SPEC-SLICE10 R-W1).
         /// </summary>
-        public static void Open(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action onClosed = null)
+        public static void Open(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action<bool> onClosed = null)
         {
             if (Campaign.Current == null || ScreenManager.TopScreen is SmithyOverviewScreen)
             {
@@ -71,8 +72,14 @@ namespace SmithingSuite.UI.Overview
         {
             if (ScreenManager.TopScreen is SmithyOverviewScreen)
             {
-                ScreenManager.PopScreen();
+                PopAndRestoreFocus();
             }
+        }
+
+        private static void PopAndRestoreFocus()
+        {
+            ScreenManager.PopScreen();
+            RestoreFocusBelow();
         }
 
         protected override void OnInitialize()
@@ -153,8 +160,9 @@ namespace SmithingSuite.UI.Overview
                 return;
             }
 
-            ScreenManager.PopScreen();
-            RestoreFocusBelow();
+            // Read before the pop: the engine may finalize the screen (and the data source) during it.
+            bool ranAny = _dataSource != null && _dataSource.RunCount > 0;
+            PopAndRestoreFocus();
 
             if (_onClosed == null)
             {
@@ -163,7 +171,7 @@ namespace SmithingSuite.UI.Overview
 
             try
             {
-                _onClosed();
+                _onClosed(ranAny);
             }
             catch (Exception ex)
             {

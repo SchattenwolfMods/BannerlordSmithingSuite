@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using SmithingSuite.Logic;
 
 namespace SmithingSuite.Integration
 {
@@ -13,6 +15,13 @@ namespace SmithingSuite.Integration
 
         /// <summary>True once the crafting-screen button's "attached" line was logged in this session.</summary>
         public static bool OverviewButtonLogged { get; set; }
+
+        /// <summary>A stack that is gone (smelted, sold) cannot stay left out: forget the keys no candidate has any more.</summary>
+        public static void PruneExcluded(IEnumerable<SmeltCandidate> candidates)
+        {
+            var live = new HashSet<string>(candidates.Select(c => c.StackKey));
+            ExcludedStacks.RemoveWhere(key => !live.Contains(key));
+        }
 
         public static void Reset()
         {

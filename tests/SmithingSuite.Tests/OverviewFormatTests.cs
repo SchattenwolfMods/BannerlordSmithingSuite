@@ -32,20 +32,47 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void NonAdjacentOrDifferingActionsStaySeparate()
+        public void NonAdjacentIdenticalActionsFoldInOrderOfFirstOccurrenceWithSummedCost()
         {
             var groups = OverviewFormat.Group(new[]
             {
                 Smelt("Sword"),
                 Smelt("Axe"),
                 Smelt("Sword"),
+                Smelt("Mace"),
+                Smelt("Axe"),
+                Smelt("Sword")
+            });
+
+            Assert.Equal(new[] { "Sword", "Axe", "Mace" }, groups.Select(g => g.Action.Target).ToArray());
+            Assert.Equal(new[] { 3, 2, 1 }, groups.Select(g => g.Count).ToArray());
+            Assert.Equal(new[] { 30, 20, 10 }, groups.Select(g => g.TotalStaminaCost).ToArray());
+        }
+
+        [Fact]
+        public void DifferingReasonQualityOrPhaseStaySeparate()
+        {
+            var groups = OverviewFormat.Group(new[]
+            {
+                Smelt("Sword"),
                 Smelt("Sword", reason: "CuriousSmelterPreferred"),
                 Smelt("Sword", reason: "CuriousSmelterPreferred", quality: ItemQualityLevel.Fine),
                 Smelt("Sword", reason: "CuriousSmelterPreferred", quality: ItemQualityLevel.Fine, phase: OverviewPhase.RestSmelt)
             });
 
-            Assert.Equal(6, groups.Count);
+            Assert.Equal(4, groups.Count);
             Assert.All(groups, g => Assert.Equal(1, g.Count));
+        }
+
+        [Fact]
+        public void RowsOfDifferentStacksAreNeverMerged()
+        {
+            OverviewAction Stack(string key) => new OverviewAction(OverviewPhase.Smelt, "h1", "Smelt", "Sword", null, "PracticalSmelterPreferred", 10, ItemQualityLevel.Common, key);
+
+            var groups = OverviewFormat.Group(new[] { Stack("sword"), Stack("sword:sturdy"), Stack("sword"), Stack("sword:sturdy") });
+
+            Assert.Equal(new[] { "sword", "sword:sturdy" }, groups.Select(g => g.Action.StackKey).ToArray());
+            Assert.Equal(new[] { 2, 2 }, groups.Select(g => g.Count).ToArray());
         }
 
         [Fact]
@@ -58,6 +85,19 @@ namespace SmithingSuite.Tests
             var groups = OverviewFormat.Group(new[] { R(f1), R(f1), R(f2) });
 
             Assert.Equal(new[] { 2, 1 }, groups.Select(g => g.Count).ToArray());
+        }
+
+        [Fact]
+        public void AssignmentOnlyReasonsAreEveryRoutingReasonExceptThePerkOnes()
+        {
+            var routing = System.Enum.GetNames(typeof(RefineRoutingReason)).Concat(System.Enum.GetNames(typeof(SmeltRoutingReason)));
+            foreach (string key in routing)
+            {
+                bool perk = key == "CuriousSmelterPreferred" || key == "PracticalSmelterPreferred";
+                Assert.Equal(!perk, OverviewPresentation.IsAssignmentOnlyReason(key));
+            }
+
+            Assert.False(OverviewPresentation.IsAssignmentOnlyReason(OverviewPresentation.CharcoalForSmeltingKey));
         }
 
         [Fact]

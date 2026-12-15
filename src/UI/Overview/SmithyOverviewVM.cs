@@ -54,6 +54,9 @@ namespace SmithingSuite.UI.Overview
         private string _planStaminaText = string.Empty;
         private bool _canExecute;
 
+        /// <summary>How many runs were started in this window, partial ones included (the crafting screen refreshes its hero data only after a run).</summary>
+        public int RunCount { get; private set; }
+
         public SmithyOverviewVM(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action onClose)
         {
             _connector = connector;
@@ -378,6 +381,10 @@ namespace SmithingSuite.UI.Overview
                     BaseSettingsProvider.Instance.SaveSettings(mcm);
                     SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% saved to the mod options");
                 }
+                else
+                {
+                    SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% not persisted - MCM settings or provider unavailable");
+                }
             }
             catch (Exception ex)
             {
@@ -438,6 +445,8 @@ namespace SmithingSuite.UI.Overview
             {
                 SmithingSuiteMcmSettings.Apply();
                 SmithingLog.BeginRun(_settlementName);
+                // Counted before Execute: a run that throws half-way has still changed the party.
+                RunCount++;
                 RunOutcome outcome = SmithingRun.Execute(_connector, _preview, SmithingBehavior.CreateRunOptions(), _trace);
                 if (outcome.IsStale)
                 {
@@ -471,7 +480,7 @@ namespace SmithingSuite.UI.Overview
                 SmithingLog.BeginRun(_settlementName);
                 _preview = SmithingRun.Preview(_connector, SmithingBehavior.CreateRunOptions(), _trace, _excluded);
                 // A stack that is gone (smelted, sold) cannot stay left out: forget its key.
-                _excluded.RemoveWhere(key => _preview.Before.Candidates.All(c => c.StackKey != key));
+                SmithingSession.PruneExcluded(_preview.Before.Candidates);
                 _presentation = OverviewPresentation.From(_preview);
                 Rebuild(status);
             }
@@ -604,6 +613,8 @@ namespace SmithingSuite.UI.Overview
             var rows = new List<ActionRowVM>();
             OverviewSmith smith = _presentation.Smiths.FirstOrDefault(s => s.HeroId == heroId);
             bool leftOutAdded = false;
+            // Which smith got a step is only worth saying when there is a choice of smiths.
+            bool hideAssignmentReasons = _presentation.Smiths.Count == 1;
             if (smith != null)
             {
                 OverviewPhase? phase = null;
@@ -622,7 +633,8 @@ namespace SmithingSuite.UI.Overview
                         rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase), string.Empty, string.Empty, OnToggleStack));
                     }
 
-                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group), OverviewTextRenderer.Reason(group.Action.ReasonKey),
+                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group),
+                        hideAssignmentReasons && OverviewPresentation.IsAssignmentOnlyReason(group.Action.ReasonKey) ? string.Empty : OverviewTextRenderer.Reason(group.Action.ReasonKey),
                         OverviewTextRenderer.Cost(group.TotalStaminaCost), OnToggleStack);
                     if (group.Action.ReasonKey == OverviewPresentation.CharcoalForSmeltingKey)
                     {

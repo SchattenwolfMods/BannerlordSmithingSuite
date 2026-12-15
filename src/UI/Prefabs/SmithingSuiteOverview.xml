@@ -55,7 +55,7 @@
                             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="440" VerticalAlignment="Center" Text="@SmeltShareText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Left" />
                             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="42" VerticalAlignment="Center">
                               <Children>
-                                <SliderWidget Id="SmeltShareSlider" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Filler="Filler" Handle="SliderHandle" MaxValueInt="100" MinValueInt="0" ValueInt="@SmeltSharePercent" IsDiscrete="true" DiscreteIncrementInterval="5" UpdateValueOnRelease="true" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" DoNotUpdateHandleSize="true">
+                                <SliderWidget Id="SmeltShareSlider" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Filler="Filler" Handle="SliderHandle" MaxValueInt="100" MinValueInt="0" ValueInt="@SmeltSharePercent" IsDiscrete="true" DiscreteIncrementInterval="5" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" DoNotUpdateHandleSize="true">
                                   <Children>
                                     <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="362" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="SPClan.Slider.Canvas" />
                                     <ImageWidget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="345" SuggestedHeight="35" VerticalAlignment="Center" Brush="SPClan.Slider.Fill" ClipContents="true" UpdateChildrenStates="true">
@@ -102,6 +102,7 @@
                                           </Children>
                                         </ListPanel>
                                         <!--Stamina bar: the pale bar is what the smith has now, the full one what is left after the plan.-->
+                                        <!--crafting_little_progressbar_* come from the "Crafting" sprite category, which only the crafting screen loads: this window must only open over it (SPEC-SLICE10)-->
                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="17" MarginTop="4" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
                                           <Children>
                                             <FillBarWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" FillWidget="FillerNow" MaxAmountAsFloat="1" InitialAmountAsFloat="@FillNowRatio">
@@ -218,20 +219,21 @@
                               </Children>
                             </ListPanel>
                             <ListPanel Id="MaterialRows" DataSource="{Materials}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <!--Unchanged rows are dimmed: a plain Widget's AlphaFactor does not reach text brushes, vanilla (MPChatLog) binds Brush.GlobalAlphaFactor on the text itself-->
                               <ItemTemplate>
-                                <Widget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" AlphaFactor="@RowAlpha">
+                                <Widget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24">
                                   <Children>
                                     <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                       <Children>
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" Text="@NameText" Brush="Popup.Description.Text" />
-                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="92" SuggestedHeight="24" Text="@BeforeText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Right" />
-                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="92" SuggestedHeight="24" Text="@AfterText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Right" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" Text="@NameText" Brush="Popup.Description.Text" Brush.GlobalAlphaFactor="@RowAlpha" />
+                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="92" SuggestedHeight="24" Text="@BeforeText" Brush="Popup.Description.Text" Brush.GlobalAlphaFactor="@RowAlpha" Brush.TextHorizontalAlignment="Right" />
+                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="92" SuggestedHeight="24" Text="@AfterText" Brush="Popup.Description.Text" Brush.GlobalAlphaFactor="@RowAlpha" Brush.TextHorizontalAlignment="Right" />
                                         <!--Change: one text per sign (gain, loss, none), the sign is part of the text-->
                                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="24">
                                           <Children>
-                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsGain" Text="@DeltaText" Brush="Popup.Description.Text" Brush.FontColor="#61BF55FF" Brush.TextHorizontalAlignment="Right" />
-                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsLoss" Text="@DeltaText" Brush="Popup.Description.Text" Brush.FontColor="#F44242FF" Brush.TextHorizontalAlignment="Right" />
-                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsUnchanged" Text="@DeltaText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Right" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsGain" Text="@DeltaText" Brush="Popup.Description.Text" Brush.GlobalAlphaFactor="@RowAlpha" Brush.FontColor="#61BF55FF" Brush.TextHorizontalAlignment="Right" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsLoss" Text="@DeltaText" Brush="Popup.Description.Text" Brush.GlobalAlphaFactor="@RowAlpha" Brush.FontColor="#F44242FF" Brush.TextHorizontalAlignment="Right" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsUnchanged" Text="@DeltaText" Brush="Popup.Description.Text" Brush.GlobalAlphaFactor="@RowAlpha" Brush.TextHorizontalAlignment="Right" />
                                           </Children>
                                         </Widget>
                                       </Children>

@@ -324,7 +324,7 @@ namespace SmithingSuite.UI.Overview
                 case PlanGapKind.AllStacksLeftOut:
                     return Localized("{=SmithingSuite_Overview_Gap_AllLeftOut}Nothing to smelt: you left out every weapon stack.");
                 case PlanGapKind.SmeltShareZero:
-                    return Localized("{=SmithingSuite_Overview_Gap_ShareZero}Nothing to smelt: the smelt share is 0% (change it in Mod Options > Smithing Suite > Production).");
+                    return Localized("{=SmithingSuite_Overview_Gap_ShareZero}Nothing to smelt: smelting is set to 0% - move 'Smelting first' above (same setting as in the mod options).");
                 case PlanGapKind.SmeltNeedsCharcoal:
                     return new TextObject("{=SmithingSuite_Overview_Gap_Charcoal}Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE}).", null)
                         .SetTextVariable("NEED", reason.CharcoalNeed)

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace SmithingSuite.Logic
 {
     /// <summary>
-    /// Adjacent identical actions of one smith folded into one row ("Refine ... x10"), so a long
-    /// plan stays readable. <see cref="Action"/> is the first of the run.
+    /// Identical actions of one smith folded into one row ("Refine ... x10"), so a long
+    /// plan stays readable. <see cref="Action"/> is the first of them.
     /// </summary>
     public sealed class OverviewActionGroup
     {
@@ -34,35 +34,36 @@ namespace SmithingSuite.Logic
             return delta.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Folds ADJACENT actions that agree in phase, verb, target, formula, reason, quality and stack; order is kept.</summary>
+        /// <summary>
+        /// Folds identical actions of one smith into one row each, adjacent or not: same phase, verb, target, formula, reason, quality and stack.
+        /// The rows keep the order of their first occurrence, the count and the stamina cost are summed. Actions of different stacks (different
+        /// <see cref="OverviewAction.StackKey"/>) are never merged, so every row that carries a stack toggle belongs to exactly one stack.
+        /// Display only: the executed plan is untouched.
+        /// </summary>
         public static IReadOnlyList<OverviewActionGroup> Group(IReadOnlyList<OverviewAction> actions)
         {
-            var groups = new List<OverviewActionGroup>();
-            OverviewAction first = null;
-            int count = 0;
-            int cost = 0;
+            var firsts = new List<OverviewAction>();
+            var counts = new List<int>();
+            var costs = new List<int>();
             foreach (OverviewAction action in actions)
             {
-                if (first != null && SameKind(first, action))
+                int index = firsts.FindIndex(first => SameKind(first, action));
+                if (index < 0)
                 {
-                    count++;
-                    cost += action.StaminaCost;
+                    firsts.Add(action);
+                    counts.Add(1);
+                    costs.Add(action.StaminaCost);
                     continue;
                 }
 
-                if (first != null)
-                {
-                    groups.Add(new OverviewActionGroup(first, count, cost));
-                }
-
-                first = action;
-                count = 1;
-                cost = action.StaminaCost;
+                counts[index]++;
+                costs[index] += action.StaminaCost;
             }
 
-            if (first != null)
+            var groups = new List<OverviewActionGroup>();
+            for (int i = 0; i < firsts.Count; i++)
             {
-                groups.Add(new OverviewActionGroup(first, count, cost));
+                groups.Add(new OverviewActionGroup(firsts[i], counts[i], costs[i]));
             }
 
             return groups;

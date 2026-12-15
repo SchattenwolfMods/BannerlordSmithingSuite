@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   smith (and a line when the game refused part of the plan or when everything is left out).
 - **Smithy overview button** on the crafting screen opens the overview window over it; closing it refreshes
   stock, stamina and the lists of the crafting screen. The town entry "Plan smithing..." is gone.
+- Overview polish: phases are numbered only when shown, the refine gap names the charcoal stamina and no longer falls back to a vague line under a filled plan, stamina has a unit, and the run summary in the chat uses vanilla's green and points to the overview.
 - Overview layout reworked: protected stacks collapsed by default, charcoal preparation shown as a
   subordinate row, identical plan steps folded into one row, assignment-only reasons hidden when the party
   has one smith, unchanged material rows dimmed.

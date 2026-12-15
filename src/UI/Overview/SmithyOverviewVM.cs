@@ -618,6 +618,7 @@ namespace SmithingSuite.UI.Overview
             if (smith != null)
             {
                 OverviewPhase? phase = null;
+                int phaseNumber = 0;
                 foreach (OverviewActionGroup group in OverviewFormat.Group(smith.Actions))
                 {
                     if (phase != group.Action.Phase)
@@ -630,7 +631,7 @@ namespace SmithingSuite.UI.Overview
                         }
 
                         phase = group.Action.Phase;
-                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase), string.Empty, string.Empty, OnToggleStack));
+                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase, ++phaseNumber), string.Empty, string.Empty, OnToggleStack));
                     }
 
                     var row = new ActionRowVM(false, OverviewTextRenderer.Action(group),

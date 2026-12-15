@@ -114,7 +114,7 @@ namespace SmithingSuite.UI.Overview
 
         public static string Stamina(int now, int max, int after)
         {
-            return new TextObject("{=SmithingSuite_Overview_Stamina}{NOW} / {MAX} -> {AFTER}", null)
+            return new TextObject("{=SmithingSuite_Overview_Stamina}Stamina {NOW} / {MAX} -> {AFTER}", null)
                 .SetTextVariable("NOW", now)
                 .SetTextVariable("MAX", max)
                 .SetTextVariable("AFTER", after)
@@ -139,14 +139,18 @@ namespace SmithingSuite.UI.Overview
                 .ToString();
         }
 
-        public static string PhaseHeader(OverviewPhase phase)
+        /// <summary>The header of a shown phase group; <paramref name="number"/> counts only the groups shown, in display order.</summary>
+        public static string PhaseHeader(OverviewPhase phase, int number)
         {
+            string name;
             switch (phase)
             {
-                case OverviewPhase.Smelt: return Localized("{=SmithingSuite_Overview_PhaseSmelt}1. Smelting");
-                case OverviewPhase.Refine: return Localized("{=SmithingSuite_Overview_PhaseRefine}2. Refining");
-                default: return Localized("{=SmithingSuite_Overview_PhaseRest}3. Smelting with leftover stamina");
+                case OverviewPhase.Smelt: name = Localized("{=SmithingSuite_Overview_PhaseSmelt}Smelting"); break;
+                case OverviewPhase.Refine: name = Localized("{=SmithingSuite_Overview_PhaseRefine}Refining"); break;
+                default: name = Localized("{=SmithingSuite_Overview_PhaseRest}Smelting with leftover stamina"); break;
             }
+
+            return number + ". " + name;
         }
 
         public static string Action(OverviewActionGroup group)
@@ -344,13 +348,20 @@ namespace SmithingSuite.UI.Overview
                         .SetTextVariable("BUDGET", reason.Available)
                         .SetTextVariable("NEEDED", reason.Needed).ToString();
                 case PlanGapKind.NoStaminaForRefine:
+                    if (reason.IncludesCharcoal)
+                    {
+                        return new TextObject("{=SmithingSuite_Overview_Gap_RefineStaminaCharcoal}Nothing to refine: the best smith has {STAMINA} stamina, the cheapest refine needs {COST} including the charcoal for it.", null)
+                            .SetTextVariable("STAMINA", reason.Available)
+                            .SetTextVariable("COST", reason.Needed).ToString();
+                    }
+
                     return new TextObject("{=SmithingSuite_Overview_Gap_RefineStamina}Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}.", null)
                         .SetTextVariable("STAMINA", reason.Available)
                         .SetTextVariable("COST", reason.Needed).ToString();
                 case PlanGapKind.NoRefineMaterials:
                     return RefineMaterialsGap(reason);
                 default:
-                    return Localized("{=SmithingSuite_Overview_Gap_None}No reason found - see the log");
+                    return Localized("{=SmithingSuite_Overview_Gap_None}No single reason found.");
             }
         }
 

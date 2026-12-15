@@ -4,6 +4,7 @@
     <tag language="Deutsch" />
   </tags>
   <strings>
+    <string id="SmithingSuite_HeroSummaryDetails" text="Details: Schmiede-Übersicht in der Schmiede." />
     <string id="SmithingSuite_HeroSummary" text="{HERO} hat {SMELTED} {?(SMELTED &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen und {REFINED} {?(REFINED &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt und dabei {STAMINA} Ausdauer verbraucht." />
     <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />
     <string id="SmithingSuite_NothingToDo" text="Niemand in deiner Gruppe hat gerade die Ausdauer oder das Material zum Schmieden." />
@@ -132,12 +133,12 @@
     <string id="SmithingSuite_Overview_ColAfter" text="Nachher" />
     <string id="SmithingSuite_Overview_ColChange" text="Änderung" />
     <string id="SmithingSuite_Overview_MaterialHint" text="Bestand in deinem Inventar jetzt und simuliert nach Ausführung des gesamten Plans." />
-    <string id="SmithingSuite_Overview_Stamina" text="{NOW} / {MAX} -&gt; {AFTER}" />
+    <string id="SmithingSuite_Overview_Stamina" text="Ausdauer {NOW} / {MAX} -&gt; {AFTER}" />
     <string id="SmithingSuite_Overview_StaminaHint" text="Schmiede-Ausdauer: jetzt {NOW} / Maximum {MAX} -&gt; {AFTER} nach diesem Plan. Geplant: {COUNTS}. Klicken, um die Aktionen dieses Schmieds zu sehen." />
     <string id="SmithingSuite_Overview_Counts" text="{SMELTS} Schmelzen, {REFINES} Veredeln" />
-    <string id="SmithingSuite_Overview_PhaseSmelt" text="1. Einschmelzen" />
-    <string id="SmithingSuite_Overview_PhaseRefine" text="2. Veredeln" />
-    <string id="SmithingSuite_Overview_PhaseRest" text="3. Einschmelzen mit übriger Ausdauer" />
+    <string id="SmithingSuite_Overview_PhaseSmelt" text="Einschmelzen" />
+    <string id="SmithingSuite_Overview_PhaseRefine" text="Veredeln" />
+    <string id="SmithingSuite_Overview_PhaseRest" text="Einschmelzen mit übriger Ausdauer" />
     <string id="SmithingSuite_Overview_SmeltActionN" text="{ITEM} einschmelzen x{COUNT}" />
     <string id="SmithingSuite_Overview_SmeltAction" text="{ITEM} einschmelzen" />
     <string id="SmithingSuite_Overview_RefineActionN" text="{INPUTS} zu {OUTPUTS} veredeln x{COUNT}" />
@@ -193,11 +194,12 @@
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nichts einzuschmelzen: Einschmelzen braucht {NEED} {CHARCOAL} pro Waffe. Du hast {HAVE}, und kein Schmied kann mehr herstellen." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nichts einzuschmelzen: Einschmelzen darf {SHARE} % der Ausdauer jedes Schmieds verbrauchen; der Schmied, dem am wenigsten fehlt, hat davon {BUDGET}, ein Einschmelzen braucht {NEEDED}." />
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nichts zu veredeln: Kein Schmied hat genug Ausdauer - der beste Schmied hat {STAMINA}, das billigste Veredeln kostet {COST}." />
+    <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nichts zu veredeln: Der beste Schmied hat {STAMINA} Ausdauer, das billigste Veredeln braucht {COST} samt der Holzkohle dafür." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nichts zu veredeln: {RECIPE} braucht {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (du hast {HAVE})" />
     <string id="SmithingSuite_Overview_Gap_ShortMade" text="{COUNT} {NAME} (hergestellt aus {WOOD_NEED} {WOOD}, du hast {WOOD_HAVE})" />
     <string id="SmithingSuite_Overview_Gap_And" text="{A} und {B}" />
-    <string id="SmithingSuite_Overview_Gap_None" text="Kein Grund gefunden - siehe Protokoll" />
+    <string id="SmithingSuite_Overview_Gap_None" text="Kein eindeutiger Grund gefunden." />
   </strings>
 </base>

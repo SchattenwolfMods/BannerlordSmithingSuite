@@ -4,6 +4,7 @@
     <tag language="English" />
   </tags>
   <strings>
+    <string id="SmithingSuite_HeroSummaryDetails" text="Details: Smithy overview in the smithy." />
     <string id="SmithingSuite_HeroSummary" text="{HERO} smelted {SMELTED} {?(SMELTED &gt; 1)}items{?}item{\?} and refined {REFINED} {?(REFINED &gt; 1)}items{?}item{\?}, spending {STAMINA} stamina." />
     <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
     <string id="SmithingSuite_NothingToDo" text="Nobody in your party has the stamina or materials to smith right now." />
@@ -151,12 +152,12 @@
     <string id="SmithingSuite_Overview_ColAfter" text="After" />
     <string id="SmithingSuite_Overview_ColChange" text="Change" />
     <string id="SmithingSuite_Overview_MaterialHint" text="Stock in your inventory now, and as simulated after the whole plan has run." />
-    <string id="SmithingSuite_Overview_Stamina" text="{NOW} / {MAX} -&gt; {AFTER}" />
+    <string id="SmithingSuite_Overview_Stamina" text="Stamina {NOW} / {MAX} -&gt; {AFTER}" />
     <string id="SmithingSuite_Overview_StaminaHint" text="Smithing stamina: now {NOW} / maximum {MAX} -&gt; {AFTER} after this plan. Planned: {COUNTS}. Click to see this smith&#x27;s actions." />
     <string id="SmithingSuite_Overview_Counts" text="{SMELTS} {?(SMELTS &gt; 1)}smelts{?}smelt{\?}, {REFINES} {?(REFINES &gt; 1)}refines{?}refine{\?}" />
-    <string id="SmithingSuite_Overview_PhaseSmelt" text="1. Smelting" />
-    <string id="SmithingSuite_Overview_PhaseRefine" text="2. Refining" />
-    <string id="SmithingSuite_Overview_PhaseRest" text="3. Smelting with leftover stamina" />
+    <string id="SmithingSuite_Overview_PhaseSmelt" text="Smelting" />
+    <string id="SmithingSuite_Overview_PhaseRefine" text="Refining" />
+    <string id="SmithingSuite_Overview_PhaseRest" text="Smelting with leftover stamina" />
     <string id="SmithingSuite_Overview_SmeltActionN" text="Smelt {ITEM} x{COUNT}" />
     <string id="SmithingSuite_Overview_SmeltAction" text="Smelt {ITEM}" />
     <string id="SmithingSuite_Overview_RefineActionN" text="Refine {INPUTS} into {OUTPUTS} x{COUNT}" />
@@ -212,11 +213,12 @@
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nothing to smelt: smelting may use {SHARE}% of each smith&#x27;s stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}." />
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}." />
+    <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nothing to refine: the best smith has {STAMINA} stamina, the cheapest refine needs {COST} including the charcoal for it." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nothing to refine: {RECIPE} needs {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (you have {HAVE})" />
     <string id="SmithingSuite_Overview_Gap_ShortMade" text="{COUNT} {NAME} (made from {WOOD_NEED} {WOOD}, you have {WOOD_HAVE})" />
     <string id="SmithingSuite_Overview_Gap_And" text="{A} and {B}" />
-    <string id="SmithingSuite_Overview_Gap_None" text="No reason found - see the log" />
+    <string id="SmithingSuite_Overview_Gap_None" text="No single reason found." />
   </strings>
 </base>

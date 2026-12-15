@@ -182,7 +182,7 @@ namespace SmithingSuite.Integration
                     return;
                 }
 
-                ReportHeroSummaries(_connector, outcome.Report);
+                ReportHeroSummaries(_connector, outcome.Report, true);
 
                 // Part of the plan was refused: the same line the window shows.
                 if (outcome.Refused > 0)
@@ -276,11 +276,19 @@ namespace SmithingSuite.Integration
         }
 
         // One green line per smith that worked; shared by the window's run and the town option.
-        internal static void ReportHeroSummaries(ISmithingConnector connector, RunReport report)
+        // The town option has no window to show the details, so its last line points to the overview (PRINZIPIEN 8).
+        internal static void ReportHeroSummaries(ISmithingConnector connector, RunReport report, bool pointToOverview = false)
         {
-            foreach (RunReportEntry entry in report.Entries)
+            for (int i = 0; i < report.Entries.Count; i++)
             {
-                connector.Report(HeroSummaryMessage(entry), ReportTone.Positive);
+                string message = HeroSummaryMessage(report.Entries[i]);
+                if (pointToOverview && i == report.Entries.Count - 1)
+                {
+                    message += " " + new TextObject(
+                        "{=SmithingSuite_HeroSummaryDetails}Details: Smithy overview in the smithy.", null).ToString();
+                }
+
+                connector.Report(message, ReportTone.Positive);
             }
         }
 

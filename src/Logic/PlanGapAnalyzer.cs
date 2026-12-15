@@ -100,6 +100,9 @@ namespace SmithingSuite.Logic
         /// <summary>SmeltBudgetTooSmall: stamina one smelt needs (S, charcoal refines included). NoStaminaForRefine: the cheapest refine's cost.</summary>
         public int Needed { get; set; }
 
+        /// <summary>NoStaminaForRefine: <see cref="Needed"/> includes the refines that make the charcoal the cheapest recipe needs first.</summary>
+        public bool IncludesCharcoal { get; set; }
+
         /// <summary>NoRefineMaterials: the closest recipe, and what it lacks.</summary>
         public RefineFormulaSnapshot Recipe { get; set; }
 
@@ -174,8 +177,8 @@ namespace SmithingSuite.Logic
                 return;
             }
 
-            // Only one fallback line even when both phases are unexplained.
-            if (!reasons.Any(r => r.Kind == PlanGapKind.NoReasonFound))
+            // Only one fallback line even when both phases are unexplained, and none under a plan that has actions.
+            if (preview.IsEmpty && !reasons.Any(r => r.Kind == PlanGapKind.NoReasonFound))
             {
                 reasons.Add(new PlanGapReason(PlanGapKind.NoReasonFound));
             }
@@ -332,14 +335,22 @@ namespace SmithingSuite.Logic
                 }
             }
 
+            RefineFormulaSnapshot charcoalFormula = CheapestCharcoalFormula(smiths);
             if (nearest != null && nearest.Stamina < nearest.RefineEnergyCost)
             {
                 found.Add(new PlanGapReason(PlanGapKind.NoStaminaForRefine) { Available = nearest.Stamina, Needed = nearest.RefineEnergyCost });
             }
+            else
+            {
+                PlanGapReason withCharcoal = StaminaForRefineWithCharcoal(smiths, state.Stock, charcoalFormula);
+                if (withCharcoal != null)
+                {
+                    found.Add(withCharcoal);
+                }
+            }
 
             // An iron recipe (not the charcoal producer, which has no iron output) whose inputs are all at hand,
             // charcoal counting as at hand when the Hardwood for it is.
-            RefineFormulaSnapshot charcoalFormula = CheapestCharcoalFormula(smiths);
             bool anyRecipeHasMaterials = smiths.Any(s => s.RefineFormulas.Any(f =>
                 f != null && f.HighestOutputTier > 0 && Shortfalls(f, state.Stock, charcoalFormula).All(sf => sf.MadeFromMaterial >= 0 && sf.MadeFromNeed <= sf.MadeFromHave)));
             if (!anyRecipeHasMaterials)
@@ -352,6 +363,63 @@ namespace SmithingSuite.Logic
             }
 
             return found;
+        }
+
+        // Every iron recipe whose materials are at hand needs charcoal refined first, and no smith can pay refine + those
+        // charcoal refines: the smith closest to it is named with the full total. Null when some at-hand recipe needs no
+        // charcoal refine (then one refine is the whole cost and the plain stamina reason covers it).
+        private static PlanGapReason StaminaForRefineWithCharcoal(
+            IReadOnlyList<SmithSnapshot> smiths, MaterialStock stock, RefineFormulaSnapshot charcoalFormula)
+        {
+            if (charcoalFormula == null)
+            {
+                return null;
+            }
+
+            PlanGapReason best = null;
+            int bestGap = 0;
+            foreach (SmithSnapshot smith in smiths)
+            {
+                if (smith.RefineEnergyCost <= 0)
+                {
+                    continue;
+                }
+
+                foreach (RefineFormulaSnapshot formula in smith.RefineFormulas)
+                {
+                    if (formula == null || formula.HighestOutputTier <= 0)
+                    {
+                        continue;
+                    }
+
+                    List<PlanGapShortfall> shortfalls = Shortfalls(formula, stock, charcoalFormula);
+                    if (!shortfalls.All(sf => sf.MadeFromMaterial >= 0 && sf.MadeFromNeed <= sf.MadeFromHave))
+                    {
+                        continue; // materials are not at hand
+                    }
+
+                    int refines = shortfalls.Sum(sf => RefinesFor(sf.Missing, charcoalFormula));
+                    if (refines == 0)
+                    {
+                        return null;
+                    }
+
+                    int needed = smith.RefineEnergyCost * (1 + refines);
+                    int gap = needed - smith.Stamina;
+                    if (best == null || gap < bestGap)
+                    {
+                        bestGap = gap;
+                        best = new PlanGapReason(PlanGapKind.NoStaminaForRefine)
+                        {
+                            Available = smith.Stamina,
+                            Needed = needed,
+                            IncludesCharcoal = true
+                        };
+                    }
+                }
+            }
+
+            return best != null && bestGap > 0 ? best : null;
         }
 
         // The one iron recipe with raw inputs (ore, wood, charcoal) that is the fewest input units short;

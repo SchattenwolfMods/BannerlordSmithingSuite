@@ -545,7 +545,7 @@ namespace SmithingSuite.Scenarios
             ctx.Check("leftout.section", header && leftOutRow && !ticked, "'Left out' header and an unticked row for the stack, no ticked row left",
                 "header " + header + ", unticked row " + leftOutRow + ", ticked row " + ticked);
             int headerIndex = vm.Actions.ToList().FindIndex(r => r.IsHeader && r.ActionText.StartsWith("Left out", StringComparison.Ordinal));
-            int refineIndex = vm.Actions.ToList().FindIndex(r => r.IsHeader && r.ActionText.StartsWith("2.", StringComparison.Ordinal));
+            int refineIndex = vm.Actions.ToList().FindIndex(r => r.IsHeader && r.ActionText.EndsWith(". Refining", StringComparison.Ordinal));
             ctx.Check("leftout.position", headerIndex >= 0 && (refineIndex < 0 || headerIndex < refineIndex),
                 "'Left out' comes before the Refining phase", "left out at " + headerIndex + ", refining at " + refineIndex);
             ctx.Check("leftout.reasons-block", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "reason lines are well-formed", vm.Reasons.Count + " lines");
@@ -692,8 +692,8 @@ namespace SmithingSuite.Scenarios
             SmithyOverviewVM vm2 = DataSource(holder2.Screen);
             yield return ScenarioStep.Ticks(2);
             List<string> lines2 = vm2.Reasons.Select(r => r.Text).ToList();
-            ctx.Check("hardwood2.window-refine", lines2.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal)) && !lines2.Any(l => l.StartsWith("No reason found", StringComparison.Ordinal)),
-                "a refine reason line is shown and no 'No reason found' line", string.Join(" | ", lines2));
+            ctx.Check("hardwood2.window-refine", lines2.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal)) && !lines2.Any(l => l.StartsWith("No single reason found", StringComparison.Ordinal)),
+                "a refine reason line is shown and no 'No single reason found' line", string.Join(" | ", lines2));
             // The Esc path: the key is not injected, so this calls the screen's Close() exactly as the Exit-hotkey branch of
             // its OnFrameTick does (the other openings close through the VM's close command, the Close button).
             CloseLikeEsc(holder2.Screen);
@@ -789,7 +789,7 @@ namespace SmithingSuite.Scenarios
             }
 
             int smeltHeader = rows.FindIndex(r => r.IsHeader && r.ActionText.StartsWith("1.", StringComparison.Ordinal));
-            int refineHeader = rows.FindIndex(r => r.IsHeader && r.ActionText.StartsWith("2.", StringComparison.Ordinal));
+            int refineHeader = rows.FindIndex(r => r.IsHeader && r.ActionText.EndsWith(". Refining", StringComparison.Ordinal));
             bool inGroup = prep >= 0 && smeltHeader >= 0 && prep > smeltHeader && (refineHeader < 0 || prep < refineHeader);
             ctx.Check("prep.flagged", inGroup && rows[prep].ReasonText == "Prepares charcoal for smelting",
                 "a flagged charcoal row inside the Smelting group, labelled 'Prepares charcoal for smelting'",

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using SmithingSuite.Logic;
 using SmithingSuite.UI.Overview;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -10,6 +12,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.ObjectSystem;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
 using TestRig.Harness.Fixtures;
@@ -35,7 +38,7 @@ namespace SmithingSuite.Scenarios
 
         private static readonly string[] WidgetIds =
         {
-            "SmithyOverviewRoot", "OverviewTitle", "OverviewHeader", "SmithSection", "SmithList", "ActionSection", "ActionList",
+            "SmithyOverviewRoot", "OverviewTitle", "OverviewExplain", "OverviewHeader", "SmithSection", "SmithList", "ActionSection", "ActionList",
             "MaterialSection", "MaterialRows", "BlockedSection", "BlockedList", "StatusLine", "ReplanButton", "ExecuteButton", "CloseButton"
         };
 
@@ -65,6 +68,22 @@ namespace SmithingSuite.Scenarios
                 fixture.AddInputs();
                 yield return ScenarioStep.Ticks(1);
                 string before = fixture.Snapshot();
+
+                // Rig bug (2026-12-15): the first shot of a run still shows the loading screen, so take
+                // a throwaway shot first. Remove once the rig fixes it.
+                foreach (ScenarioStep step in ctx.Screenshot("warmup"))
+                {
+                    yield return step;
+                }
+
+                // Town menu as the player sees it, then the smithing option state (T-0624, slice 9 step 0).
+                yield return ScenarioStep.Ticks(5);
+                foreach (ScenarioStep step in ctx.Screenshot("town-menu"))
+                {
+                    yield return step;
+                }
+
+                CheckSmithingOptions(ctx);
 
                 // Part 1: a non-empty plan, opened through the town menu option.
                 OpenState openState1 = OpenState.Capture();
@@ -126,12 +145,8 @@ namespace SmithingSuite.Scenarios
                     "CanExecute and ExecuteButton.IsEnabled with a non-empty plan",
                     "CanExecute " + vm.CanExecute + ", widget " + (execute == null ? "missing" : execute.IsEnabled.ToString()));
 
-                // Rig bug (2026-12-15): the first shot of a run still shows the loading screen, so take
-                // a throwaway shot first. Remove once the rig fixes it.
-                foreach (ScenarioStep step in ctx.Screenshot("warmup"))
-                {
-                    yield return step;
-                }
+                CheckTexts(ctx, vm);
+                ctx.Check("window.reasons-filled", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "every reason line is non-empty", vm.Reasons.Count + " lines");
 
                 foreach (ScenarioStep step in ctx.Screenshot("overview-filled"))
                 {
@@ -149,7 +164,14 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("close.executes-nothing", afterClose == before, "roster and stamina identical to before opening",
                     afterClose == before ? "identical" : "before " + before + " / after " + afterClose);
 
+                // Part 1b: leave the weapon stack out, re-plan, execute exactly that plan.
+                foreach (ScenarioStep step in LeftOutPart(ctx, fixture))
+                {
+                    yield return step;
+                }
+
                 // Part 2: an empty plan (no smeltables, no materials) disables Execute.
+                fixture.RefillStamina();
                 fixture.Stash.Clear();
                 ctx.Check("empty.setup", fixture.Stash.CountLeft() == 0, "0 smithing inputs left", fixture.Stash.CountLeft().ToString());
                 OpenState openState2 = OpenState.Capture();
@@ -178,6 +200,11 @@ namespace SmithingSuite.Scenarios
                     ctx.Check("empty.execute-disabled", emptyExecute != null && emptyVm.Actions.Count == 0 && !emptyVm.CanExecute && !emptyExecute.IsEnabled,
                         "CanExecute false and ExecuteButton disabled with an empty plan",
                         "CanExecute " + emptyVm.CanExecute + ", widget " + (emptyExecute == null ? "missing" : emptyExecute.IsEnabled.ToString()));
+                    CheckTexts(ctx, emptyVm);
+                    ctx.Check("empty.status", emptyVm.StatusText == "Nothing to do right now.", "status line reads 'Nothing to do right now.'", emptyVm.StatusText);
+                    ctx.Check("empty.reasons", emptyVm.Reasons.Count >= 1, ">= 1 reason line below the status line", emptyVm.Reasons.Count.ToString());
+                    ctx.Check("empty.no-stamina-reason", !emptyVm.Reasons.Any(r => MentionsStamina(r.Text)), "no reason line mentions stamina (the smith has full stamina)",
+                        string.Join(" | ", emptyVm.Reasons.Select(r => r.Text)));
                     foreach (ScenarioStep step in ctx.Screenshot("overview-empty"))
                     {
                         yield return step;
@@ -186,6 +213,12 @@ namespace SmithingSuite.Scenarios
                     emptyVm.ExecuteClose();
                     yield return ScenarioStep.Ticks(2);
                     CheckAfterClose(ctx, "empty.close", openState2);
+                }
+
+                // Part 3: the owner's empty state - full stamina, Hardwood 1, nothing else.
+                foreach (ScenarioStep step in HardwoodPart(ctx, fixture))
+                {
+                    yield return step;
                 }
 
                 foreach (ScenarioStep step in TownFixture.LeaveTown())
@@ -208,6 +241,49 @@ namespace SmithingSuite.Scenarios
                 fixture.Restore(ctx);
                 TownFixture.LeaveTownNow();
             }
+        }
+
+        // The live town menu must hold exactly one smithingsuite_ option: "smithingsuite_overview", shown,
+        // directly after vanilla's "town_smithy" (SPEC-SLICE9-OVERVIEW-UX D5).
+        private static void CheckSmithingOptions(IScenarioContext ctx)
+        {
+            MenuContext context = Campaign.Current.CurrentMenuContext;
+            GameMenu menu = context == null ? null : context.GameMenu;
+            if (menu == null)
+            {
+                ctx.Check("menu.smithing-options", false, "exactly one smithingsuite_ option: smithingsuite_overview, shown, directly after town_smithy", "no current menu");
+                return;
+            }
+
+            int smithyIndex = -1;
+            var parts = new List<string>();
+            int ownCount = 0;
+            bool overviewOk = false;
+            for (int i = 0; i < menu.MenuItemAmount; i++)
+            {
+                string id = menu.GetMenuOptionIdString(i);
+                if (id == "town_smithy")
+                {
+                    smithyIndex = i;
+                }
+            }
+
+            for (int i = 0; i < menu.MenuItemAmount; i++)
+            {
+                string id = menu.GetMenuOptionIdString(i);
+                if (id != null && id.StartsWith("smithingsuite_", StringComparison.Ordinal))
+                {
+                    bool shown = menu.GetMenuOptionConditionsHold(Game.Current, context, i);
+                    bool enabled = menu.GetGameMenuOption(i).IsEnabled;
+                    string where = smithyIndex < 0 ? "no town_smithy" : i < smithyIndex ? "before town_smithy" : "after town_smithy";
+                    ownCount++;
+                    overviewOk = id == OverviewOptionId && shown && smithyIndex >= 0 && i == smithyIndex + 1;
+                    parts.Add(id + " [index " + i + ", shown " + shown + ", enabled " + enabled + ", " + where + "]");
+                }
+            }
+
+            ctx.Check("menu.smithing-options", ownCount == 1 && overviewOk, "exactly one smithingsuite_ option: smithingsuite_overview, shown, directly after town_smithy",
+                (parts.Count == 0 ? "none" : string.Join("; ", parts)) + " (town_smithy index " + smithyIndex + ", menu " + menu.StringId + ", " + menu.MenuItemAmount + " options)");
         }
 
         /// <summary>What O3 says must be unchanged by a window that is opened from a town menu option and closed again.</summary>
@@ -302,6 +378,272 @@ namespace SmithingSuite.Scenarios
             bool focusOk = focus != null && ScreenManager.TopScreen != null && ScreenManager.TopScreen.Layers.Contains(focus);
             ctx.Check(prefix + ".o3-focus", focusOk, "FocusedLayer is a layer of the top screen",
                 focus == null ? "null (before: " + (before.FocusedLayer == null ? "null" : before.FocusedLayer.GetType().Name) + ")" : focus.GetType().Name);
+        }
+
+        private sealed class ScreenRef
+        {
+            public SmithyOverviewScreen Screen;
+        }
+
+        private static IEnumerable<ScenarioStep> WaitForScreen(ScreenRef result)
+        {
+            result.Screen = null;
+            for (int tick = 0; tick < ScreenWaitTicks; tick++)
+            {
+                yield return ScenarioStep.Ticks(1);
+                SmithyOverviewScreen screen = ScreenManager.TopScreen as SmithyOverviewScreen;
+                if (screen != null && DataSource(screen) != null && FindLayer(screen) != null)
+                {
+                    result.Screen = screen;
+                    yield break;
+                }
+            }
+        }
+
+        private static bool MentionsStamina(string text)
+        {
+            return text.IndexOf("stamina", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // Slice 9: the explain line, the renamed buttons (the rig runs in English).
+        private static void CheckTexts(IScenarioContext ctx, SmithyOverviewVM vm)
+        {
+            ctx.Check("texts.explain", !string.IsNullOrWhiteSpace(vm.ExplainText), "explain line is non-empty", vm.ExplainText);
+            ctx.Check("texts.buttons", vm.ReplanText == "Refresh" && vm.ExecuteText == "Smelt and refine now",
+                "buttons read 'Refresh' and 'Smelt and refine now'", vm.ReplanText + " / " + vm.ExecuteText);
+        }
+
+        // The window keeps the plan it shows in a private field; Execute replays exactly that.
+        private static RunPreview PreviewOf(SmithyOverviewVM vm)
+        {
+            FieldInfo field = typeof(SmithyOverviewVM).GetField("_preview", BindingFlags.Instance | BindingFlags.NonPublic);
+            return field == null ? null : field.GetValue(vm) as RunPreview;
+        }
+
+        // A second ordinary weapon stack, so that leaving one out must not stop the other from smelting.
+        private const string SecondWeaponItemId = "peasant_hammer_1_t1";
+        private const int SecondWeaponCount = 6;
+
+        // Unticks the maul stack: it leaves the plan (both smelt phases) while the hammer stack still smelts, the "Left out"
+        // section sits between Smelting and Refining, the fingerprint still matches the live state, and the window's confirmed
+        // run (what "Yes" calls) does what the shown plan says and re-plans with the exclusion still applied.
+        private static IEnumerable<ScenarioStep> LeftOutPart(IScenarioContext ctx, OverviewFixture fixture)
+        {
+            ItemObject second = MBObjectManager.Instance.GetObject<ItemObject>(SecondWeaponItemId);
+            bool secondOk = second != null && second.WeaponDesign != null
+                && !SmeltScenarioSupport.GetLockedKeys().Contains(SmeltScenarioSupport.LockKey(second, null));
+            ctx.Check("leftout.second-weapon", secondOk, SecondWeaponItemId + " exists with a WeaponDesign and is not locked", secondOk ? "ok" : "unusable");
+            if (!secondOk)
+            {
+                yield break;
+            }
+
+            fixture.Roster.AddToCounts(second, SecondWeaponCount);
+            fixture.Roster.AddToCounts(DefaultItems.HardWood, 2 * SecondWeaponCount);
+            yield return ScenarioStep.Ticks(1);
+
+            OpenState open = OpenState.Capture();
+            OpenFromTownMenu(ctx, "leftout.window");
+            var holder = new ScreenRef();
+            foreach (ScenarioStep step in WaitForScreen(holder))
+            {
+                yield return step;
+            }
+
+            bool up = holder.Screen != null;
+            ctx.Check("leftout.window.top", up, "SmithyOverviewScreen on top", up ? "ok" : "not up");
+            if (!up)
+            {
+                yield break;
+            }
+
+            SmithyOverviewVM vm = DataSource(holder.Screen);
+            yield return ScenarioStep.Ticks(2);
+            RunPreview first = PreviewOf(vm);
+            string key = first == null ? null : first.Before.Candidates.Where(c => c.ItemId == fixture.Weapon.StringId).Select(c => c.StackKey).FirstOrDefault();
+            string otherKey = first == null ? null : first.Before.Candidates.Where(c => c.ItemId == second.StringId).Select(c => c.StackKey).FirstOrDefault();
+            ActionRowVM row = key == null ? null : vm.Actions.FirstOrDefault(r => r.HasToggle && r.IsIncluded && r.StackKey == key);
+            ctx.Check("leftout.toggle-present", row != null && otherKey != null, "a ticked smelt row for each of the two stacks exists",
+                "maul " + (row == null ? "none" : row.ActionText) + ", hammer key " + (otherKey ?? "none"));
+            if (row == null || otherKey == null)
+            {
+                vm.ExecuteClose();
+                yield break;
+            }
+
+            int maulBefore = fixture.Roster.GetItemNumber(fixture.Weapon);
+            int hammerBefore = fixture.Roster.GetItemNumber(second);
+            row.ExecuteToggle();
+            yield return ScenarioStep.Ticks(2);
+
+            // The plan's own smelt actions, not the VM's input set.
+            RunPreview preview = PreviewOf(vm);
+            ctx.Check("leftout.preview", preview != null && !ReferenceEquals(preview, first), "the toggle re-planned (a new preview)", preview == null ? "null" : "ok");
+            if (preview == null)
+            {
+                vm.ExecuteClose();
+                yield break;
+            }
+
+            IEnumerable<SmeltAction> smelts = preview.Smelt.Actions.Concat(preview.Rest.Actions).ToList();
+            int maulSmelts = smelts.Count(a => a.StackKey == key);
+            int hammerSmelts = smelts.Count(a => a.StackKey == otherKey);
+            ctx.Check("leftout.not-planned", maulSmelts == 0, "no planned smelt (SMELT or REST SMELT) targets the left-out maul stack", maulSmelts + " smelts");
+            ctx.Check("leftout.other-planned", hammerSmelts > 0, "the other weapon stack still has planned smelts", hammerSmelts + " smelts");
+
+            bool header = vm.Actions.Any(r => r.IsHeader && r.ActionText.StartsWith("Left out", StringComparison.Ordinal));
+            bool leftOutRow = vm.Actions.Any(r => r.HasToggle && !r.IsIncluded && r.StackKey == key);
+            bool ticked = vm.Actions.Any(r => r.HasToggle && r.IsIncluded && r.StackKey == key);
+            ctx.Check("leftout.section", header && leftOutRow && !ticked, "'Left out' header and an unticked row for the stack, no ticked row left",
+                "header " + header + ", unticked row " + leftOutRow + ", ticked row " + ticked);
+            int headerIndex = vm.Actions.ToList().FindIndex(r => r.IsHeader && r.ActionText.StartsWith("Left out", StringComparison.Ordinal));
+            int refineIndex = vm.Actions.ToList().FindIndex(r => r.IsHeader && r.ActionText.StartsWith("2.", StringComparison.Ordinal));
+            ctx.Check("leftout.position", headerIndex >= 0 && (refineIndex < 0 || headerIndex < refineIndex),
+                "'Left out' comes before the Refining phase", "left out at " + headerIndex + ", refining at " + refineIndex);
+            ctx.Check("leftout.reasons-block", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "reason lines are well-formed", vm.Reasons.Count + " lines");
+
+            var connector = new RecordingConnector(fixture.Roster, fixture.SmithingModel);
+            RunPreview unfiltered = OverviewStaleScenario.Preview(connector);
+            ctx.Check("leftout.fingerprint", unfiltered.Fingerprint == preview.Fingerprint, "exclusions leave the fingerprint equal to the live state's",
+                preview.Fingerprint == unfiltered.Fingerprint ? "equal" : "differs");
+
+            foreach (ScenarioStep step in ctx.Screenshot("overview-left-out"))
+            {
+                yield return step;
+            }
+
+            // The confirmed path: what the confirmation's "Yes" calls (the dialog itself is not driven).
+            ctx.Check("leftout.can-execute", vm.CanExecute, "Execute is enabled for the plan without the stack", "CanExecute " + vm.CanExecute);
+            if (vm.CanExecute)
+            {
+                vm.RunConfirmed();
+                yield return ScenarioStep.Ticks(2);
+                int maulAfter = fixture.Roster.GetItemNumber(fixture.Weapon);
+                int hammerAfter = fixture.Roster.GetItemNumber(second);
+                ctx.Check("leftout.count-unchanged", maulAfter == maulBefore, "the left-out stack's count is unchanged", maulBefore + " -> " + maulAfter);
+                ctx.Check("leftout.other-smelted", hammerBefore - hammerAfter == hammerSmelts, "the other stack lost exactly the previewed smelts",
+                    hammerBefore + " -> " + hammerAfter + ", previewed " + hammerSmelts);
+                List<string> diffs = OverviewStaleScenario.StockDiffs(preview);
+                ctx.Check("leftout.stock-after", diffs.Count == 0, "live 9-material stock == preview.After.Stock", diffs.Count == 0 ? "equal" : string.Join("; ", diffs));
+
+                RunPreview replanned = PreviewOf(vm);
+                bool kept = replanned != null && !ReferenceEquals(replanned, preview) && replanned.ExcludedStacks.Contains(key)
+                    && vm.Actions.Any(r => r.HasToggle && !r.IsIncluded && r.StackKey == key);
+                ctx.Check("leftout.replanned", kept, "the window re-planned with the exclusion still applied and the stack still listed under Left out",
+                    replanned == null ? "no preview" : "new preview " + !ReferenceEquals(replanned, preview) + ", excluded " + replanned.ExcludedStacks.Contains(key));
+            }
+
+            vm.ExecuteClose();
+            yield return ScenarioStep.Ticks(2);
+            CheckAfterClose(ctx, "leftout.close", open);
+        }
+
+        // The owner's case: one smith at full stamina, Hardwood 1, every other material 0, no weapons. The reasons must name
+        // the missing weapons and the closest refine recipe with the live formula's counts, and never stamina.
+        private static IEnumerable<ScenarioStep> HardwoodPart(IScenarioContext ctx, OverviewFixture fixture)
+        {
+            // The roster was emptied by the empty part; the fixture's Restore removes this wood again.
+            fixture.RefillStamina();
+            fixture.Roster.AddToCounts(DefaultItems.HardWood, 1);
+            yield return ScenarioStep.Ticks(1);
+
+            var connector = new RecordingConnector(fixture.Roster, fixture.SmithingModel);
+            RunPreview preview = OverviewStaleScenario.Preview(connector);
+            IReadOnlyList<PlanGapReason> reasons = PlanGapAnalyzer.Analyze(preview, null, null);
+            PlanGapReason noWeapon = reasons.FirstOrDefault(r => r.Kind == PlanGapKind.NoSmeltableWeapon);
+            PlanGapReason refine = reasons.FirstOrDefault(r => r.Kind == PlanGapKind.NoRefineMaterials);
+            ctx.Check("hardwood.setup", preview.IsEmpty && preview.Before.Stock.Get(7) == 1, "empty plan with Hardwood exactly 1",
+                "empty " + preview.IsEmpty + ", wood " + preview.Before.Stock.Get(7));
+            ctx.Check("hardwood.no-weapon-reason", noWeapon != null, "analyzer reports 'no weapon to smelt'", string.Join(",", reasons.Select(r => r.Kind.ToString())));
+            ctx.Check("hardwood.refine-reason", refine != null, "analyzer reports the refine materials gap", string.Join(",", reasons.Select(r => r.Kind.ToString())));
+            ctx.Check("hardwood.no-stamina-reason", !reasons.Any(r => r.Kind == PlanGapKind.NoStaminaForRefine || r.Kind == PlanGapKind.SmeltBudgetTooSmall),
+                "no stamina reason kind", string.Join(",", reasons.Select(r => r.Kind.ToString())));
+
+            // The counts of the named recipe come from the live smith's formulas, not from the analyzer.
+            SmithSnapshot smith = preview.Before.Smiths.FirstOrDefault();
+            RefineFormulaSnapshot live = refine == null || smith == null ? null : smith.RefineFormulas.FirstOrDefault(f => f.FormulaIndex == refine.Recipe.FormulaIndex);
+            string expectedInputs = null;
+            if (live != null)
+            {
+                expectedInputs = live.Input1Count + " " + MaterialName(fixture, live.Input1);
+                if (live.HasSecondInput)
+                {
+                    expectedInputs += " + " + live.Input2Count + " " + MaterialName(fixture, live.Input2);
+                }
+            }
+
+            OpenState open = OpenState.Capture();
+            OpenFromTownMenu(ctx, "hardwood.window");
+            var holder = new ScreenRef();
+            foreach (ScenarioStep step in WaitForScreen(holder))
+            {
+                yield return step;
+            }
+
+            bool up = holder.Screen != null;
+            ctx.Check("hardwood.window.top", up, "SmithyOverviewScreen on top", up ? "ok" : "not up");
+            if (!up)
+            {
+                yield break;
+            }
+
+            SmithyOverviewVM vm = DataSource(holder.Screen);
+            yield return ScenarioStep.Ticks(2);
+            List<string> lines = vm.Reasons.Select(r => r.Text).ToList();
+            ctx.Check("hardwood.status", vm.StatusText == "Nothing to do right now." && !vm.CanExecute, "status 'Nothing to do right now.', Execute disabled", vm.StatusText + ", CanExecute " + vm.CanExecute);
+            ctx.Check("hardwood.window-no-weapon", lines.Any(l => l.StartsWith("Nothing to smelt: no weapon", StringComparison.Ordinal)), "a reason line says no weapon can be smelted", string.Join(" | ", lines));
+            ctx.Check("hardwood.window-refine-counts", expectedInputs != null && lines.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal) && l.Contains(expectedInputs)),
+                "a refine reason line names the recipe with the live formula's inputs '" + expectedInputs + "'", string.Join(" | ", lines));
+            ctx.Check("hardwood.window-no-stamina", !lines.Any(MentionsStamina), "no reason line mentions stamina", string.Join(" | ", lines));
+            foreach (ScenarioStep step in ctx.Screenshot("overview-empty-hardwood"))
+            {
+                yield return step;
+            }
+
+            vm.ExecuteClose();
+            yield return ScenarioStep.Ticks(2);
+            CheckAfterClose(ctx, "hardwood.close", open);
+
+            // Second state: Hardwood 2, no ore, no weapons. The charcoal recipe is applicable but makes no iron, so the
+            // refine phase is empty and must still say why (never only the fallback line).
+            fixture.Roster.AddToCounts(DefaultItems.HardWood, 1);
+            yield return ScenarioStep.Ticks(1);
+            RunPreview preview2 = OverviewStaleScenario.Preview(new RecordingConnector(fixture.Roster, fixture.SmithingModel));
+            IReadOnlyList<PlanGapReason> reasons2 = PlanGapAnalyzer.Analyze(preview2, null, null);
+            ctx.Check("hardwood2.setup", preview2.IsEmpty && preview2.Before.Stock.Get(7) == 2, "empty plan with Hardwood exactly 2",
+                "empty " + preview2.IsEmpty + ", wood " + preview2.Before.Stock.Get(7));
+            ctx.Check("hardwood2.refine-reason", reasons2.Any(r => r.Kind == PlanGapKind.NoRefineMaterials) && !reasons2.Any(r => r.Kind == PlanGapKind.NoReasonFound),
+                "refine reason kind is NoRefineMaterials and no reason is the fallback", string.Join(",", reasons2.Select(r => r.Kind.ToString())));
+
+            OpenState open2 = OpenState.Capture();
+            OpenFromTownMenu(ctx, "hardwood2.window");
+            var holder2 = new ScreenRef();
+            foreach (ScenarioStep step in WaitForScreen(holder2))
+            {
+                yield return step;
+            }
+
+            bool up2 = holder2.Screen != null;
+            ctx.Check("hardwood2.window.top", up2, "SmithyOverviewScreen on top", up2 ? "ok" : "not up");
+            if (!up2)
+            {
+                yield break;
+            }
+
+            SmithyOverviewVM vm2 = DataSource(holder2.Screen);
+            yield return ScenarioStep.Ticks(2);
+            List<string> lines2 = vm2.Reasons.Select(r => r.Text).ToList();
+            ctx.Check("hardwood2.window-refine", lines2.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal)) && !lines2.Any(l => l.StartsWith("No reason found", StringComparison.Ordinal)),
+                "a refine reason line is shown and no 'No reason found' line", string.Join(" | ", lines2));
+            vm2.ExecuteClose();
+            yield return ScenarioStep.Ticks(2);
+            CheckAfterClose(ctx, "hardwood2.close", open2);
+        }
+
+        private static string MaterialName(OverviewFixture fixture, int ordinal)
+        {
+            ItemObject item = fixture.SmithingModel.GetCraftingMaterialItem((CraftingMaterials)ordinal);
+            return item == null || item.Name == null ? ordinal.ToString() : item.Name.ToString();
         }
 
         // The screen keeps its VM private (production code is not edited for the test).

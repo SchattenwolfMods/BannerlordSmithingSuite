@@ -98,6 +98,12 @@ namespace SmithingSuite.Scenarios
             Roster.AddToCounts(DefaultItems.IronOre, IronOreCount);
         }
 
+        /// <summary>Main hero back to full stamina (a scenario part that executed a plan spent some).</summary>
+        public void RefillStamina()
+        {
+            _stamina.Apply(Hero);
+        }
+
         /// <summary>The state a closing window or a stale run must leave alone: every roster stack (item, modifier, amount) and every smith's stamina.</summary>
         public string Snapshot()
         {

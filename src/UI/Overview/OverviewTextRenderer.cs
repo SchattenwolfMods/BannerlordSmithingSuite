@@ -50,7 +50,19 @@ namespace SmithingSuite.UI.Overview
                 .ToString();
         }
 
-        public static string HeaderHint { get { return Localized("{=SmithingSuite_Overview_HeaderHint}The smelt share is set in the mod settings (MCM). Refining uses the stamina left over; leftover stamina is smelted at the end."); } }
+        public static string HeaderHint { get { return Localized("{=SmithingSuite_Overview_HeaderHint}Smelting may use up to this share of each smith's stamina; refining uses what is left. Change it in Mod Options > Smithing Suite > Production."); } }
+
+        public static string Explain { get { return Localized("{=SmithingSuite_Overview_Explain}The plan is made automatically from your party's inventory and each smith's stamina. Untick a weapon to keep it; the freed stamina goes to other work."); } }
+
+        public static string ToggleHint { get { return Localized("{=SmithingSuite_Overview_ToggleHint}Untick to keep this weapon stack out of the plan; the freed stamina goes to other work. Only while this window is open: to protect a stack permanently, lock it in the inventory."); } }
+        public static string ToggleHintLeftOut { get { return Localized("{=SmithingSuite_Overview_ToggleHintLeftOut}Tick to put this stack back into the plan. To protect a stack permanently, lock it in the inventory."); } }
+
+        public static string SectionLeftOut(int count)
+        {
+            return new TextObject("{=SmithingSuite_Overview_SectionLeftOut}Left out ({COUNT})", null)
+                .SetTextVariable("COUNT", count)
+                .ToString();
+        }
 
         public static string SectionSmiths { get { return Localized("{=SmithingSuite_Overview_SectionSmiths}Smiths"); } }
         public static string SectionActions { get { return Localized("{=SmithingSuite_Overview_SectionActions}Planned actions"); } }
@@ -82,7 +94,15 @@ namespace SmithingSuite.UI.Overview
                 .ToString();
         }
 
-        public static string StaminaHint { get { return Localized("{=SmithingSuite_Overview_StaminaHint}Smithing stamina: now / maximum -> after the plan. Click to see this smith's actions."); } }
+        public static string StaminaHint(int now, int max, int after, int smelts, int refines)
+        {
+            return new TextObject("{=SmithingSuite_Overview_StaminaHint}Smithing stamina: now {NOW} / maximum {MAX} -> {AFTER} after this plan. Planned: {COUNTS}. Click to see this smith's actions.", null)
+                .SetTextVariable("NOW", now)
+                .SetTextVariable("MAX", max)
+                .SetTextVariable("AFTER", after)
+                .SetTextVariable("COUNTS", Counts(smelts, refines))
+                .ToString();
+        }
 
         public static string Counts(int smelts, int refines)
         {
@@ -208,7 +228,7 @@ namespace SmithingSuite.UI.Overview
             {
                 case "CuriousSmelterPreferred": return Localized("{=SmithingSuite_Overview_ReasonCurious}Curious Smelter: may open new design parts");
                 case "PracticalSmelterPreferred": return Localized("{=SmithingSuite_Overview_ReasonPractical}Practical Smelter: cheaper smelts");
-                case "FallbackNoPerkedSmith": return Localized("{=SmithingSuite_Overview_ReasonNoPerked}Nobody in the party has the fitting perk");
+                case "FallbackNoPerkedSmith": return Localized("{=SmithingSuite_Overview_ReasonNoPerked}Any smith - nobody has a smelting perk");
                 case "FallbackPerkedSmithAtCapacity": return Localized("{=SmithingSuite_Overview_ReasonAtCapacity}Smiths with the fitting perk are out of stamina");
                 case "HigherYield": return Localized("{=SmithingSuite_Overview_ReasonYield}Highest yield");
                 case "LowerCost": return Localized("{=SmithingSuite_Overview_ReasonCost}Lowest stamina cost");
@@ -237,8 +257,8 @@ namespace SmithingSuite.UI.Overview
             }
         }
 
-        public static string ExecuteButton { get { return Localized("{=SmithingSuite_Overview_Execute}Execute plan"); } }
-        public static string ReplanButton { get { return Localized("{=SmithingSuite_Overview_Replan}Re-plan"); } }
+        public static string ExecuteButton { get { return Localized("{=SmithingSuite_Overview_Execute}Smelt and refine now"); } }
+        public static string ReplanButton { get { return Localized("{=SmithingSuite_Overview_Replan}Refresh"); } }
         public static string CloseButton { get { return Localized("{=SmithingSuite_Overview_Close}Close"); } }
 
         public static string ExecuteHint { get { return Localized("{=SmithingSuite_Overview_ExecuteHint}Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown."); } }
@@ -246,7 +266,7 @@ namespace SmithingSuite.UI.Overview
         public static string ReplanHint { get { return Localized("{=SmithingSuite_Overview_ReplanHint}Reads your party and inventory again and builds a fresh plan. Executes nothing."); } }
         public static string CloseHint { get { return Localized("{=SmithingSuite_Overview_CloseHint}Close the window. Nothing is executed."); } }
 
-        public static string ConfirmTitle { get { return Localized("{=SmithingSuite_Overview_ConfirmTitle}Execute plan"); } }
+        public static string ConfirmTitle { get { return Localized("{=SmithingSuite_Overview_ConfirmTitle}Smelt and refine now"); } }
 
         public static string ConfirmText(int smelts, int refines)
         {
@@ -256,10 +276,94 @@ namespace SmithingSuite.UI.Overview
                 .ToString();
         }
 
-        public static string EmptyPlan { get { return Localized("{=SmithingSuite_Overview_EmptyPlan}Nothing to do right now: nobody has the stamina and materials for smithing."); } }
+        public static string EmptyPlan { get { return Localized("{=SmithingSuite_Overview_EmptyPlan}Nothing to do right now."); } }
         public static string NoActionsForSmith { get { return Localized("{=SmithingSuite_Overview_NoActionsForSmith}This smith has nothing planned."); } }
         public static string NoBlocked { get { return Localized("{=SmithingSuite_Overview_NoBlocked}No stack is protected."); } }
         public static string NoSmiths { get { return Localized("{=SmithingSuite_Overview_NoSmiths}No smith in your party."); } }
+
+        /// <summary>One "why is nothing planned" line (<see cref="PlanGapAnalyzer"/>), with the real numbers.</summary>
+        public static string GapReason(PlanGapReason reason)
+        {
+            int charcoal = RefineRouting.Charcoal;
+            switch (reason.Kind)
+            {
+                case PlanGapKind.NoSmith:
+                    return Localized("{=SmithingSuite_Overview_Gap_NoSmith}Nothing to do: there is no smith in your party.");
+                case PlanGapKind.NoSmeltableWeapon:
+                    return Localized("{=SmithingSuite_Overview_Gap_NoWeapon}Nothing to smelt: no weapon that can be smelted is in your inventory.");
+                case PlanGapKind.AllStacksProtected:
+                    return new TextObject("{=SmithingSuite_Overview_Gap_AllProtected}Nothing to smelt: every weapon stack ({COUNT}) is protected - see Protected stacks.", null)
+                        .SetTextVariable("COUNT", reason.Count).ToString();
+                case PlanGapKind.AllStacksLeftOut:
+                    return Localized("{=SmithingSuite_Overview_Gap_AllLeftOut}Nothing to smelt: you left out every weapon stack.");
+                case PlanGapKind.SmeltShareZero:
+                    return Localized("{=SmithingSuite_Overview_Gap_ShareZero}Nothing to smelt: the smelt share is 0% (change it in Mod Options > Smithing Suite > Production).");
+                case PlanGapKind.SmeltNeedsCharcoal:
+                    return new TextObject("{=SmithingSuite_Overview_Gap_Charcoal}Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE}).", null)
+                        .SetTextVariable("NEED", reason.CharcoalNeed)
+                        .SetTextVariable("CHARCOAL", MaterialName(charcoal))
+                        .SetTextVariable("HAVE", reason.CharcoalHave)
+                        .SetTextVariable("WOOD_NEED", reason.HardwoodNeed)
+                        .SetTextVariable("WOOD", MaterialName(Wood))
+                        .SetTextVariable("WOOD_HAVE", reason.HardwoodHave).ToString();
+                case PlanGapKind.SmeltNeedsCharcoalNoRecipe:
+                    return new TextObject("{=SmithingSuite_Overview_Gap_CharcoalNoRecipe}Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more.", null)
+                        .SetTextVariable("NEED", reason.CharcoalNeed)
+                        .SetTextVariable("CHARCOAL", MaterialName(charcoal))
+                        .SetTextVariable("HAVE", reason.CharcoalHave).ToString();
+                case PlanGapKind.SmeltBudgetTooSmall:
+                    return new TextObject("{=SmithingSuite_Overview_Gap_Budget}Nothing to smelt: smelting may use {SHARE}% of each smith's stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}.", null)
+                        .SetTextVariable("SHARE", reason.SharePercent)
+                        .SetTextVariable("BUDGET", reason.Available)
+                        .SetTextVariable("NEEDED", reason.Needed).ToString();
+                case PlanGapKind.NoStaminaForRefine:
+                    return new TextObject("{=SmithingSuite_Overview_Gap_RefineStamina}Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}.", null)
+                        .SetTextVariable("STAMINA", reason.Available)
+                        .SetTextVariable("COST", reason.Needed).ToString();
+                case PlanGapKind.NoRefineMaterials:
+                    return RefineMaterialsGap(reason);
+                default:
+                    return Localized("{=SmithingSuite_Overview_Gap_None}No reason found - see the log");
+            }
+        }
+
+        private const int Wood = 7;
+
+        private static string RefineMaterialsGap(PlanGapReason reason)
+        {
+            RefineFormulaSnapshot formula = reason.Recipe;
+            string inputs = Join(Quantity(formula.Input1Count, formula.Input1),
+                formula.HasSecondInput ? Quantity(formula.Input2Count, formula.Input2) : null);
+            string outputs = Join(Quantity(formula.OutputCount, formula.Output),
+                formula.Output2Count > 0 ? Quantity(formula.Output2Count, formula.Output2) : null);
+            string recipe = new TextObject("{=SmithingSuite_Overview_Gap_Recipe}{INPUTS} -> {OUTPUTS}", null)
+                .SetTextVariable("INPUTS", inputs).SetTextVariable("OUTPUTS", outputs).ToString();
+
+            string shortfalls = null;
+            foreach (PlanGapShortfall shortfall in reason.Shortfalls)
+            {
+                string part = shortfall.MadeFromMaterial >= 0
+                    ? new TextObject("{=SmithingSuite_Overview_Gap_ShortMade}{COUNT} {NAME} (made from {WOOD_NEED} {WOOD}, you have {WOOD_HAVE})", null)
+                        .SetTextVariable("COUNT", shortfall.Missing)
+                        .SetTextVariable("NAME", MaterialName(shortfall.Material))
+                        .SetTextVariable("WOOD_NEED", shortfall.MadeFromNeed)
+                        .SetTextVariable("WOOD", MaterialName(shortfall.MadeFromMaterial))
+                        .SetTextVariable("WOOD_HAVE", shortfall.MadeFromHave).ToString()
+                    : new TextObject("{=SmithingSuite_Overview_Gap_Short}{COUNT} {NAME} (you have {HAVE})", null)
+                        .SetTextVariable("COUNT", shortfall.Missing)
+                        .SetTextVariable("NAME", MaterialName(shortfall.Material))
+                        .SetTextVariable("HAVE", shortfall.Have).ToString();
+                shortfalls = shortfalls == null
+                    ? part
+                    : new TextObject("{=SmithingSuite_Overview_Gap_And}{A} and {B}", null)
+                        .SetTextVariable("A", shortfalls).SetTextVariable("B", part).ToString();
+            }
+
+            return new TextObject("{=SmithingSuite_Overview_Gap_RefineMaterials}Nothing to refine: {RECIPE} needs {SHORTFALLS}.", null)
+                .SetTextVariable("RECIPE", recipe)
+                .SetTextVariable("SHORTFALLS", shortfalls ?? "")
+                .ToString();
+        }
 
         public static string StatusStale { get { return Localized("{=SmithingSuite_Overview_StatusStale}The situation changed - review the new plan"); } }
         public static string StatusDone { get { return Localized("{=SmithingSuite_Overview_StatusDone}Plan executed. The window shows what is left."); } }

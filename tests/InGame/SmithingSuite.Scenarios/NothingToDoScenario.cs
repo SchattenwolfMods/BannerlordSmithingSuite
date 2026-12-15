@@ -96,7 +96,7 @@ namespace SmithingSuite.Scenarios
             Dictionary<string, int> staminaBefore = CaptureStamina(crafting, smiths);
             int goldBefore = Hero.MainHero.Gold;
 
-            // Mirrors SmithingBehavior.SmithingTownConsequence, minus the menu/message plumbing.
+            // The direct engine-free run (the overview window plans and executes through the same SmithingRun), no window or message plumbing.
             RunReport report;
             SmithingLog.BeginRun("TestRig");
             try

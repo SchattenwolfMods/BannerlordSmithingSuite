@@ -16,12 +16,14 @@
 
   No literal display text: every string is a VM property fed from OverviewTextRenderer.
 
-  Layout (container 1300 x 940, content inset 35 top / 35 right for the corner close button):
+  Layout (container 1300 x 1020, content inset 35 top / 35 right for the corner close button):
     title + divider
+    explain line (what the window does, up to two lines)
     header line (settlement, smelt share)
-    middle:  smith list (left)            | selected smith's actions by phase (right)
+    middle:  smith list (left)            | selected smith's actions by phase (right); smelt rows and
+                                            left-out rows carry a vanilla checkbox (SPOptions.Checkbox.*)
     bottom:  material table (9 rows)      | protected stacks (collapsible)
-    status line (up to two lines), then buttons Re-plan / Execute plan / Close (Close = primary, rightmost)
+    reasons block (status line + up to three "why nothing" lines, room for five), then buttons Refresh / Smelt and refine now / Close (Close = primary, rightmost)
 -->
 <Prefab>
   <Window>
@@ -29,7 +31,7 @@
     <Widget Id="SmithyOverviewRoot" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.7">
       <Children>
 
-        <Widget Id="OverviewContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1300" SuggestedHeight="940" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Widget Id="OverviewContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1300" SuggestedHeight="1020" HorizontalAlignment="Center" VerticalAlignment="Center">
           <Children>
 
             <Widget Id="OverviewContent" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="35" MarginRight="35">
@@ -42,8 +44,11 @@
                 <TextWidget Id="OverviewTitle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="65" MarginTop="5" Text="@TitleText" Brush="Popup.Title.Text" />
                 <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" MarginTop="65" MarginLeft="-10" MarginRight="-10" Sprite="StdAssets\Popup\divider" />
 
+                <!--Explain line: what the window does-->
+                <RichTextWidget Id="OverviewExplain" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46" MarginTop="95" MarginLeft="30" MarginRight="30" Text="@ExplainText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Center" />
+
                 <!--Context line: settlement and smelt share-->
-                <Widget Id="OverviewHeader" DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" MarginTop="95" MarginLeft="30" MarginRight="30">
+                <Widget Id="OverviewHeader" DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" MarginTop="141" MarginLeft="30" MarginRight="30">
                   <Children>
                     <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@HeaderText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Center" />
                     <HintWidget DataSource="{HeaderHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
@@ -51,7 +56,7 @@
                 </Widget>
 
                 <!--Middle left: smith list-->
-                <Widget Id="SmithSection" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="470" SuggestedHeight="300" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="30" MarginTop="135">
+                <Widget Id="SmithSection" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="470" SuggestedHeight="270" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="30" MarginTop="178">
                   <Children>
                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Text="@SmithsSectionText" Brush="Clan.Subtitle.Text" />
                     <Widget Id="SmithField" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="32" Sprite="scrollable_field_9">
@@ -96,7 +101,7 @@
                 </Widget>
 
                 <!--Middle right: the selected smith's actions-->
-                <Widget Id="ActionSection" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="300" VerticalAlignment="Top" MarginLeft="520" MarginRight="30" MarginTop="135">
+                <Widget Id="ActionSection" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="270" VerticalAlignment="Top" MarginLeft="520" MarginRight="30" MarginTop="178">
                   <Children>
                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Text="@ActionsSectionText" Brush="Clan.Subtitle.Text" />
                     <Widget Id="ActionField" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="32" Sprite="scrollable_field_9">
@@ -111,9 +116,19 @@
                                       <Children>
                                         <!--Phase header row-->
                                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" MarginTop="6" IsVisible="@IsHeader" Text="@ActionText" Brush="Clan.Subtitle.Text" Brush.TextHorizontalAlignment="Left" />
-                                        <!--Action row: what, why, stamina-->
+                                        <!--Action row: checkbox (smelt and left-out rows), what, why, stamina-->
                                         <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsAction" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                           <Children>
+                                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="34" SuggestedHeight="28" MarginRight="10">
+                                              <Children>
+                                                <ButtonWidget Id="StackToggle" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="28" VerticalAlignment="Center" Brush="SPOptions.Checkbox.Empty.Button" IsVisible="@HasToggle" IsSelected="@IsIncluded" DominantSelectedState="true" Command.Click="ExecuteToggle">
+                                                  <Children>
+                                                    <BrushWidget Id="StackToggleTick" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsIncluded" Brush="SPOptions.Checkbox.Full.Button" />
+                                                    <HintWidget DataSource="{ToggleHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                                  </Children>
+                                                </ButtonWidget>
+                                              </Children>
+                                            </Widget>
                                             <RichTextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="290" MarginRight="10" Text="@ActionText" Brush="Popup.Description.Text" />
                                             <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="10" Text="@ReasonText" Brush="Popup.Description.Text" />
                                             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="110" SuggestedHeight="26" Text="@CostText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Right" />
@@ -141,7 +156,7 @@
                 </Widget>
 
                 <!--Bottom left: material table, 9 rows-->
-                <Widget Id="MaterialSection" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="620" SuggestedHeight="305" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="30" MarginTop="445">
+                <Widget Id="MaterialSection" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="620" SuggestedHeight="305" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="30" MarginTop="456">
                   <Children>
                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Text="@MaterialsSectionText" Brush="Clan.Subtitle.Text" />
                     <ListPanel Id="MaterialTable" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="32" MarginLeft="14" MarginRight="14" StackLayout.LayoutMethod="VerticalTopToBottom">
@@ -178,7 +193,7 @@
                 </Widget>
 
                 <!--Bottom right: protected stacks, collapsible-->
-                <Widget Id="BlockedSection" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="305" VerticalAlignment="Top" MarginLeft="670" MarginRight="30" MarginTop="445">
+                <Widget Id="BlockedSection" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="305" VerticalAlignment="Top" MarginLeft="670" MarginRight="30" MarginTop="456">
                   <Children>
                     <ButtonWidget Id="BlockedToggle" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteToggleBlocked">
                       <Children>
@@ -219,8 +234,17 @@
                   </Children>
                 </Widget>
 
-                <!--Status line: stale / done / refused / empty plan. Two lines fit (50 px) between the tables (end 750) and the footer (starts 823).-->
-                <RichTextWidget Id="StatusLine" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50" VerticalAlignment="Top" MarginTop="756" MarginLeft="30" MarginRight="30" IsVisible="@HasStatus" Text="@StatusText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Center" />
+                <!--Reasons block: the status line (stale / done / refused / empty plan) and up to three "why nothing" lines. Five lines of 24 px fit (124 px) between the tables (end 761) and the footer (starts 903).-->
+                <ListPanel Id="StatusLine" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="124" VerticalAlignment="Top" MarginTop="768" MarginLeft="30" MarginRight="30" StackLayout.LayoutMethod="VerticalTopToBottom">
+                  <Children>
+                    <RichTextWidget Id="StatusText" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@HasStatus" Text="@StatusText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Center" />
+                    <ListPanel Id="ReasonList" DataSource="{Reasons}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <ItemTemplate>
+                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Text="@Text" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Center" />
+                      </ItemTemplate>
+                    </ListPanel>
+                  </Children>
+                </ListPanel>
 
                 <!--Footer: secondary buttons left of the one primary (Close)-->
                 <ListPanel Id="Footer" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="64" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="30" MarginBottom="18" StackLayout.LayoutMethod="HorizontalLeftToRight">
@@ -235,7 +259,7 @@
 
                     <!--The button is disabled for an empty plan and a disabled widget gets no hover, so the wrapper (always enabled) carries the "why disabled" hint.
                         Enabled: hover lands on the button (deepest enabled widget), whose own hint shows; the wrapper's hint never fires.-->
-                    <Widget Id="ExecuteWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="250" SuggestedHeight="64" MarginRight="20">
+                    <Widget Id="ExecuteWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="420" SuggestedHeight="64" MarginRight="20">
                       <Children>
                         <ButtonWidget Id="ExecuteButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Cancel.Button.NineGrid" IsEnabled="@CanExecute" Command.Click="ExecuteRun">
                           <Children>

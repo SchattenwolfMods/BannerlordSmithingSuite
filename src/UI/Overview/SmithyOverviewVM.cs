@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
@@ -23,11 +24,17 @@ namespace SmithingSuite.UI.Overview
         private RunPreview _preview;
         private OverviewPresentation _presentation;
         private string _selectedHeroId;
+        private string _shownHeroId;
+
+        // Stack keys the player left out; lives only while the window is open (nothing is saved).
+        private readonly HashSet<string> _excluded = new HashSet<string>();
+        private string _firstReason = string.Empty;
 
         private MBBindingList<SmithRowVM> _smiths = new MBBindingList<SmithRowVM>();
         private MBBindingList<ActionRowVM> _actions = new MBBindingList<ActionRowVM>();
         private MBBindingList<MaterialRowVM> _materials = new MBBindingList<MaterialRowVM>();
         private MBBindingList<BlockedStackRowVM> _blockedStacks = new MBBindingList<BlockedStackRowVM>();
+        private MBBindingList<ReasonLineVM> _reasons = new MBBindingList<ReasonLineVM>();
         private string _headerText = string.Empty;
         private string _statusText = string.Empty;
         private string _emptyActionsText = string.Empty;
@@ -47,6 +54,7 @@ namespace SmithingSuite.UI.Overview
             _onClose = onClose;
 
             TitleText = OverviewTextRenderer.Title;
+            ExplainText = OverviewTextRenderer.Explain;
             SmithsSectionText = OverviewTextRenderer.SectionSmiths;
             ActionsSectionText = OverviewTextRenderer.SectionActions;
             MaterialsSectionText = OverviewTextRenderer.SectionMaterials;
@@ -60,7 +68,7 @@ namespace SmithingSuite.UI.Overview
             HeaderHint = new BasicTooltipViewModel(() => OverviewTextRenderer.HeaderHint);
             BlockedHint = new BasicTooltipViewModel(() => OverviewTextRenderer.BlockedHint);
             ExecuteHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ExecuteHint);
-            ExecuteDisabledHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ExecuteDisabledHint);
+            ExecuteDisabledHint = new BasicTooltipViewModel(() => _firstReason.Length > 0 ? _firstReason : OverviewTextRenderer.ExecuteDisabledHint);
             ReplanHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ReplanHint);
             CloseHint = new BasicTooltipViewModel(() => OverviewTextRenderer.CloseHint);
 
@@ -68,6 +76,9 @@ namespace SmithingSuite.UI.Overview
         }
 
         [DataSourceProperty] public string TitleText { get; }
+
+        /// <summary>The line under the title: what the window does.</summary>
+        [DataSourceProperty] public string ExplainText { get; }
         [DataSourceProperty] public string SmithsSectionText { get; }
         [DataSourceProperty] public string ActionsSectionText { get; }
         [DataSourceProperty] public string MaterialsSectionText { get; }
@@ -115,6 +126,14 @@ namespace SmithingSuite.UI.Overview
             set { Set(ref _blockedStacks, value, "BlockedStacks"); }
         }
 
+        /// <summary>Why a phase has nothing planned (<see cref="PlanGapAnalyzer"/>), up to three lines, below <see cref="StatusText"/>.</summary>
+        [DataSourceProperty]
+        public MBBindingList<ReasonLineVM> Reasons
+        {
+            get { return _reasons; }
+            set { Set(ref _reasons, value, "Reasons"); }
+        }
+
         [DataSourceProperty]
         public string HeaderText
         {
@@ -122,7 +141,7 @@ namespace SmithingSuite.UI.Overview
             set { Set(ref _headerText, value, "HeaderText"); }
         }
 
-        /// <summary>The line above the buttons: stale / done / refused / empty-plan message.</summary>
+        /// <summary>The first line of the block above the buttons: stale / done / refused / empty-plan message.</summary>
         [DataSourceProperty]
         public string StatusText
         {
@@ -266,8 +285,9 @@ namespace SmithingSuite.UI.Overview
                 RunConfirmed, null));
         }
 
-        /// <summary>Replays the shown plan. Stale -> new plan, nothing executed; success -> lines per hero, plan rebuilt in place.</summary>
-        private void RunConfirmed()
+        /// <summary>Replays the shown plan (what the confirmation's "Yes" calls). Stale -> new plan, nothing executed; success -> lines per hero, plan rebuilt in place.</summary>
+        // Public as a test seam for the rig; it skips the confirmation dialog.
+        public void RunConfirmed()
         {
             if (_preview == null || !CanExecute)
             {
@@ -313,7 +333,9 @@ namespace SmithingSuite.UI.Overview
             {
                 SmithingSuiteMcmSettings.Apply();
                 SmithingLog.BeginRun(_settlementName);
-                _preview = SmithingRun.Preview(_connector, SmithingBehavior.CreateRunOptions(), _trace);
+                _preview = SmithingRun.Preview(_connector, SmithingBehavior.CreateRunOptions(), _trace, _excluded);
+                // A stack that is gone (smelted, sold) cannot stay left out: forget its key.
+                _excluded.RemoveWhere(key => _preview.Before.Candidates.All(c => c.StackKey != key));
                 _presentation = OverviewPresentation.From(_preview);
                 Rebuild(status);
             }
@@ -337,6 +359,9 @@ namespace SmithingSuite.UI.Overview
             Actions = new MBBindingList<ActionRowVM>();
             Materials = new MBBindingList<MaterialRowVM>();
             BlockedStacks = new MBBindingList<BlockedStackRowVM>();
+            Reasons = new MBBindingList<ReasonLineVM>();
+            _firstReason = string.Empty;
+            _shownHeroId = null;
             HeaderText = string.Empty;
             BlockedHeaderText = string.Empty;
             HasNoActions = false;
@@ -357,7 +382,8 @@ namespace SmithingSuite.UI.Overview
                 smiths.Add(new SmithRowVM(smith.HeroId, smith.Name,
                     OverviewTextRenderer.Stamina(smith.StaminaNow, smith.StaminaMax, smith.StaminaAfter),
                     OverviewTextRenderer.Counts(smelts, smith.Actions.Count - smelts),
-                    OverviewTextRenderer.StaminaHint, OnSmithSelected));
+                    OverviewTextRenderer.StaminaHint(smith.StaminaNow, smith.StaminaMax, smith.StaminaAfter, smelts, smith.Actions.Count - smelts),
+                    OnSmithSelected));
             }
 
             Smiths = smiths;
@@ -390,8 +416,27 @@ namespace SmithingSuite.UI.Overview
             EmptyBlockedText = OverviewTextRenderer.NoBlocked;
             HasNoBlocked = p.Blocked.Count == 0;
 
+            var reasons = new MBBindingList<ReasonLineVM>();
+            foreach (PlanGapReason reason in PlanGapAnalyzer.Analyze(_preview, _excluded, SmithingLog.Line))
+            {
+                reasons.Add(new ReasonLineVM(OverviewTextRenderer.GapReason(reason)));
+            }
+
+            Reasons = reasons;
+            _firstReason = reasons.Count > 0 ? reasons[0].Text : string.Empty;
             CanExecute = !p.IsEmpty;
             StatusText = !string.IsNullOrEmpty(status) ? status : p.IsEmpty ? OverviewTextRenderer.EmptyPlan : string.Empty;
+        }
+
+        /// <summary>Leaves a stack out of the plan or brings it back, then plans again (the planner keeps charcoal consistent).</summary>
+        private void OnToggleStack(string stackKey)
+        {
+            if (!_excluded.Remove(stackKey))
+            {
+                _excluded.Add(stackKey);
+            }
+
+            Replan(string.Empty);
         }
 
         private void OnSmithSelected(SmithRowVM row)
@@ -412,8 +457,9 @@ namespace SmithingSuite.UI.Overview
                 row.IsSelected = row.HeroId == heroId;
             }
 
-            var rows = new MBBindingList<ActionRowVM>();
+            var rows = new List<ActionRowVM>();
             OverviewSmith smith = _presentation.Smiths.FirstOrDefault(s => s.HeroId == heroId);
+            bool leftOutAdded = false;
             if (smith != null)
             {
                 OverviewPhase? phase = null;
@@ -421,18 +467,90 @@ namespace SmithingSuite.UI.Overview
                 {
                     if (phase != group.Action.Phase)
                     {
+                        if (!leftOutAdded && group.Action.Phase != OverviewPhase.Smelt)
+                        {
+                            // Directly after the Smelting phase (or where it would be), before Refining.
+                            AddLeftOutRows(rows);
+                            leftOutAdded = true;
+                        }
+
                         phase = group.Action.Phase;
-                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase), string.Empty, string.Empty));
+                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase), string.Empty, string.Empty, OnToggleStack));
                     }
 
-                    rows.Add(new ActionRowVM(false, OverviewTextRenderer.Action(group), OverviewTextRenderer.Reason(group.Action.ReasonKey),
-                        OverviewTextRenderer.Cost(group.TotalStaminaCost)));
+                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group), OverviewTextRenderer.Reason(group.Action.ReasonKey),
+                        OverviewTextRenderer.Cost(group.TotalStaminaCost), OnToggleStack);
+                    if (group.Action.StackKey != null)
+                    {
+                        row.WithToggle(group.Action.StackKey, true, OverviewTextRenderer.ToggleHint);
+                    }
+
+                    rows.Add(row);
                 }
             }
 
-            Actions = rows;
+            if (!leftOutAdded)
+            {
+                AddLeftOutRows(rows);
+            }
+
+            ReplaceActions(rows, heroId);
             HasNoActions = rows.Count == 0;
             EmptyActionsText = _presentation.Smiths.Count == 0 ? OverviewTextRenderer.NoSmiths : OverviewTextRenderer.NoActionsForSmith;
+        }
+
+        /// <summary>The "Left out" section: one row per left-out stack, from the VM's own set (the plan no longer holds them).</summary>
+        private void AddLeftOutRows(List<ActionRowVM> rows)
+        {
+            List<SmeltCandidate> stacks = _preview.Before.Candidates.Where(c => _excluded.Contains(c.StackKey)).ToList();
+            if (stacks.Count == 0)
+            {
+                return;
+            }
+
+            rows.Add(new ActionRowVM(true, OverviewTextRenderer.SectionLeftOut(stacks.Count), string.Empty, string.Empty, OnToggleStack));
+            foreach (SmeltCandidate stack in stacks)
+            {
+                rows.Add(new ActionRowVM(false, OverviewTextRenderer.Stack(stack.Name, stack.Count, stack.Quality), string.Empty, string.Empty, OnToggleStack)
+                    .WithToggle(stack.StackKey, false, OverviewTextRenderer.ToggleHintLeftOut));
+            }
+        }
+
+        /// <summary>
+        /// Shows <paramref name="rows"/>. For the same smith the existing row view models are updated in place and only the
+        /// tail is added or removed, so the list's scroll position survives a toggle; another smith gets a fresh list.
+        /// </summary>
+        private void ReplaceActions(List<ActionRowVM> rows, string heroId)
+        {
+            if (_shownHeroId == heroId && Actions.Count > 0)
+            {
+                int shared = Math.Min(Actions.Count, rows.Count);
+                for (int i = 0; i < shared; i++)
+                {
+                    Actions[i].CopyFrom(rows[i]);
+                }
+
+                while (Actions.Count > rows.Count)
+                {
+                    Actions.RemoveAt(Actions.Count - 1);
+                }
+
+                for (int i = shared; i < rows.Count; i++)
+                {
+                    Actions.Add(rows[i]);
+                }
+
+                return;
+            }
+
+            var fresh = new MBBindingList<ActionRowVM>();
+            foreach (ActionRowVM row in rows)
+            {
+                fresh.Add(row);
+            }
+
+            Actions = fresh;
+            _shownHeroId = heroId;
         }
     }
 }

@@ -4,10 +4,7 @@
     <tag language="English" />
   </tags>
   <strings>
-    <string id="SmithingSuite_MenuOption" text="Smelt and refine at the smithy" />
     <string id="SmithingSuite_HeroSummary" text="{HERO} smelted {SMELTED} {?(SMELTED &gt; 1)}items{?}item{\?} and refined {REFINED} {?(REFINED &gt; 1)}items{?}item{\?}, spending {STAMINA} stamina." />
-    <string id="SmithingSuite_NothingToDo" text="Nobody in your party has the stamina or materials to smith right now." />
-    <string id="SmithingSuite_ActionsRefused" text="The game refused every planned smithing action. Check the inventory locks and try again." />
     <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
 
     <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
@@ -120,7 +117,11 @@
 
     <string id="SmithingSuite_Overview_Title" text="Smithy overview" />
     <string id="SmithingSuite_Overview_Header" text="{SETTLEMENT} - smelting may use up to {SHARE}% of each smith&#x27;s stamina" />
-    <string id="SmithingSuite_Overview_HeaderHint" text="The smelt share is set in the mod settings (MCM). Refining uses the stamina left over; leftover stamina is smelted at the end." />
+    <string id="SmithingSuite_Overview_HeaderHint" text="Smelting may use up to this share of each smith&#x27;s stamina; refining uses what is left. Change it in Mod Options &gt; Smithing Suite &gt; Production." />
+    <string id="SmithingSuite_Overview_Explain" text="The plan is made automatically from your party&#x27;s inventory and each smith&#x27;s stamina. Untick a weapon to keep it; the freed stamina goes to other work." />
+    <string id="SmithingSuite_Overview_ToggleHint" text="Untick to keep this weapon stack out of the plan; the freed stamina goes to other work. Only while this window is open: to protect a stack permanently, lock it in the inventory." />
+    <string id="SmithingSuite_Overview_ToggleHintLeftOut" text="Tick to put this stack back into the plan. To protect a stack permanently, lock it in the inventory." />
+    <string id="SmithingSuite_Overview_SectionLeftOut" text="Left out ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Smiths" />
     <string id="SmithingSuite_Overview_SectionActions" text="Planned actions" />
     <string id="SmithingSuite_Overview_SectionMaterials" text="Materials" />
@@ -133,7 +134,7 @@
     <string id="SmithingSuite_Overview_ColChange" text="Change" />
     <string id="SmithingSuite_Overview_MaterialHint" text="Stock in your inventory now, and as simulated after the whole plan has run." />
     <string id="SmithingSuite_Overview_Stamina" text="{NOW} / {MAX} -&gt; {AFTER}" />
-    <string id="SmithingSuite_Overview_StaminaHint" text="Smithing stamina: now / maximum -&gt; after the plan. Click to see this smith&#x27;s actions." />
+    <string id="SmithingSuite_Overview_StaminaHint" text="Smithing stamina: now {NOW} / maximum {MAX} -&gt; {AFTER} after this plan. Planned: {COUNTS}. Click to see this smith&#x27;s actions." />
     <string id="SmithingSuite_Overview_Counts" text="{SMELTS} {?(SMELTS &gt; 1)}smelts{?}smelt{\?}, {REFINES} {?(REFINES &gt; 1)}refines{?}refine{\?}" />
     <string id="SmithingSuite_Overview_PhaseSmelt" text="1. Smelting" />
     <string id="SmithingSuite_Overview_PhaseRefine" text="2. Refining" />
@@ -154,7 +155,7 @@
     <string id="SmithingSuite_Overview_Plus" text="{A} + {B}" />
     <string id="SmithingSuite_Overview_ReasonCurious" text="Curious Smelter: may open new design parts" />
     <string id="SmithingSuite_Overview_ReasonPractical" text="Practical Smelter: cheaper smelts" />
-    <string id="SmithingSuite_Overview_ReasonNoPerked" text="Nobody in the party has the fitting perk" />
+    <string id="SmithingSuite_Overview_ReasonNoPerked" text="Any smith - nobody has a smelting perk" />
     <string id="SmithingSuite_Overview_ReasonAtCapacity" text="Smiths with the fitting perk are out of stamina" />
     <string id="SmithingSuite_Overview_ReasonYield" text="Highest yield" />
     <string id="SmithingSuite_Overview_ReasonCost" text="Lowest stamina cost" />
@@ -165,14 +166,14 @@
     <string id="SmithingSuite_Overview_BlockCrafted" text="Smithed by you" />
     <string id="SmithingSuite_Overview_BlockQuality" text="Fine quality or better" />
     <string id="SmithingSuite_Overview_BlockValue" text="Above the value limit" />
-    <string id="SmithingSuite_Overview_Execute" text="Execute plan" />
-    <string id="SmithingSuite_Overview_Replan" text="Re-plan" />
+    <string id="SmithingSuite_Overview_Execute" text="Smelt and refine now" />
+    <string id="SmithingSuite_Overview_Replan" text="Refresh" />
     <string id="SmithingSuite_Overview_Close" text="Close" />
     <string id="SmithingSuite_Overview_ExecuteHint" text="Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown." />
     <string id="SmithingSuite_Overview_ExecuteDisabledHint" text="Nothing to do: nobody has the stamina or materials, or every stack is protected." />
     <string id="SmithingSuite_Overview_ReplanHint" text="Reads your party and inventory again and builds a fresh plan. Executes nothing." />
     <string id="SmithingSuite_Overview_CloseHint" text="Close the window. Nothing is executed." />
-    <string id="SmithingSuite_Overview_EmptyPlan" text="Nothing to do right now: nobody has the stamina and materials for smithing." />
+    <string id="SmithingSuite_Overview_EmptyPlan" text="Nothing to do right now." />
     <string id="SmithingSuite_Overview_NoActionsForSmith" text="This smith has nothing planned." />
     <string id="SmithingSuite_Overview_NoBlocked" text="No stack is protected." />
     <string id="SmithingSuite_Overview_NoSmiths" text="No smith in your party." />
@@ -180,10 +181,25 @@
     <string id="SmithingSuite_Overview_StatusDone" text="Plan executed. The window shows what is left." />
     <string id="SmithingSuite_Overview_StatusFailed" text="Smithing was interrupted." />
     <string id="SmithingSuite_Overview_StatusRefused" text="Plan executed, but the game refused {COUNT} planned {?(COUNT &gt; 1)}actions{?}action{\?}. Check the inventory locks." />
-    <string id="SmithingSuite_Overview_ConfirmTitle" text="Execute plan" />
+    <string id="SmithingSuite_Overview_ConfirmTitle" text="Smelt and refine now" />
     <string id="SmithingSuite_Overview_ConfirmText" text="Smelt {SMELTS} {?(SMELTS &gt; 1)}items{?}item{\?} and refine {REFINES} {?(REFINES &gt; 1)}times{?}time{\?}? Smelting cannot be undone." />
     <string id="SmithingSuite_Overview_ReasonUnknown" text="No reason available" />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Refine (details unavailable)" />
     <string id="SmithingSuite_Overview_MenuOption" text="Plan smithing..." />
+    <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nothing to do: there is no smith in your party." />
+    <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nothing to smelt: no weapon that can be smelted is in your inventory." />
+    <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nothing to smelt: every weapon stack ({COUNT}) is protected - see Protected stacks." />
+    <string id="SmithingSuite_Overview_Gap_AllLeftOut" text="Nothing to smelt: you left out every weapon stack." />
+    <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nothing to smelt: the smelt share is 0% (change it in Mod Options &gt; Smithing Suite &gt; Production)." />
+    <string id="SmithingSuite_Overview_Gap_Charcoal" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE})." />
+    <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more." />
+    <string id="SmithingSuite_Overview_Gap_Budget" text="Nothing to smelt: smelting may use {SHARE}% of each smith&#x27;s stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}." />
+    <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}." />
+    <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nothing to refine: {RECIPE} needs {SHORTFALLS}." />
+    <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
+    <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (you have {HAVE})" />
+    <string id="SmithingSuite_Overview_Gap_ShortMade" text="{COUNT} {NAME} (made from {WOOD_NEED} {WOOD}, you have {WOOD_HAVE})" />
+    <string id="SmithingSuite_Overview_Gap_And" text="{A} and {B}" />
+    <string id="SmithingSuite_Overview_Gap_None" text="No reason found - see the log" />
   </strings>
 </base>

@@ -39,9 +39,13 @@ namespace SmithingSuite.Logic
         /// <summary>Quality of the smelted stack (Common for refines), so a Fine and a plain stack of one item differ.</summary>
         public ItemQualityLevel Quality { get; }
 
+        /// <summary>The smelted stack's <see cref="SmeltCandidate.StackKey"/>; null for refine rows.</summary>
+        public string StackKey { get; }
+
         public OverviewAction(OverviewPhase phase, string heroId, string verbKey, string target, RefineFormulaSnapshot formula, string reasonKey, int staminaCost,
-            ItemQualityLevel quality = ItemQualityLevel.Common)
+            ItemQualityLevel quality = ItemQualityLevel.Common, string stackKey = null)
         {
+            StackKey = stackKey;
             Quality = quality;
             Phase = phase;
             HeroId = heroId;
@@ -195,7 +199,7 @@ namespace SmithingSuite.Logic
                 SmeltCandidate stack = preview.Before.Candidates.FirstOrDefault(c => c.StackKey == action.StackKey);
                 rows.Add(new OverviewAction(phase, action.HeroId, "Smelt", stack != null ? stack.Name : action.ItemId, null,
                     action.Reason.ToString(), smith.SmeltEnergyCost,
-                    stack != null ? stack.Quality : ItemQualityLevel.Common));
+                    stack != null ? stack.Quality : ItemQualityLevel.Common, action.StackKey));
             }
         }
 

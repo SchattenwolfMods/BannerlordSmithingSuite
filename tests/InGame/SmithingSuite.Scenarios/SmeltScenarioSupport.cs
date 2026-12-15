@@ -48,8 +48,8 @@ namespace SmithingSuite.Scenarios
         }
 
         /// <summary>
-        /// Mirrors SmithingBehavior.SmithingTownConsequence, minus the menu/message plumbing, with the
-        /// exact run options the menu run uses (including the MCM -> config bridge of the value limit).
+        /// Runs SmithingRun.Execute directly (no window or message plumbing), with the
+        /// exact run options the overview window uses (including the MCM -> config bridge of the value limit).
         /// </summary>
         public static RunReport Run(ISmithingConnector connector, ISmithingTrace trace)
         {

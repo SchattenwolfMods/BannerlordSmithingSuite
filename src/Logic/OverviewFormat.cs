@@ -34,7 +34,7 @@ namespace SmithingSuite.Logic
             return delta.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Folds ADJACENT actions that agree in phase, verb, target, formula, reason and quality; order is kept.</summary>
+        /// <summary>Folds ADJACENT actions that agree in phase, verb, target, formula, reason, quality and stack; order is kept.</summary>
         public static IReadOnlyList<OverviewActionGroup> Group(IReadOnlyList<OverviewAction> actions)
         {
             var groups = new List<OverviewActionGroup>();
@@ -73,7 +73,7 @@ namespace SmithingSuite.Logic
             int formulaA = a.Formula != null ? a.Formula.FormulaIndex : -1;
             int formulaB = b.Formula != null ? b.Formula.FormulaIndex : -1;
             return a.Phase == b.Phase && a.VerbKey == b.VerbKey && a.Target == b.Target && formulaA == formulaB
-                && a.ReasonKey == b.ReasonKey && a.Quality == b.Quality;
+                && a.ReasonKey == b.ReasonKey && a.Quality == b.Quality && a.StackKey == b.StackKey;
         }
     }
 }

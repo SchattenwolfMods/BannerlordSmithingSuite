@@ -6,8 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The town menu has one Smithing Suite entry, "Plan smithing...", directly after "Enter smithy".
+  The one-click option "Smelt and refine at the smithy" is removed; smelting and refining now run
+  from the overview window.
+- Smithy overview: "Re-plan" is now "Refresh", "Execute plan" is now "Smelt and refine now", and the
+  smelt reason "Nobody in the party has the fitting perk" reads "Any smith - nobody has a smelting perk".
+
 ### Added
 
+- Smithy overview: a line under the title says that the plan is made automatically; when a phase has
+  nothing to do, up to three lines say why with the real numbers; each weapon stack has a checkbox
+  to leave it out of the plan (the plan is rebuilt, left-out stacks are listed under "Left out",
+  nothing is saved); tooltips on the smith rows, the smelt share, the checkboxes and Refresh.
 - Smithy overview window (town option "Plan smithing..."): shows the planned run per smith with
   stamina now and after, every smelt and refine with its reason, the material table before and
   after, and the protected stacks with their reason. Execute asks for confirmation and runs exactly

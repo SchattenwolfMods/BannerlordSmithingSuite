@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SmithingSuite.Logic
 {
@@ -69,8 +70,15 @@ namespace SmithingSuite.Logic
         /// and materials the earlier ones leave - the same thing the live run saw, because the
         /// planners are the same and <see cref="RunState"/> applies the same costs and outputs.
         /// </summary>
-        public static RunPreview Preview(ISmithingConnector connector, SmithingRunOptions options, ISmithingTrace trace)
+        /// <param name="excludedStacks">
+        /// Stack keys (<see cref="SmeltCandidate.StackKey"/>) the player left out: no smith smelts them
+        /// in either smelt phase, and the charcoal refines follow the remaining smelts. A planning
+        /// input only - <see cref="RunPreview.Before"/> and the fingerprint stay unfiltered. Null = none.
+        /// </param>
+        public static RunPreview Preview(
+            ISmithingConnector connector, SmithingRunOptions options, ISmithingTrace trace, IEnumerable<string> excludedStacks = null)
         {
+            var excluded = new HashSet<string>(excludedStacks ?? new string[0]);
             options = options ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
 
             RunState before = RunState.Read(connector);
@@ -82,7 +90,7 @@ namespace SmithingSuite.Logic
             // smelts are paid from the same share (D1).
             trace.Section("SMELT phase");
             trace.SmithPool(before.Smiths);
-            SmeltPlan smelt = PlanSmelts(before, options, trace, applyShare: true);
+            SmeltPlan smelt = PlanSmelts(before, options, trace, excluded, applyShare: true);
             RunState afterSmelt = before.Apply(smelt);
 
             // REFINE against the post-smelt state: stamina and stock both changed by smelting.
@@ -114,7 +122,7 @@ namespace SmithingSuite.Logic
             else
             {
                 trace.SmithPool(afterRefine.Smiths);
-                rest = PlanSmelts(afterRefine, options, trace, applyShare: false);
+                rest = PlanSmelts(afterRefine, options, trace, excluded, applyShare: false);
                 after = afterRefine.Apply(rest);
             }
 
@@ -128,7 +136,7 @@ namespace SmithingSuite.Logic
                 }
             }
 
-            return new RunPreview(smelt, refine, rest, before, after, blocked, options);
+            return new RunPreview(smelt, refine, rest, before, after, blocked, options, excluded);
         }
 
         /// <summary>
@@ -242,7 +250,8 @@ namespace SmithingSuite.Logic
 
         // Shared by both smelt phases, so the charcoal rule and the guards can never differ
         // between them.
-        private static SmeltPlan PlanSmelts(RunState state, SmithingRunOptions options, ISmithingTrace trace, bool applyShare)
+        private static SmeltPlan PlanSmelts(
+            RunState state, SmithingRunOptions options, ISmithingTrace trace, ISet<string> excluded, bool applyShare)
         {
             IReadOnlyList<SmithSnapshot> smiths = state.Smiths;
             if (applyShare)
@@ -253,7 +262,16 @@ namespace SmithingSuite.Logic
             trace.SmeltCandidates(state.Candidates, options.GuardRules);
             trace.MaterialStockSnapshot("Material stock", state.Stock);
 
-            SmeltPlan plan = SmeltPlanner.Plan(smiths, state.Candidates, state.Stock, options.GuardRules);
+            // Left-out stacks are dropped before planning, so the planner's charcoal simulation only
+            // sees the smelts that remain; the trace above still lists every stack.
+            IReadOnlyList<SmeltCandidate> candidates = state.Candidates;
+            if (excluded.Count > 0)
+            {
+                candidates = state.Candidates.Where(c => !excluded.Contains(c.StackKey)).ToList();
+                trace.Line("Left out by the player: " + excluded.Count + " stack(s) not planned for smelting.");
+            }
+
+            SmeltPlan plan = SmeltPlanner.Plan(smiths, candidates, state.Stock, options.GuardRules);
             trace.SmeltPlanResult(plan, smiths, state.Candidates);
             return plan;
         }

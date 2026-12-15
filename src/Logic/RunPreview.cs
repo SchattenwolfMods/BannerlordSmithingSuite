@@ -38,6 +38,12 @@ namespace SmithingSuite.Logic
         /// <summary>The options this plan was computed with (share and guard rules).</summary>
         public SmithingRunOptions Options { get; }
 
+        /// <summary>
+        /// Stack keys the player left out of this plan (a planning input; <see cref="Before"/> and the
+        /// fingerprint are unfiltered). Never null.
+        /// </summary>
+        public IReadOnlyCollection<string> ExcludedStacks { get; }
+
         public int SmeltSharePercent => Options.SmeltSharePercent;
 
         /// <summary><see cref="RunFingerprint"/> of <see cref="Before"/>.</summary>
@@ -49,7 +55,7 @@ namespace SmithingSuite.Logic
 
         public RunPreview(
             SmeltPlan smelt, RefinePlan refine, SmeltPlan rest, RunState before, RunState after,
-            IReadOnlyList<BlockedStack> blocked, SmithingRunOptions options)
+            IReadOnlyList<BlockedStack> blocked, SmithingRunOptions options, IEnumerable<string> excludedStacks = null)
         {
             Smelt = smelt;
             Refine = refine;
@@ -58,6 +64,7 @@ namespace SmithingSuite.Logic
             After = after;
             Blocked = blocked;
             Options = options;
+            ExcludedStacks = new List<string>(excludedStacks ?? new string[0]).AsReadOnly();
             Fingerprint = RunFingerprint.Of(before);
         }
     }

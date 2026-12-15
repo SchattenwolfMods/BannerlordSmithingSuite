@@ -34,16 +34,7 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(1);
 
                 var connector = new RecordingConnector(fixture.Roster, fixture.SmithingModel);
-                RunPreview preview = null;
-                SmithingLog.BeginRun("TestRig");
-                try
-                {
-                    preview = SmithingRun.Preview(connector, SmithingBehavior.CreateRunOptions(), new SmithingLogTrace());
-                }
-                finally
-                {
-                    SmithingLog.EndRun();
-                }
+                RunPreview preview = Preview(connector);
 
                 // The scenario must be able to fail: a stale check on an empty plan would be vacuous.
                 bool hasSmelt = preview.Smelt.Actions.Count > 0;
@@ -75,16 +66,7 @@ namespace SmithingSuite.Scenarios
                     afterStale == beforeStale ? "identical" : "before " + beforeStale + " / after " + afterStale);
 
                 // A fresh preview executes for real.
-                RunPreview fresh = null;
-                SmithingLog.BeginRun("TestRig");
-                try
-                {
-                    fresh = SmithingRun.Preview(connector, SmithingBehavior.CreateRunOptions(), new SmithingLogTrace());
-                }
-                finally
-                {
-                    SmithingLog.EndRun();
-                }
+                RunPreview fresh = Preview(connector);
 
                 List<string> planned = PlannedSequence(fresh);
                 ctx.Check("fresh.plan-non-empty", planned.Count > 0, "fresh preview has planned actions", planned.Count.ToString());
@@ -109,16 +91,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("ac12.all-succeeded", connector.Actions.All(a => a.Succeeded), "every executed action succeeded",
                     connector.Actions.Count(a => !a.Succeeded) + " refused");
 
-                MaterialStock live = new SmithingConnector().GetMaterialStock();
-                var diffs = new List<string>();
-                for (int material = 0; material < SmeltScenarioSupport.CraftingMaterialCount; material++)
-                {
-                    if (live.Get(material) != fresh.After.Stock.Get(material))
-                    {
-                        diffs.Add("[" + material + "] live " + live.Get(material) + " vs simulated " + fresh.After.Stock.Get(material));
-                    }
-                }
-
+                List<string> diffs = StockDiffs(fresh);
                 ctx.Check("ac12.stock-after", diffs.Count == 0, "live 9-material stock == preview.After.Stock",
                     diffs.Count == 0 ? "equal" : string.Join("; ", diffs));
             }
@@ -128,8 +101,38 @@ namespace SmithingSuite.Scenarios
             }
         }
 
+        // The same call the window's Preview makes (SmithyOverviewVM.Replan), without the window.
+        internal static RunPreview Preview(ISmithingConnector connector, IEnumerable<string> excludedStacks = null)
+        {
+            SmithingLog.BeginRun("TestRig");
+            try
+            {
+                return SmithingRun.Preview(connector, SmithingBehavior.CreateRunOptions(), new SmithingLogTrace(), excludedStacks);
+            }
+            finally
+            {
+                SmithingLog.EndRun();
+            }
+        }
+
+        /// <summary>Material ordinals whose live stock differs from the preview's simulated "after" stock.</summary>
+        internal static List<string> StockDiffs(RunPreview preview)
+        {
+            MaterialStock live = new SmithingConnector().GetMaterialStock();
+            var diffs = new List<string>();
+            for (int material = 0; material < SmeltScenarioSupport.CraftingMaterialCount; material++)
+            {
+                if (live.Get(material) != preview.After.Stock.Get(material))
+                {
+                    diffs.Add("[" + material + "] live " + live.Get(material) + " vs simulated " + preview.After.Stock.Get(material));
+                }
+            }
+
+            return diffs;
+        }
+
         // The same call the window's Execute button makes (SmithyOverviewVM.ExecuteRun).
-        private static RunOutcome Execute(ISmithingConnector connector, RunPreview preview)
+        internal static RunOutcome Execute(ISmithingConnector connector, RunPreview preview)
         {
             SmithingLog.BeginRun("TestRig");
             try
@@ -143,7 +146,7 @@ namespace SmithingSuite.Scenarios
         }
 
         // Replay order of SmithingRun.Replay: smelt-phase charcoal refines, smelts, refines, rest-phase charcoal refines, rest smelts.
-        private static List<string> PlannedSequence(RunPreview preview)
+        internal static List<string> PlannedSequence(RunPreview preview)
         {
             var sequence = new List<string>();
             AddPhase(sequence, preview.Smelt);
@@ -174,12 +177,12 @@ namespace SmithingSuite.Scenarios
             return "refine " + action.HeroId + " -> [" + action.FormulaIndex + "]";
         }
 
-        private static string Describe(ObservedAction action)
+        internal static string Describe(ObservedAction action)
         {
             return (action.IsSmelt ? "smelt " : "refine ") + action.HeroId + " -> " + action.Target;
         }
 
-        private static string FirstDifference(List<string> planned, List<string> executed)
+        internal static string FirstDifference(List<string> planned, List<string> executed)
         {
             for (int i = 0; i < System.Math.Max(planned.Count, executed.Count); i++)
             {

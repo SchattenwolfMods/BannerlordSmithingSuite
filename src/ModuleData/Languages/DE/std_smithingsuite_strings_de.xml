@@ -106,17 +106,25 @@
     <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="Wie stark die Handhabung in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
 
     <string id="SmithingSuite_Overview_Title" text="Schmiede-Übersicht" />
-    <string id="SmithingSuite_Overview_Header" text="{SETTLEMENT} - Einschmelzen darf bis zu {SHARE} % der Ausdauer jedes Schmieds verbrauchen" />
-    <string id="SmithingSuite_Overview_HeaderHint" text="Einschmelzen darf bis zu diesem Anteil der Ausdauer jedes Schmieds verbrauchen; Veredeln nutzt den Rest. Änderbar unter Mod-Optionen &gt; Smithing Suite &gt; Produktion." />
+    <string id="SmithingSuite_Overview_SmeltShare" text="Zuerst einschmelzen: {SHARE} % der Ausdauer" />
+    <string id="SmithingSuite_Overview_SmeltShareHint" text="Jeder Schmied verbraucht zuerst bis zu {SHARE} % seiner Ausdauer fürs Einschmelzen und veredelt danach. Ausdauer, die nach dem Veredeln übrig bleibt, geht in weiteres Einschmelzen. 0 schaltet das Einschmelzen ab. Gleiche Einstellung wie in den Mod-Optionen." />
+    <string id="SmithingSuite_Overview_PlanTitle" text="Plan für {SMITH}" />
+    <string id="SmithingSuite_Overview_PlanSubtitle" text="Haken entfernen, um eine Waffe zu behalten" />
+    <string id="SmithingSuite_Overview_PlanHint" text="Was der gewählte Schmied tun wird, in der Reihenfolge der Ausführung. Entferne den Haken bei einer Waffe, um sie aus dem Plan zu nehmen; die frei gewordene Ausdauer geht in andere Arbeit." />
+    <string id="SmithingSuite_Overview_PlanStamina" text="{USED} von {NOW} Ausdauer" />
+    <string id="SmithingSuite_Overview_PlanStaminaHint" text="Schmiede-Ausdauer, die dieser Plan verbraucht, von der aktuellen Ausdauer des gewählten Schmieds." />
+    <string id="SmithingSuite_Overview_WholeParty" text="ganze Gruppe" />
+    <string id="SmithingSuite_Overview_WholePartyHint" text="Die Tabelle addiert die Pläne aller Schmiede: Bestand in deinem Inventar jetzt und nach dem gesamten Plan. Unveränderte Materialien sind abgedunkelt." />
+    <string id="SmithingSuite_Overview_SectionBlocked" text="Geschützt ({COUNT})" />
+    <string id="SmithingSuite_Overview_BlockedShow" text="Anzeigen" />
+    <string id="SmithingSuite_Overview_BlockedHide" text="Ausblenden" />
+    <string id="SmithingSuite_Overview_BlockedToggleHint" text="Zeigt oder verbirgt die Liste der geschützten Stapel." />
     <string id="SmithingSuite_Overview_Explain" text="Der Plan entsteht automatisch aus dem Inventar deiner Gruppe und der Ausdauer jedes Schmieds. Entferne den Haken bei einer Waffe, um sie zu behalten; die frei gewordene Ausdauer geht in andere Arbeit." />
     <string id="SmithingSuite_Overview_ToggleHint" text="Haken entfernen, um diesen Waffenstapel aus dem Plan zu nehmen; die frei gewordene Ausdauer geht in andere Arbeit. Gilt nur, solange das Fenster offen ist: Um einen Stapel dauerhaft zu schützen, sperre ihn im Inventar." />
     <string id="SmithingSuite_Overview_ToggleHintLeftOut" text="Anhaken, um diesen Stapel wieder in den Plan aufzunehmen. Um einen Stapel dauerhaft zu schützen, sperre ihn im Inventar." />
     <string id="SmithingSuite_Overview_SectionLeftOut" text="Ausgelassen ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Schmiede" />
-    <string id="SmithingSuite_Overview_SectionActions" text="Geplante Aktionen" />
-    <string id="SmithingSuite_Overview_SectionMaterials" text="Materialien" />
-    <string id="SmithingSuite_Overview_SectionBlockedOpen" text="Geschützt ({COUNT}) - ausblenden" />
-    <string id="SmithingSuite_Overview_SectionBlockedClosed" text="Geschützt ({COUNT}) - einblenden" />
+    <string id="SmithingSuite_Overview_SectionMaterials" text="Auswirkung auf Materialien" />
     <string id="SmithingSuite_Overview_BlockedHint" text="Stapel, die der Plan nie einschmilzt, mit Grund. Das Wertlimit stellst du in den Mod-Einstellungen ein." />
     <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
     <string id="SmithingSuite_Overview_ColBefore" text="Vorher" />
@@ -151,7 +159,7 @@
     <string id="SmithingSuite_Overview_ReasonCost" text="Geringste Ausdauerkosten" />
     <string id="SmithingSuite_Overview_ReasonRoster" text="Gleiches Ergebnis, erster in der Gruppenreihenfolge" />
     <string id="SmithingSuite_Overview_ReasonOnly" text="Einziger Schmied, der es kann" />
-    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Holzkohle für das Einschmelzen benötigt" />
+    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Bereitet Holzkohle zum Einschmelzen vor" />
     <string id="SmithingSuite_Overview_BlockLocked" text="Im Inventar gesperrt" />
     <string id="SmithingSuite_Overview_BlockCrafted" text="Von dir geschmiedet" />
     <string id="SmithingSuite_Overview_BlockQuality" text="Feine Qualität oder besser" />

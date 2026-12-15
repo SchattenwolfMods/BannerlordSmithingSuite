@@ -125,17 +125,25 @@
     <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="How much handling counts towards the mounted score. A tuning value, not a game rule." />
 
     <string id="SmithingSuite_Overview_Title" text="Smithy overview" />
-    <string id="SmithingSuite_Overview_Header" text="{SETTLEMENT} - smelting may use up to {SHARE}% of each smith&#x27;s stamina" />
-    <string id="SmithingSuite_Overview_HeaderHint" text="Smelting may use up to this share of each smith&#x27;s stamina; refining uses what is left. Change it in Mod Options &gt; Smithing Suite &gt; Production." />
+    <string id="SmithingSuite_Overview_SmeltShare" text="Smelting first: {SHARE}% of stamina" />
+    <string id="SmithingSuite_Overview_SmeltShareHint" text="Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. 0 turns smelting off. Same setting as in the mod options." />
+    <string id="SmithingSuite_Overview_PlanTitle" text="Plan for {SMITH}" />
+    <string id="SmithingSuite_Overview_PlanSubtitle" text="untick a weapon to keep it" />
+    <string id="SmithingSuite_Overview_PlanHint" text="What the selected smith will do, in the order it runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work." />
+    <string id="SmithingSuite_Overview_PlanStamina" text="{USED} of {NOW} stamina" />
+    <string id="SmithingSuite_Overview_PlanStaminaHint" text="Smithing stamina this plan uses, out of what the selected smith has now." />
+    <string id="SmithingSuite_Overview_WholeParty" text="whole party" />
+    <string id="SmithingSuite_Overview_WholePartyHint" text="The table adds up every smith&#x27;s plan: stock in your inventory now and after the whole plan. Unchanged materials are dimmed." />
+    <string id="SmithingSuite_Overview_SectionBlocked" text="Protected stacks ({COUNT})" />
+    <string id="SmithingSuite_Overview_BlockedShow" text="Show" />
+    <string id="SmithingSuite_Overview_BlockedHide" text="Hide" />
+    <string id="SmithingSuite_Overview_BlockedToggleHint" text="Shows or hides the list of protected stacks." />
     <string id="SmithingSuite_Overview_Explain" text="The plan is made automatically from your party&#x27;s inventory and each smith&#x27;s stamina. Untick a weapon to keep it; the freed stamina goes to other work." />
     <string id="SmithingSuite_Overview_ToggleHint" text="Untick to keep this weapon stack out of the plan; the freed stamina goes to other work. Only while this window is open: to protect a stack permanently, lock it in the inventory." />
     <string id="SmithingSuite_Overview_ToggleHintLeftOut" text="Tick to put this stack back into the plan. To protect a stack permanently, lock it in the inventory." />
     <string id="SmithingSuite_Overview_SectionLeftOut" text="Left out ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Smiths" />
-    <string id="SmithingSuite_Overview_SectionActions" text="Planned actions" />
-    <string id="SmithingSuite_Overview_SectionMaterials" text="Materials" />
-    <string id="SmithingSuite_Overview_SectionBlockedOpen" text="Protected stacks ({COUNT}) - click to hide" />
-    <string id="SmithingSuite_Overview_SectionBlockedClosed" text="Protected stacks ({COUNT}) - click to show" />
+    <string id="SmithingSuite_Overview_SectionMaterials" text="Effect on materials" />
     <string id="SmithingSuite_Overview_BlockedHint" text="Stacks the plan will never smelt, with the reason. Change the value limit in the mod settings." />
     <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
     <string id="SmithingSuite_Overview_ColBefore" text="Before" />
@@ -170,7 +178,7 @@
     <string id="SmithingSuite_Overview_ReasonCost" text="Lowest stamina cost" />
     <string id="SmithingSuite_Overview_ReasonRoster" text="Same result, first in party order" />
     <string id="SmithingSuite_Overview_ReasonOnly" text="Only smith who can do it" />
-    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Charcoal needed for the smelts" />
+    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Prepares charcoal for smelting" />
     <string id="SmithingSuite_Overview_BlockLocked" text="Locked in the inventory" />
     <string id="SmithingSuite_Overview_BlockCrafted" text="Smithed by you" />
     <string id="SmithingSuite_Overview_BlockQuality" text="Fine quality or better" />

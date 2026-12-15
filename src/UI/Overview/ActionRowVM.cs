@@ -19,6 +19,7 @@ namespace SmithingSuite.UI.Overview
         private string _costText = string.Empty;
         private bool _hasToggle;
         private bool _isIncluded;
+        private bool _isPreparation;
         private string _stackKey;
 
         public ActionRowVM(bool isHeader, string text, string reasonText, string costText, Action<string> onToggle = null)
@@ -39,6 +40,13 @@ namespace SmithingSuite.UI.Overview
             _hasToggle = true;
             _isIncluded = isIncluded;
             _toggleHintText = hintText;
+            return this;
+        }
+
+        /// <summary>Marks the row as a preparation step (the charcoal refine that only feeds the smelts): shown indented.</summary>
+        public ActionRowVM AsPreparation()
+        {
+            _isPreparation = true;
             return this;
         }
 
@@ -101,6 +109,14 @@ namespace SmithingSuite.UI.Overview
             private set { Set(ref _isIncluded, value, "IsIncluded"); }
         }
 
+        /// <summary>True for the charcoal refine that only prepares the smelts of its group (SPEC-SLICE10 L7); the row is indented.</summary>
+        [DataSourceProperty]
+        public bool IsPreparation
+        {
+            get { return _isPreparation; }
+            private set { Set(ref _isPreparation, value, "IsPreparation"); }
+        }
+
         public void ExecuteToggle()
         {
             if (_onToggle != null && _stackKey != null)
@@ -121,6 +137,7 @@ namespace SmithingSuite.UI.Overview
             CostText = other._costText;
             HasToggle = other._hasToggle;
             IsIncluded = other._isIncluded;
+            IsPreparation = other._isPreparation;
         }
 
         private void Set(ref bool field, bool value, string name)

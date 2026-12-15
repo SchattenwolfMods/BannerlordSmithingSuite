@@ -71,12 +71,31 @@ There is no Workshop or Nexus release yet — build from source until the first 
 
 ## Settings
 
-Configured via MCM, in four groups: **General** turns verbose file logging on or off. **Production**
+Configured via MCM, in four groups: **General** switches the proof log (default on) and the verbose developer log on or off. **Production**
 controls how a smith's crafting stamina is split between smelting and refining, and an optional
 value limit above which weapons are never smelted (0 = off). **Travel** toggles
 optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
 exposes the axis weights (speed vs reach vs damage vs value) and the search budget the optimizer
 uses — these weights are a labelled opinion, not engine truth.
+
+## Logs
+
+The mod writes `smithingsuite.log` to `Documents\Mount and Blade II Bannerlord\SmithingSuite` (5 MB, then
+rotated to `.old`). Errors (`[ERROR]`) and a session header are always written, the header followed by a
+`CONFIG` line with every setting:
+
+```
+[08:00:00.000] SmithingSuite 1.0.0 commit=abc1234 proof=on verbose=off UIExtenderEx=ok
+[08:00:00.001] [PROOF] CONFIG proof=on verbose=off smelt_share=50 ...
+```
+
+With **Proof log** on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
+what worked: `RUN` (start of a run: source, settlement, share, smiths with stamina, left-out stacks), `SMELT` /
+`REFINE` (per smith and item or recipe, `x=N`, stamina before->after), `RUN-END` (counts, stamina spent,
+changed materials, or why nothing ran), `UI`, `SLIDER`, `ADVISOR` (clicks and results) and `DAY` (once per
+in-game day with activity: runs, smelts, refines, stamina, travel recovery, material change). Only game
+data appears in it - no file paths and no user or machine names. **Verbose Logging** adds the developer trace.
+Please attach the log to a bug report.
 
 ## Save safety
 

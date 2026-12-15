@@ -440,14 +440,17 @@ namespace SmithingSuite.UI.Overview
                 return;
             }
 
-            string status;
+            string status = string.Empty;
+            RunOutcome outcome = null;
+            RunPreview proofPreview = _preview;
             try
             {
                 SmithingSuiteMcmSettings.Apply();
                 SmithingLog.BeginRun(_settlementName);
+                ProofLog.RunStart("window", _settlementName, proofPreview);
                 // Counted before Execute: a run that throws half-way has still changed the party.
                 RunCount++;
-                RunOutcome outcome = SmithingRun.Execute(_connector, _preview, SmithingBehavior.CreateRunOptions(), _trace);
+                outcome = SmithingRun.Execute(_connector, _preview, SmithingBehavior.CreateRunOptions(), _trace);
                 if (outcome.IsStale)
                 {
                     status = OverviewTextRenderer.StatusStale;
@@ -466,6 +469,9 @@ namespace SmithingSuite.UI.Overview
             }
             finally
             {
+                // The status line is the text the player sees; kept as the note only when nothing ran or the run failed.
+                bool ranSomething = outcome != null && !outcome.IsStale && !outcome.Report.NothingHappened;
+                ProofLog.RunEnd(outcome, ranSomething ? null : status);
                 SmithingLog.EndRun();
             }
 

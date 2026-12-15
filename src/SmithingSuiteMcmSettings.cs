@@ -51,7 +51,12 @@ namespace SmithingSuite
         [SettingPropertyGroup(GeneralGroup, GroupOrder = 0)]
         public bool VerboseLogging { get; set; } = false;
 
-        [SettingPropertyBool("{=SmithingSuite_Mcm_LogToScreen_Name}Log to Screen", Order = 1, RequireRestart = false,
+        [SettingPropertyBool("{=SmithingSuite_Mcm_ProofLog_Name}Proof log", Order = 1, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_ProofLog_Hint}Writes a short log of what the mod decided and did (runs, results, clicks) to Documents. Attach it to a bug report.")]
+        [SettingPropertyGroup(GeneralGroup, GroupOrder = 0)]
+        public bool ProofLog { get; set; } = true;
+
+        [SettingPropertyBool("{=SmithingSuite_Mcm_LogToScreen_Name}Log to Screen", Order = 2, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_LogToScreen_Hint}Also posts short phase messages to the in-game message log, in addition to the summary shown after every use.")]
         [SettingPropertyGroup(GeneralGroup, GroupOrder = 0)]
         public bool LogToScreen { get; set; } = false;
@@ -154,6 +159,7 @@ namespace SmithingSuite
             }
 
             SmithingSuiteConfig.VerboseLogging = s.VerboseLogging;
+            SmithingSuiteConfig.ProofLog = s.ProofLog;
             SmithingSuiteConfig.LogToScreen = s.LogToScreen;
 
             SmithingSuiteConfig.SmeltStaminaSharePercent = s.SmeltStaminaSharePercent;

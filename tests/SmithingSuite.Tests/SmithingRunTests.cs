@@ -141,7 +141,7 @@ namespace SmithingSuite.Tests
         }
 
         /// <summary>No-op <see cref="ISmithingTrace"/> - these tests assert on <see cref="RunReport"/>, not on logging.</summary>
-        internal sealed class NoOpTrace : ISmithingTrace
+        internal class NoOpTrace : ISmithingTrace
         {
             public void Section(string title) { }
             public void Line(string message) { }
@@ -156,6 +156,7 @@ namespace SmithingSuite.Tests
             public void RefineSmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
             public void MaterialStockSnapshot(string label, MaterialStock stock) { }
             public void RefinePlanResult(RefinePlan plan, IReadOnlyList<SmithSnapshot> smiths) { }
+            public virtual void ActionsPerformed(ProofActionLog actions) { }
             public void RunSummary(RunReport report) { }
         }
 

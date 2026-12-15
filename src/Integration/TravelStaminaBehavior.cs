@@ -95,9 +95,6 @@ namespace SmithingSuite.Integration
         {
             IEnumerable<Hero> heroes = CraftingHelper.GetAvailableHeroesForCrafting();
 
-            int heroesRecovered = 0;
-            int totalGain = 0;
-
             foreach (Hero hero in heroes)
             {
                 if (hero == null)
@@ -120,11 +117,9 @@ namespace SmithingSuite.Integration
                     continue;
                 }
 
-                heroesRecovered++;
-                totalGain += gain;
+                // Folded into the proof log's DAY line: one summary per day instead of one line per hourly tick.
+                ProofLog.TravelRecovered(hero.StringId, gain);
             }
-
-            LogTick(heroesRecovered, totalGain);
         }
 
         // Mirrors CraftingCampaignBehavior.GetStaminaHourlyRecoveryRate exactly (see
@@ -156,24 +151,6 @@ namespace SmithingSuite.Integration
 
             behavior.SetHeroCraftingStamina(hero, newValue);
             return newValue - current;
-        }
-
-        // Fires every in-game hour for as long as the campaign runs, so this must stay a single
-        // compact summary line - never one line per hero - and only when verbose logging is on.
-        // The heroesRecovered == 0 guard also skips string building on an idle tick (every
-        // hero already at max, or all in a settlement), which is the common case.
-        private static void LogTick(int heroesRecovered, int totalGain)
-        {
-            if (!SmithingLog.IsVerbose || heroesRecovered == 0)
-            {
-                return;
-            }
-
-            SmithingLog.Line("Travel stamina recovery: " + heroesRecovered + " hero(es), +" + totalGain + " total.");
-            // This tick is never inside a SmithingBehavior run, so the batching optimisation does
-            // not apply here - flush immediately or the line only reaches disk if/when a
-            // town-menu run happens to occur later in the session (see SmithingLog.Flush()).
-            SmithingLog.Flush();
         }
     }
 }

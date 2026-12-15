@@ -251,6 +251,11 @@ namespace SmithingSuite.Integration
                 + " (" + DescribeRefineReason(action.Reason) + ")");
         }
 
+        public void ActionsPerformed(ProofActionLog actions)
+        {
+            ProofLog.RunActions(actions);
+        }
+
         public void RunSummary(RunReport report)
         {
             if (!SmithingLog.IsVerbose)

@@ -56,6 +56,12 @@ namespace SmithingSuite.Logic
         void MaterialStockSnapshot(string label, MaterialStock stock);
         void RefinePlanResult(RefinePlan plan, IReadOnlyList<SmithSnapshot> smiths);
 
+        /// <summary>
+        /// The actions one replay performed, folded per smith and identical item/recipe (proof log SMELT/REFINE
+        /// lines). Called once per replay, after it, and only when something was performed.
+        /// </summary>
+        void ActionsPerformed(ProofActionLog actions);
+
         /// <summary>The verbose "RUN SUMMARY" section, one line per hero in <paramref name="report"/>.</summary>
         void RunSummary(RunReport report);
     }

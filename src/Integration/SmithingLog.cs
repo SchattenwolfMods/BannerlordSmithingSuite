@@ -93,6 +93,15 @@ namespace SmithingSuite.Integration
             }
         }
 
+        /// <summary>
+        /// Appends one already formatted proof line to the buffer WITHOUT flushing (the run's EndRun or a later
+        /// Flush writes it) - for the several lines of one run. Gating by the Proof log switch is the caller's job (<see cref="ProofLog"/>).
+        /// </summary>
+        public static void Buffer(string line)
+        {
+            AppendLine(line);
+        }
+
         /// <summary>Appends a visually separated header so one run's phases are easy to scan.</summary>
         public static void Section(string title)
         {
@@ -185,46 +194,15 @@ namespace SmithingSuite.Integration
         /// </summary>
         public static string MaterialName(int ordinal)
         {
-            switch (ordinal)
-            {
-                case 0: return "IronOre";
-                case 1: return "Iron1";
-                case 2: return "Iron2";
-                case 3: return "Iron3";
-                case 4: return "Iron4";
-                case 5: return "Iron5";
-                case 6: return "Iron6";
-                case 7: return "Wood";
-                case 8: return "Charcoal";
-                default: return "?";
-            }
+            return MaterialNames.Name(ordinal);
         }
 
         /// <summary>
-        /// Renders a formula like "Wood 2 -&gt; Charcoal 3" or "Iron2 2 + Charcoal 1 -&gt; Iron3 1
-        /// + Iron1 1", honouring <see cref="RefineFormulaSnapshot.HasSecondInput"/> and a zero
-        /// Output2Count - i.e. never printing vanilla's dummy second-input/second-output slots.
+        /// Renders a formula like "Wood 2 -&gt; Charcoal 3" - see <see cref="MaterialNames.Describe"/>.
         /// </summary>
         public static string Describe(RefineFormulaSnapshot formula)
         {
-            if (formula == null)
-            {
-                return "?";
-            }
-
-            string inputs = MaterialName(formula.Input1) + " " + formula.Input1Count;
-            if (formula.HasSecondInput)
-            {
-                inputs += " + " + MaterialName(formula.Input2) + " " + formula.Input2Count;
-            }
-
-            string outputs = MaterialName(formula.Output) + " " + formula.OutputCount;
-            if (formula.Output2Count > 0)
-            {
-                outputs += " + " + MaterialName(formula.Output2) + " " + formula.Output2Count;
-            }
-
-            return inputs + " -> " + outputs;
+            return MaterialNames.Describe(formula);
         }
 
         /// <summary>

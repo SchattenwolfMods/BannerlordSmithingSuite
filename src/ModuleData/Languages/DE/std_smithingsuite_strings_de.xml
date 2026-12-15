@@ -76,6 +76,8 @@
     <string id="SmithingSuite_Mcm_Group_Advisor" text="Berater" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Ausführliches Protokoll" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Schreibt ein detailliertes Protokoll nach Dokumente. Vor einer Fehlermeldung aktivieren." />
+    <string id="SmithingSuite_Mcm_ProofLog_Name" text="Nachweisprotokoll" />
+    <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Schreibt ein kurzes Protokoll nach Dokumente, was das Mod entschieden und getan hat (Läufe, Ergebnisse, Klicks). Einer Fehlermeldung beilegen." />
     <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Protokoll auf dem Bildschirm" />
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Zeigt zusätzlich kurze Phasenmeldungen im Nachrichtenprotokoll des Spiels, neben der Zusammenfassung nach jeder Benutzung." />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />

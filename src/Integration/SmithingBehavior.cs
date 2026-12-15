@@ -143,6 +143,10 @@ namespace SmithingSuite.Integration
         // says what a click does.
         private void AutoTownConsequence(MenuCallbackArgs args)
         {
+            // For the proof log's RUN-END line, written in the finally block.
+            RunPreview preview = null;
+            RunOutcome outcome = null;
+            string proofNote = null;
             try
             {
                 // Bridged on each use rather than cached: a value the player changes in MCM
@@ -157,16 +161,18 @@ namespace SmithingSuite.Integration
                 SmithingLog.BeginRun(settlementName);
 
                 SmithingRunOptions options = CreateRunOptions();
-                RunPreview preview = SmithingRun.Preview(_connector, options, _trace, SmithingSession.ExcludedStacks);
+                preview = SmithingRun.Preview(_connector, options, _trace, SmithingSession.ExcludedStacks);
+                ProofLog.RunStart("menu-auto", settlementName, preview);
                 // Same rule as the window: a stack that is gone cannot stay left out (a stale key matches no candidate, so the plan is unaffected).
                 SmithingSession.PruneExcluded(preview.Before.Candidates);
-                RunOutcome outcome = SmithingRun.Execute(_connector, preview, options, _trace);
+                outcome = SmithingRun.Execute(_connector, preview, options, _trace);
 
                 if (outcome.IsStale)
                 {
                     // Cannot happen between two reads in one frame unless the settings changed under us.
                     SmithingLog.Error("AutoTownConsequence: the plan went stale while it was executed");
-                    _connector.Report(RunFailedMessage());
+                    proofNote = RunFailedMessage();
+                    _connector.Report(proofNote);
                     return;
                 }
 
@@ -177,8 +183,9 @@ namespace SmithingSuite.Integration
                     // The left-out line only when it is the real reason: every open smelt candidate is left out.
                     int leftOut = SmithingSession.ExcludedStacks.Count;
                     bool allLeftOut = leftOut > 0 && PlanGapAnalyzer.AllOpenStacksLeftOut(preview, SmithingSession.ExcludedStacks);
-                    _connector.Report(outcome.Report.RefusedActions > 0 ? ActionsRefusedMessage()
-                        : allLeftOut ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage());
+                    proofNote = outcome.Report.RefusedActions > 0 ? ActionsRefusedMessage()
+                        : allLeftOut ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage();
+                    _connector.Report(proofNote);
                     return;
                 }
 
@@ -195,10 +202,16 @@ namespace SmithingSuite.Integration
                 // A menu callback must not let an exception escape into a crash dialog: log the
                 // detail, then tell the player honestly that the run failed.
                 SmithingLog.Error("AutoTownConsequence: run failed with an unexpected exception - " + ex);
-                _connector.Report(RunFailedMessage());
+                proofNote = RunFailedMessage();
+                _connector.Report(proofNote);
             }
             finally
             {
+                if (preview != null)
+                {
+                    ProofLog.RunEnd(outcome, proofNote);
+                }
+
                 // Flushes this run's buffered trace exactly once, also on the early returns above.
                 SmithingLog.EndRun();
             }

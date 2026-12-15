@@ -90,6 +90,8 @@
 
     <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Verbose Logging" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Writes a detailed log to Documents. Enable before reporting a bug." />
+    <string id="SmithingSuite_Mcm_ProofLog_Name" text="Proof log" />
+    <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Writes a short log of what the mod decided and did (runs, results, clicks) to Documents. Attach it to a bug report." />
     <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Log to Screen" />
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Also posts short phase messages to the in-game message log, in addition to the summary shown after every use." />
 

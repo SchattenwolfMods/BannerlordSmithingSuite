@@ -11,6 +11,8 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
+    <!-- Keep in step with AssemblyInfo.cs and SubModule.xml. The commit hash is appended at build time (GenerateCommitVersion). -->
+    <ModVersion>1.0.0</ModVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <DebugSymbols>true</DebugSymbols>
@@ -118,6 +120,10 @@
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Logic\LogMarkers.cs" />
+    <Compile Include="Logic\MaterialNames.cs" />
+    <Compile Include="Logic\ProofFormat.cs" />
+    <Compile Include="Logic\ProofActionLog.cs" />
+    <Compile Include="Logic\DayAccumulator.cs" />
     <Compile Include="Logic\SmithSnapshot.cs" />
     <Compile Include="Logic\RefineFormulaSnapshot.cs" />
     <Compile Include="Logic\MaterialStock.cs" />
@@ -168,6 +174,8 @@
     <Compile Include="Integration\SmithingConnector.cs" />
     <Compile Include="Integration\SmithingBehavior.cs" />
     <Compile Include="Integration\SmithingLog.cs" />
+    <Compile Include="Integration\ProofLog.cs" />
+    <Compile Include="Integration\ProofDayBehavior.cs" />
     <Compile Include="Integration\SmithingSession.cs" />
     <Compile Include="Integration\SmithingLogTrace.cs" />
     <Compile Include="Integration\TravelStaminaBehavior.cs" />
@@ -206,6 +214,26 @@
     </Content>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- Embeds the short git commit as AssemblyInformationalVersion ("1.0.0+abc1234") so the session header of the
+       log names the exact build. Without git, outside a repository or on any failure it is "1.0.0+unknown";
+       the build never fails because of it. -->
+  <Target Name="GenerateCommitVersion" BeforeTargets="CoreCompile">
+    <Exec Command="git rev-parse --short HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" ContinueOnError="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitShortHash" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitExitCode" />
+    </Exec>
+    <PropertyGroup>
+      <_CommitHash>unknown</_CommitHash>
+      <_CommitHash Condition="'$(_GitExitCode)' == '0' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitShortHash)', '^[0-9a-f]{4,40}$'))">$(_GitShortHash)</_CommitHash>
+      <_CommitVersionFile>$(IntermediateOutputPath)SmithingSuite.CommitVersion.g.cs</_CommitVersionFile>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(_CommitVersionFile)" Lines="[assembly: System.Reflection.AssemblyInformationalVersion(&quot;$(ModVersion)+$(_CommitHash)&quot;)]" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_CommitVersionFile)" />
+      <FileWrites Include="$(_CommitVersionFile)" />
+    </ItemGroup>
+  </Target>
   <!-- Post-build: deploy to the Bannerlord Modules directory with the expected structure. -->
   <Target Name="CopyToBannerlord" AfterTargets="Build">
     <PropertyGroup>

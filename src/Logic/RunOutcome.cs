@@ -20,16 +20,25 @@ namespace SmithingSuite.Logic
         /// <summary>Planned actions the game refused (<see cref="Planned"/> minus <see cref="Executed"/>).</summary>
         public int Refused => Planned - Executed;
 
-        private RunOutcome(bool isStale, RunReport report, int planned, int executed)
+        /// <summary>Material stock before the run executed; null when nothing was executed.</summary>
+        public MaterialStock MaterialsBefore { get; }
+
+        /// <summary>Material stock read after the run executed; null when nothing ran.</summary>
+        public MaterialStock MaterialsAfter { get; }
+
+        private RunOutcome(bool isStale, RunReport report, int planned, int executed, MaterialStock before, MaterialStock after)
         {
+            MaterialsBefore = before;
+            MaterialsAfter = after;
             IsStale = isStale;
             Report = report;
             Planned = planned;
             Executed = executed;
         }
 
-        public static RunOutcome Stale => new RunOutcome(true, null, 0, 0);
+        public static RunOutcome Stale => new RunOutcome(true, null, 0, 0, null, null);
 
-        public static RunOutcome Done(RunReport report, int planned, int executed) => new RunOutcome(false, report, planned, executed);
+        public static RunOutcome Done(RunReport report, int planned, int executed, MaterialStock materialsBefore = null, MaterialStock materialsAfter = null)
+            => new RunOutcome(false, report, planned, executed, materialsBefore, materialsAfter);
     }
 }

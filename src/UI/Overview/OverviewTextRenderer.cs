@@ -51,7 +51,7 @@ namespace SmithingSuite.UI.Overview
 
         public static string SmeltShareHint(int sharePercent)
         {
-            return new TextObject("{=SmithingSuite_Overview_SmeltShareHint}Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. 0 turns smelting off. Same setting as in the mod options.", null)
+            return new TextObject("{=SmithingSuite_Overview_SmeltShareHint}Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. Range 0-100%. 0 turns smelting off. Same setting as in the mod options.", null)
                 .SetTextVariable("SHARE", sharePercent)
                 .ToString();
         }

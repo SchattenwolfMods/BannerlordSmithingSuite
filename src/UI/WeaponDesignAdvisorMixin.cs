@@ -500,6 +500,7 @@ namespace SmithingSuite.UI
             }
         }
 
+        [DataSourceMethod]
         public void ExecuteOpenAdvisorPopup()
         {
             try
@@ -523,11 +524,13 @@ namespace SmithingSuite.UI
             }
         }
 
+        [DataSourceMethod]
         public void ExecuteCloseAdvisorPopup()
         {
             AdvisorIsPopupOpen = false;
         }
 
+        [DataSourceMethod]
         public void ExecuteToggleMountedContext()
         {
             try
@@ -568,6 +571,7 @@ namespace SmithingSuite.UI
         /// guarantee: each evaluation's real cost is unknown and machine-dependent, so a count-only
         /// budget can still block the render thread for a perceptible time on a slow machine.
         /// </summary>
+        [DataSourceMethod]
         public void ExecuteSuggestBest()
         {
             if (AdvisorIsBusy)
@@ -663,6 +667,7 @@ namespace SmithingSuite.UI
         /// first change; if a vanilla call still throws, the previous design is put back, the failure
         /// is logged and shown, and the vanilla screen is left alone (SPEC-SLICE4-5.md AC15).
         /// </summary>
+        [DataSourceMethod]
         public void ExecuteApplySuggestion()
         {
             try

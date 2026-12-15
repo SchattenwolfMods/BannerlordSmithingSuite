@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using Bannerlord.UIExtenderEx;
 using SmithingSuite.Integration;
+using SmithingSuite.Logic;
 
 namespace SmithingSuite.UI
 {
@@ -16,6 +17,13 @@ namespace SmithingSuite.UI
     {
         private const string ModuleName = "SmithingSuite";
 
+        /// <summary>
+        /// True when registration threw (UIExtenderEx missing or incompatible). A failed prefab or
+        /// constructor patch does not throw, so this only covers the load failure; the behaviour
+        /// shows <see cref="UiExtenderNotice"/> once per session when it is set.
+        /// </summary>
+        public static bool RegistrationFailed { get; private set; }
+
         public static void Register()
         {
             try
@@ -25,8 +33,8 @@ namespace SmithingSuite.UI
             }
             catch (Exception ex)
             {
-                SmithingLog.Line("UIExtenderEx unavailable (" + ex.GetType().Name
-                    + ") - inline crafting advisor disabled, everything else unaffected");
+                RegistrationFailed = true;
+                SmithingLog.Line(UiExtenderNotice.Sentence + " (" + ex.GetType().Name + ")");
             }
             finally
             {

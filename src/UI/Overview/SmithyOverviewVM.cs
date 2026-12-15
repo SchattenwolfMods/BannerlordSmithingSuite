@@ -26,8 +26,8 @@ namespace SmithingSuite.UI.Overview
         private string _selectedHeroId;
         private string _shownHeroId;
 
-        // Stack keys the player left out; lives only while the window is open (nothing is saved).
-        private readonly HashSet<string> _excluded = new HashSet<string>();
+        // Stack keys the player left out: the session store, shared with the one-click town option (nothing is saved).
+        private readonly HashSet<string> _excluded = SmithingSession.ExcludedStacks;
         private string _firstReason = string.Empty;
 
         private MBBindingList<SmithRowVM> _smiths = new MBBindingList<SmithRowVM>();
@@ -306,10 +306,7 @@ namespace SmithingSuite.UI.Overview
                 }
                 else
                 {
-                    foreach (RunReportEntry entry in outcome.Report.Entries)
-                    {
-                        _connector.Report(SmithingBehavior.HeroSummaryMessage(entry), ReportTone.Positive);
-                    }
+                    SmithingBehavior.ReportHeroSummaries(_connector, outcome.Report);
 
                     status = outcome.Refused > 0 ? OverviewTextRenderer.StatusRefused(outcome.Refused) : OverviewTextRenderer.StatusDone;
                 }

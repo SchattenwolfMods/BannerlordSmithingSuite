@@ -141,6 +141,8 @@
     <Compile Include="Logic\RunFingerprint.cs" />
     <Compile Include="Logic\RunPreview.cs" />
     <Compile Include="Logic\RunOutcome.cs" />
+    <Compile Include="Logic\SmithyAccess.cs" />
+    <Compile Include="Logic\UiExtenderNotice.cs" />
     <Compile Include="Logic\OverviewPresentation.cs" />
     <Compile Include="Logic\OverviewFormat.cs" />
     <Compile Include="Logic\PlanGapAnalyzer.cs" />
@@ -165,6 +167,7 @@
     <Compile Include="Integration\SmithingConnector.cs" />
     <Compile Include="Integration\SmithingBehavior.cs" />
     <Compile Include="Integration\SmithingLog.cs" />
+    <Compile Include="Integration\SmithingSession.cs" />
     <Compile Include="Integration\SmithingLogTrace.cs" />
     <Compile Include="Integration\TravelStaminaBehavior.cs" />
     <Compile Include="SmithingSuiteSubModule.cs" />

@@ -6,6 +6,11 @@
   <strings>
     <string id="SmithingSuite_HeroSummary" text="{HERO} smelted {SMELTED} {?(SMELTED &gt; 1)}items{?}item{\?} and refined {REFINED} {?(REFINED &gt; 1)}items{?}item{\?}, spending {STAMINA} stamina." />
     <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
+    <string id="SmithingSuite_NothingToDo" text="Nobody in your party has the stamina or materials to smith right now." />
+    <string id="SmithingSuite_ActionsRefused" text="The game refused every planned smithing action. Check the inventory locks and try again." />
+    <string id="SmithingSuite_Auto_MenuOption" text="Smelt and refine automatically" />
+    <string id="SmithingSuite_Auto_MenuHint" text="Smelts and refines with every smith in your party right now, using the same plan as the Smithy overview. Weapons you left out there are kept. Open the overview from the crafting screen." />
+    <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx unavailable - the crafting advisor and the Smithy overview window are off; 'Smelt and refine automatically' in the town menu still works." />
 
     <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
     <string id="SmithingSuite_Refined" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
@@ -185,7 +190,6 @@
     <string id="SmithingSuite_Overview_ConfirmText" text="Smelt {SMELTS} {?(SMELTS &gt; 1)}items{?}item{\?} and refine {REFINES} {?(REFINES &gt; 1)}times{?}time{\?}? Smelting cannot be undone." />
     <string id="SmithingSuite_Overview_ReasonUnknown" text="No reason available" />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Refine (details unavailable)" />
-    <string id="SmithingSuite_Overview_MenuOption" text="Plan smithing..." />
     <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nothing to do: there is no smith in your party." />
     <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nothing to smelt: no weapon that can be smelted is in your inventory." />
     <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nothing to smelt: every weapon stack ({COUNT}) is protected - see Protected stacks." />

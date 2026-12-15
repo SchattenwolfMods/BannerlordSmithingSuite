@@ -6,6 +6,11 @@
   <strings>
     <string id="SmithingSuite_HeroSummary" text="{HERO} hat {SMELTED} {?(SMELTED &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen und {REFINED} {?(REFINED &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt und dabei {STAMINA} Ausdauer verbraucht." />
     <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />
+    <string id="SmithingSuite_NothingToDo" text="Niemand in deiner Gruppe hat gerade die Ausdauer oder das Material zum Schmieden." />
+    <string id="SmithingSuite_ActionsRefused" text="Das Spiel hat jede geplante Schmiedeaktion abgelehnt. Prüfe die Inventarsperren und versuche es erneut." />
+    <string id="SmithingSuite_Auto_MenuOption" text="Automatisch einschmelzen und veredeln" />
+    <string id="SmithingSuite_Auto_MenuHint" text="Schmilzt ein und veredelt jetzt mit jedem Schmied deiner Gruppe, nach demselben Plan wie die Schmiedeübersicht. Waffen, die du dort ausgelassen hast, bleiben erhalten. Öffne die Übersicht im Schmiedebildschirm." />
+    <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx nicht verfügbar - der Schmiedeberater und das Fenster der Schmiedeübersicht sind aus; 'Automatisch einschmelzen und veredeln' im Stadtmenü funktioniert weiterhin." />
     <string id="SmithingSuite_Smelted" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen." />
     <string id="SmithingSuite_Refined" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt." />
     <string id="SmithingSuite_Advisor_Title" text="Schmiedeberater" />
@@ -166,7 +171,6 @@
     <string id="SmithingSuite_Overview_ConfirmText" text="{SMELTS} {?(SMELTS &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen und {REFINES}-mal veredeln? Einschmelzen kann nicht rückgängig gemacht werden." />
     <string id="SmithingSuite_Overview_ReasonUnknown" text="Kein Grund verfügbar" />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Veredeln (Details nicht verfügbar)" />
-    <string id="SmithingSuite_Overview_MenuOption" text="Schmieden planen ..." />
     <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nichts zu tun: In deiner Gruppe ist kein Schmied." />
     <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nichts einzuschmelzen: In deinem Inventar liegt keine Waffe, die eingeschmolzen werden kann." />
     <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nichts einzuschmelzen: Jeder Waffenstapel ({COUNT}) ist geschützt - siehe Geschützt." />

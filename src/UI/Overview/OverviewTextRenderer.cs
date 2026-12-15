@@ -78,7 +78,7 @@ namespace SmithingSuite.UI.Overview
         }
 
         public static string PlanSubtitle { get { return Localized("{=SmithingSuite_Overview_PlanSubtitle}untick a weapon to keep it"); } }
-        public static string PlanHint { get { return Localized("{=SmithingSuite_Overview_PlanHint}What the selected smith will do, in the order it runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work."); } }
+        public static string PlanHint { get { return Localized("{=SmithingSuite_Overview_PlanHint}What the selected smith will do, grouped by kind, in the order each kind first runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work."); } }
 
         public static string PlanStamina(int used, int now)
         {

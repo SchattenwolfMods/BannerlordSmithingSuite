@@ -130,7 +130,7 @@
     <string id="SmithingSuite_Overview_SmeltShareHint" text="Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. Range 0-100%. 0 turns smelting off. Same setting as in the mod options." />
     <string id="SmithingSuite_Overview_PlanTitle" text="Plan for {SMITH}" />
     <string id="SmithingSuite_Overview_PlanSubtitle" text="untick a weapon to keep it" />
-    <string id="SmithingSuite_Overview_PlanHint" text="What the selected smith will do, in the order it runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work." />
+    <string id="SmithingSuite_Overview_PlanHint" text="What the selected smith will do, grouped by kind, in the order each kind first runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work." />
     <string id="SmithingSuite_Overview_PlanStamina" text="{USED} of {NOW} stamina" />
     <string id="SmithingSuite_Overview_PlanStaminaHint" text="Smithing stamina this plan uses, out of what the selected smith has now." />
     <string id="SmithingSuite_Overview_WholeParty" text="whole party" />

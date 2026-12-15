@@ -354,8 +354,31 @@ namespace SmithingSuite.Scenarios
         // refine now" and the close the crafting view model shows the new stock and stamina and holds no stale selection.
         private static IEnumerable<ScenarioStep> RefreshPart(IScenarioContext ctx, OverviewFixture fixture)
         {
+            try
+            {
+                foreach (ScenarioStep step in RefreshBody(ctx, fixture))
+                {
+                    yield return step;
+                }
+            }
+            finally
+            {
+                // Also on the early exits of the body: no overview window left on top, and back to the starting stock and full
+                // stamina, so the following parts plan from the same state as before. The crafting screen itself stays up
+                // for the later parts and is closed once at the end of the scenario (CloseCrafting).
+                SmithyOverviewScreen.CloseIfOpen();
+                fixture.Stash.Clear();
+                fixture.AddInputs();
+                fixture.RefillStamina();
+            }
+
+            yield return ScenarioStep.Ticks(1);
+        }
+
+        private static IEnumerable<ScenarioStep> RefreshBody(IScenarioContext ctx, OverviewFixture fixture)
+        {
             // A small stack, so the plan smelts ALL of it: the stack then leaves the roster and the R-C2 clear of the stale
-            // selection is really exercised (the end of this part puts the full stock back).
+            // selection is really exercised (the finally of RefreshPart puts the full stock back).
             fixture.Roster.AddToCounts(fixture.Weapon, -(OverviewFixture.WeaponCount - RefreshStackCount));
             var crafting = new CraftingRef();
             foreach (ScenarioStep step in CraftingEntry.Enter(ctx, "refresh", crafting))
@@ -483,24 +506,12 @@ namespace SmithingSuite.Scenarios
                 exercised ? "the selected stack left the roster, so CurrentSelectedItem is null (R-C2 clear exercised)" : "CurrentSelectedItem is null or a member of the list (R-C2 clear NOT exercised: the stack survived)",
                 selected == null ? "null" : "member");
 
-            bool staminaChanged = false;
-            foreach (CraftingAvailableHeroItemVM entry in vm.AvailableCharactersForSmithing)
-            {
-                staminaChanged |= !staminaBefore.Contains(entry.CurrentStamina);
-            }
-
-            ctx.Check("refresh.stamina-changed", staminaChanged || !vm.AvailableCharactersForSmithing.Select(e => e.CurrentStamina).SequenceEqual(staminaBefore), "at least one smith's stamina in the crafting view model changed",
+            ctx.Check("refresh.stamina-changed", !vm.AvailableCharactersForSmithing.Select(e => e.CurrentStamina).SequenceEqual(staminaBefore), "at least one smith's stamina in the crafting view model changed",
                 string.Join(",", staminaBefore) + " -> " + string.Join(",", vm.AvailableCharactersForSmithing.Select(e => e.CurrentStamina)));
 
             int[] materialsAfter = vm.PlayerCurrentMaterials.Select(m => m.ResourceAmount).ToArray();
             bool changed = !materialsBefore.SequenceEqual(materialsAfter);
             ctx.Check("refresh.changed", changed, "at least one material amount changed", string.Join(",", materialsBefore) + " -> " + string.Join(",", materialsAfter));
-
-            // Back to the starting stock and full stamina, so the following parts plan from the same state as before.
-            fixture.Stash.Clear();
-            fixture.AddInputs();
-            fixture.RefillStamina();
-            yield return ScenarioStep.Ticks(1);
         }
 
         // Leaves the crafting screen the way the player does (Cancel), back on the map state with the town menu.

@@ -198,6 +198,17 @@ namespace SmithingSuite.Logic
                 + ", left out " + preview.ExcludedStacks.Count + ", share " + preview.SmeltSharePercent + " %; stock " + stock;
         }
 
+        /// <summary>
+        /// True when the preview has smelt candidates that are not protected by a guard, and every one of them is left out
+        /// (the <see cref="PlanGapKind.AllStacksLeftOut"/> case).
+        /// </summary>
+        public static bool AllOpenStacksLeftOut(RunPreview preview, ISet<string> leftOut)
+        {
+            var protectedKeys = new HashSet<string>(preview.Blocked.Select(b => b.Candidate.StackKey));
+            List<SmeltCandidate> open = preview.Before.Candidates.Where(c => !protectedKeys.Contains(c.StackKey)).ToList();
+            return open.Count > 0 && open.All(c => leftOut.Contains(c.StackKey));
+        }
+
         // SMELT phase, rules 2-6 of D3 (rule 1 is handled by the caller).
         private static List<PlanGapReason> SmeltReasons(RunPreview preview, HashSet<string> leftOut)
         {

@@ -124,6 +124,7 @@
     <Compile Include="Logic\ItemQualityLevel.cs" />
     <Compile Include="Logic\SmeltCandidate.cs" />
     <Compile Include="Logic\SmeltGuard.cs" />
+    <Compile Include="Logic\ExcludedStackPruner.cs" />
     <Compile Include="Logic\SmeltPlan.cs" />
     <Compile Include="Logic\SmeltPlanner.cs" />
     <Compile Include="Logic\SmeltRoutingReason.cs" />

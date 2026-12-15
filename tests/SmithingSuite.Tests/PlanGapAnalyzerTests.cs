@@ -74,6 +74,23 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void AllOpenStacksLeftOut_IgnoresProtectedStacks_AndNeedsEveryOpenOneLeftOut()
+        {
+            var preview = Plan(new[] { Smith("a", 110) }, new[] { Stack("sword"), Stack("mace"), Stack("axe", locked: true) },
+                TestStock.AmpleCharcoal(), share: 0);
+            Assert.True(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string> { "sword", "mace" }));
+            Assert.False(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string> { "sword" }));
+            Assert.False(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string>()));
+        }
+
+        [Fact]
+        public void AllOpenStacksLeftOut_IsFalse_WhenEveryStackIsProtected()
+        {
+            var preview = Plan(new[] { Smith("a", 110) }, new[] { Stack("axe", locked: true) }, TestStock.AmpleCharcoal(), share: 0);
+            Assert.False(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string> { "axe" }));
+        }
+
+        [Fact]
         public void ShareZero_IsReported()
         {
             var preview = Plan(new[] { Smith("a", 110) }, new[] { Stack("sword") }, TestStock.AmpleCharcoal(), share: 0);

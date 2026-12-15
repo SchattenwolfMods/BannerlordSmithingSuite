@@ -111,7 +111,7 @@
     <string id="SmithingSuite_Overview_SmeltShareHint" text="Jeder Schmied verbraucht zuerst bis zu {SHARE} % seiner Ausdauer fürs Einschmelzen und veredelt danach. Ausdauer, die nach dem Veredeln übrig bleibt, geht in weiteres Einschmelzen. 0 schaltet das Einschmelzen ab. Gleiche Einstellung wie in den Mod-Optionen." />
     <string id="SmithingSuite_Overview_PlanTitle" text="Plan für {SMITH}" />
     <string id="SmithingSuite_Overview_PlanSubtitle" text="Haken entfernen, um eine Waffe zu behalten" />
-    <string id="SmithingSuite_Overview_PlanHint" text="Was der gewählte Schmied tun wird, in der Reihenfolge der Ausführung. Entferne den Haken bei einer Waffe, um sie aus dem Plan zu nehmen; die frei gewordene Ausdauer geht in andere Arbeit." />
+    <string id="SmithingSuite_Overview_PlanHint" text="Was der gewählte Schmied tun wird, nach Art gruppiert, in der Reihenfolge, in der jede Art zuerst läuft. Entferne den Haken bei einer Waffe, um sie aus dem Plan zu nehmen; die frei gewordene Ausdauer geht in andere Arbeit." />
     <string id="SmithingSuite_Overview_PlanStamina" text="{USED} von {NOW} Ausdauer" />
     <string id="SmithingSuite_Overview_PlanStaminaHint" text="Schmiede-Ausdauer, die dieser Plan verbraucht, von der aktuellen Ausdauer des gewählten Schmieds." />
     <string id="SmithingSuite_Overview_WholeParty" text="ganze Gruppe" />

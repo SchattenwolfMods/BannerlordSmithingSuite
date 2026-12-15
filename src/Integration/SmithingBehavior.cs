@@ -174,9 +174,11 @@ namespace SmithingSuite.Integration
                 {
                     // Planned work the game refused is not "nothing to do" - say so, or the player
                     // would be told they lack stamina/materials when they do not.
+                    // The left-out line only when it is the real reason: every open smelt candidate is left out.
                     int leftOut = SmithingSession.ExcludedStacks.Count;
+                    bool allLeftOut = leftOut > 0 && PlanGapAnalyzer.AllOpenStacksLeftOut(preview, SmithingSession.ExcludedStacks);
                     _connector.Report(outcome.Report.RefusedActions > 0 ? ActionsRefusedMessage()
-                        : leftOut > 0 ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage());
+                        : allLeftOut ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage());
                     return;
                 }
 

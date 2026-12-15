@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using SmithingSuite.Logic;
 
 namespace SmithingSuite.Integration
@@ -19,8 +18,7 @@ namespace SmithingSuite.Integration
         /// <summary>A stack that is gone (smelted, sold) cannot stay left out: forget the keys no candidate has any more.</summary>
         public static void PruneExcluded(IEnumerable<SmeltCandidate> candidates)
         {
-            var live = new HashSet<string>(candidates.Select(c => c.StackKey));
-            ExcludedStacks.RemoveWhere(key => !live.Contains(key));
+            ExcludedStackPruner.Prune(ExcludedStacks, candidates);
         }
 
         public static void Reset()

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using SmithingSuite.UI.Overview;
 using TaleWorlds.CampaignSystem;
@@ -22,8 +23,8 @@ namespace SmithingSuite.Scenarios
 {
     /// <summary>
     /// SM-6a (AC11, structure): puts the main party into a town and opens the Smithy overview window
-    /// like a player: finds the "smithingsuite_overview" option in the live town menu, checks its
-    /// condition and runs its consequence (the real connector and trace). Then walks the live Gauntlet
+    /// by pushing the overview screen directly (the town option is now the one-click run; step 2 of
+    /// SPEC-SLICE10 opens it from the crafting screen) with the real connector and trace. Then walks the live Gauntlet
     /// widget tree and checks the sections, the 9 material rows, the smith list and the Execute
     /// button state and takes screenshots; closing through the VM's close command must execute nothing (roster and
     /// stamina snapshot identical). With an empty plan the Execute button must be disabled. After each
@@ -34,7 +35,7 @@ namespace SmithingSuite.Scenarios
     {
         private const int ScreenWaitTicks = 60;
         private const int MaterialRowCount = 9;
-        private const string OverviewOptionId = "smithingsuite_overview";
+        private const string AutoOptionId = "smithingsuite_auto";
 
         private static readonly string[] WidgetIds =
         {
@@ -243,7 +244,7 @@ namespace SmithingSuite.Scenarios
             }
         }
 
-        // The live town menu must hold exactly one smithingsuite_ option: "smithingsuite_overview", shown,
+        // The live town menu must hold exactly one smithingsuite_ option: "smithingsuite_auto", shown,
         // directly after vanilla's "town_smithy" (SPEC-SLICE9-OVERVIEW-UX D5).
         private static void CheckSmithingOptions(IScenarioContext ctx)
         {
@@ -251,7 +252,7 @@ namespace SmithingSuite.Scenarios
             GameMenu menu = context == null ? null : context.GameMenu;
             if (menu == null)
             {
-                ctx.Check("menu.smithing-options", false, "exactly one smithingsuite_ option: smithingsuite_overview, shown, directly after town_smithy", "no current menu");
+                ctx.Check("menu.smithing-options", false, "exactly one smithingsuite_ option: smithingsuite_auto, shown, directly after town_smithy", "no current menu");
                 return;
             }
 
@@ -277,12 +278,23 @@ namespace SmithingSuite.Scenarios
                     bool enabled = menu.GetGameMenuOption(i).IsEnabled;
                     string where = smithyIndex < 0 ? "no town_smithy" : i < smithyIndex ? "before town_smithy" : "after town_smithy";
                     ownCount++;
-                    overviewOk = id == OverviewOptionId && shown && smithyIndex >= 0 && i == smithyIndex + 1;
+                    overviewOk = id == AutoOptionId && shown && smithyIndex >= 0 && i == smithyIndex + 1;
                     parts.Add(id + " [index " + i + ", shown " + shown + ", enabled " + enabled + ", " + where + "]");
                 }
             }
 
-            ctx.Check("menu.smithing-options", ownCount == 1 && overviewOk, "exactly one smithingsuite_ option: smithingsuite_overview, shown, directly after town_smithy",
+            bool retiredAbsent = true;
+            for (int i = 0; i < menu.MenuItemAmount; i++)
+            {
+                string id = menu.GetMenuOptionIdString(i);
+                if (id == "smithingsuite_overview" || id == "smithingsuite_town")
+                {
+                    retiredAbsent = false;
+                }
+            }
+
+            ctx.Check("menu.retired-options-absent", retiredAbsent, "smithingsuite_overview and smithingsuite_town are absent", retiredAbsent ? "ok" : "present");
+            ctx.Check("menu.smithing-options", ownCount == 1 && overviewOk, "exactly one smithingsuite_ option: smithingsuite_auto, shown, directly after town_smithy",
                 (parts.Count == 0 ? "none" : string.Join("; ", parts)) + " (town_smithy index " + smithyIndex + ", menu " + menu.StringId + ", " + menu.MenuItemAmount + " options)");
         }
 
@@ -324,32 +336,10 @@ namespace SmithingSuite.Scenarios
                 throw new InvalidOperationException("OpenFromTownMenu: the current menu is not 'town'");
             }
 
-            int index = -1;
-            for (int i = 0; i < menu.MenuItemAmount; i++)
-            {
-                if (menu.GetMenuOptionIdString(i) == OverviewOptionId)
-                {
-                    index = i;
-                    break;
-                }
-            }
-
-            ctx.Check(prefix + ".option-present", index >= 0, "town menu has option '" + OverviewOptionId + "'", index >= 0 ? "index " + index : "missing");
-            if (index < 0)
-            {
-                throw new InvalidOperationException("OpenFromTownMenu: option '" + OverviewOptionId + "' is not in the town menu");
-            }
-
-            bool holds = menu.GetMenuOptionConditionsHold(Game.Current, context, index);
-            bool enabled = menu.GetGameMenuOption(index).IsEnabled;
-            ctx.Check(prefix + ".option-condition", holds && enabled, "option condition holds and the option is enabled",
-                "condition " + holds + ", enabled " + enabled);
-            if (!(holds && enabled))
-            {
-                throw new InvalidOperationException("OpenFromTownMenu: option '" + OverviewOptionId + "' is not available in this town");
-            }
-
-            menu.RunMenuOptionConsequence(context, index);
+            // The town option no longer opens the window (SPEC-SLICE10 E1); step 2 replaces this with the
+            // crafting-screen click. Until then open the screen directly, as the window code path is unchanged.
+            string settlementName = Settlement.CurrentSettlement != null ? Settlement.CurrentSettlement.Name.ToString() : "?";
+            SmithyOverviewScreen.Open(new SmithingConnector(), new SmithingLogTrace(), settlementName);
         }
 
         // O3: after the window is gone the game is as the town menu left it.

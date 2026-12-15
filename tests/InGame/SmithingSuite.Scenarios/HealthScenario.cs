@@ -12,23 +12,24 @@ namespace SmithingSuite.Scenarios
 {
     /// <summary>
     /// Health scenario (time stopped, no Days steps): the mod's campaign behaviors are registered
-    /// and its one town-menu option ("smithingsuite_overview") is present exactly once, directly after
-    /// vanilla's "town_smithy"; the retired "smithingsuite_town" option is gone.
+    /// and its one town-menu option ("smithingsuite_auto") is present exactly once, directly after
+    /// vanilla's "town_smithy"; the retired "smithingsuite_overview" and "smithingsuite_town" options are gone.
     /// The mod registers no GameModels, so there is no model check.
     /// </summary>
     public sealed class HealthScenario : IScenario
     {
         private const string MenuId = "town";
         private const string AnchorOptionId = "town_smithy";
-        private const string OwnOptionId = "smithingsuite_overview";
+        private const string OwnOptionId = "smithingsuite_auto";
         private const string RetiredOptionId = "smithingsuite_town";
+        private const string RetiredOverviewOptionId = "smithingsuite_overview";
 
         // Same path as SmithingLog.LogFilePath (private there).
         private static readonly string LogFilePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             "Mount and Blade II Bannerlord", "SmithingSuite", "smithingsuite.log");
 
-        // Error paths (SmithingBehavior.OverviewTownConsequence, WeaponDesignAdvisorMixin,
+        // Error paths (SmithingBehavior.AutoTownConsequence, WeaponDesignAdvisorMixin,
         // EngineDesignEvaluator) call SmithingLog.Error, which writes a line carrying this tag
         // regardless of VerboseLogging, so the check is meaningful with default settings. Info and
         // trace lines (e.g. the "UIExtenderEx unavailable" optional-dependency note) are written
@@ -148,6 +149,7 @@ namespace SmithingSuite.Scenarios
 
             int ownCount = 0;
             int retiredCount = 0;
+            int retiredOverviewCount = 0;
             int ownIndex = -1;
             int anchorIndex = -1;
             int position = 0;
@@ -165,6 +167,10 @@ namespace SmithingSuite.Scenarios
                 {
                     retiredCount++;
                 }
+                else if (option.IdString == RetiredOverviewOptionId)
+                {
+                    retiredOverviewCount++;
+                }
                 else if (option.IdString == AnchorOptionId && anchorIndex < 0)
                 {
                     anchorIndex = position;
@@ -175,6 +181,7 @@ namespace SmithingSuite.Scenarios
 
             ctx.Check("menu.option-once", ownCount == 1, OwnOptionId + " occurs exactly once", ownCount.ToString());
             ctx.Check("menu.retired-option-absent", retiredCount == 0, RetiredOptionId + " is absent", retiredCount.ToString());
+            ctx.Check("menu.retired-overview-option-absent", retiredOverviewCount == 0, RetiredOverviewOptionId + " is absent", retiredOverviewCount.ToString());
 
             bool anchored = anchorIndex >= 0 && ownIndex == anchorIndex + 1;
             ctx.Check("menu.option-after-anchor", anchored,

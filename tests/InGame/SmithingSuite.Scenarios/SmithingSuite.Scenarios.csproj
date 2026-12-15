@@ -120,6 +120,7 @@
     <Compile Include="SmeltScenarioSupport.cs" />
     <Compile Include="OverviewScenarioSupport.cs" />
     <Compile Include="OverviewWindowScenario.cs" />
+    <Compile Include="AutoRunScenario.cs" />
     <Compile Include="OverviewStaleScenario.cs" />
     <Compile Include="AdvisorApplyScenario.cs" />
   </ItemGroup>

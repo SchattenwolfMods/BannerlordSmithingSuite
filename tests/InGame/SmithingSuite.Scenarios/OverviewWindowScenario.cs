@@ -566,7 +566,7 @@ namespace SmithingSuite.Scenarios
             ctx.Check("leftout.can-execute", vm.CanExecute, "Execute is enabled for the plan without the stack", "CanExecute " + vm.CanExecute);
             if (vm.CanExecute)
             {
-                foreach (ScenarioStep step in RunByClick(ctx, "leftout.run", holder.Screen, "overview-confirm"))
+                foreach (ScenarioStep step in RunByClick(ctx, "leftout.run", holder.Screen))
                 {
                     yield return step;
                 }

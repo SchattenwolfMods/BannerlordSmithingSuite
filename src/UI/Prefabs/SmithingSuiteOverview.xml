@@ -90,7 +90,7 @@
                           <Children>
                             <ListPanel Id="SmithList" DataSource="{Smiths}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="92" StackLayout.LayoutMethod="HorizontalLeftToRight">
                               <ItemTemplate>
-                                <ButtonWidget Id="SmithRow" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="92" MarginRight="10" Brush="Popup.SelectionElement.Tuple" IsSelected="@IsSelected" Command.Click="ExecuteSelect">
+                                <ButtonWidget Id="SmithRow" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="92" MarginRight="10" Brush="Popup.SelectionElement.Tuple" IsSelected="@IsSelected" Command.Click="ExecuteSelect">
                                   <Children>
                                     <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" MarginLeft="14" MarginRight="14" StackLayout.LayoutMethod="VerticalTopToBottom">
                                       <Children>
@@ -174,7 +174,7 @@
                                         </Widget>
                                         <RichTextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="280" MarginRight="10" Text="@ActionText" Brush="Popup.Description.Text" />
                                         <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="10" Text="@ReasonText" Brush="Popup.Description.Text" />
-                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="26" Text="@CostText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Right" />
+                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="130" SuggestedHeight="26" Text="@CostText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Right" />
                                       </Children>
                                     </ListPanel>
                                   </Children>

@@ -80,7 +80,7 @@ namespace SmithingSuite.Scenarios
         // Clicks ExecuteButton, then answers the confirmation like the player's "Yes": ExecuteRun shows a vanilla InquiryData through
         // InformationManager.ShowInquiry. The inquiry is captured from OnShowInquiry; the check asserts it was shown (IsAnyInquiryActive is not asserted, see below); the "Yes" button itself is not clicked: the inquiry's AffirmativeAction delegate is
         // invoked after HideInquiry, which is what the vanilla inquiry view does on "Yes" (check ".yes-delegate-ran").
-        private static IEnumerable<ScenarioStep> RunByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen, string confirmShot = null)
+        private static IEnumerable<ScenarioStep> RunByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen)
         {
             InquiryData shown = null;
             Action<InquiryData, bool, bool> capture = (data, pause, prioritize) => shown = data;
@@ -101,21 +101,12 @@ namespace SmithingSuite.Scenarios
 
             ctx.Check(prefix + ".inquiry-shown", shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
                 "clicking ExecuteButton shows the confirmation inquiry with a Yes action", shown == null ? "no inquiry shown" : "'" + shown.TitleText + "'");
-            // No IsAnyInquiryActive() check: it reads GauntletQueryManager's active data source, which only exists once the query
-            // manager is initialized; the rig did not get a true there (job 20261215-154744-a736), so the captured InquiryData is the proof.
+            // No IsAnyInquiryActive() check and no screenshot of the confirmation: the TestRig harness closes every active inquiry
+            // itself (HarnessSubModule.CloseInquiry, log "HideInquiry: closing the active inquiry"; backlog T-0643), so the dialog is
+            // gone before a screenshot. The captured InquiryData is the proof that it was shown.
             if (shown == null || shown.AffirmativeAction == null)
             {
                 yield break;
-            }
-
-            if (confirmShot != null)
-            {
-                // The confirmation as the player sees it, before it is hidden; a few ticks so it is drawn.
-                yield return ScenarioStep.Ticks(5);
-                foreach (ScenarioStep step in ctx.Screenshot(confirmShot))
-                {
-                    yield return step;
-                }
             }
 
             InformationManager.HideInquiry();

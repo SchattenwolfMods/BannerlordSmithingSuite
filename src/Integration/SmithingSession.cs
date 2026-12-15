@@ -11,9 +11,13 @@ namespace SmithingSuite.Integration
     {
         public static HashSet<string> ExcludedStacks { get; } = new HashSet<string>();
 
+        /// <summary>True once the crafting-screen button's "attached" line was logged in this session.</summary>
+        public static bool OverviewButtonLogged { get; set; }
+
         public static void Reset()
         {
             ExcludedStacks.Clear();
+            OverviewButtonLogged = false;
         }
     }
 }

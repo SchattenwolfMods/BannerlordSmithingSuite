@@ -11,6 +11,10 @@
     <string id="SmithingSuite_Auto_MenuOption" text="Automatisch einschmelzen und veredeln" />
     <string id="SmithingSuite_Auto_MenuHint" text="Schmilzt ein und veredelt jetzt mit jedem Schmied deiner Gruppe, nach demselben Plan wie die Schmiedeübersicht. Waffen, die du dort ausgelassen hast, bleiben erhalten. Öffne die Übersicht im Schmiedebildschirm." />
     <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx nicht verfügbar - der Schmiedeberater und das Fenster der Schmiedeübersicht sind aus; 'Automatisch einschmelzen und veredeln' im Stadtmenü funktioniert weiterhin." />
+    <string id="SmithingSuite_CraftButton_Text" text="Schmiede-Übersicht" />
+    <string id="SmithingSuite_CraftButton_Hint" text="Plane das Einschmelzen und Veredeln für alle Schmiede deiner Gruppe." />
+    <string id="SmithingSuite_CraftButton_NoTown" text="Nur in einer Stadt verfügbar." />
+    <string id="SmithingSuite_CraftButton_Denied" text="Die Schmiede-Übersicht ist gerade nicht verfügbar." />
     <string id="SmithingSuite_Smelted" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen." />
     <string id="SmithingSuite_Refined" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt." />
     <string id="SmithingSuite_Advisor_Title" text="Schmiedeberater" />

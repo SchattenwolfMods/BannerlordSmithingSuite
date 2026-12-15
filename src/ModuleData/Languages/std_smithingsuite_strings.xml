@@ -11,6 +11,10 @@
     <string id="SmithingSuite_Auto_MenuOption" text="Smelt and refine automatically" />
     <string id="SmithingSuite_Auto_MenuHint" text="Smelts and refines with every smith in your party right now, using the same plan as the Smithy overview. Weapons you left out there are kept. Open the overview from the crafting screen." />
     <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx unavailable - the crafting advisor and the Smithy overview window are off; 'Smelt and refine automatically' in the town menu still works." />
+    <string id="SmithingSuite_CraftButton_Text" text="Smithy overview" />
+    <string id="SmithingSuite_CraftButton_Hint" text="Plan smelting and refining for all smiths in your party." />
+    <string id="SmithingSuite_CraftButton_NoTown" text="Only available in a town." />
+    <string id="SmithingSuite_CraftButton_Denied" text="The smithy overview is not available right now." />
 
     <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
     <string id="SmithingSuite_Refined" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />

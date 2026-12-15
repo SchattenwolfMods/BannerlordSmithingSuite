@@ -2,6 +2,7 @@ using System;
 using Helpers;
 using SmithingSuite.Logic;
 using SmithingSuite.UI;
+using SmithingSuite.UI.Overview;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -104,6 +105,28 @@ namespace SmithingSuite.Integration
 
             _uiExtenderNoticeShown = true;
             _connector.Report(new TextObject("{=SmithingSuite_UiExtenderUnavailable}" + notice, null).ToString());
+        }
+
+        /// <summary>
+        /// Opens the Smithy overview window on top of the current screen (the crafting screen's button
+        /// calls this, SPEC-SLICE10 R-W4). <paramref name="onClosed"/> runs after the window closed. A failure
+        /// is logged and shown as one chat line; it never escapes to the caller.
+        /// </summary>
+        public void OpenOverview(Action onClosed)
+        {
+            try
+            {
+                string settlementName = Settlement.CurrentSettlement != null && Settlement.CurrentSettlement.Name != null
+                    ? Settlement.CurrentSettlement.Name.ToString()
+                    : "?";
+                SmithyOverviewScreen.Open(_connector, _trace, settlementName, onClosed);
+            }
+            catch (Exception ex)
+            {
+                SmithingLog.Error("OpenOverview: could not open the overview - " + ex);
+                SmithyOverviewScreen.CloseIfOpen();
+                _connector.Report(RunFailedMessage());
+            }
         }
 
         // One click, no window and no popup (SPEC-SLICE10 E1): plans with the session's left-out stacks,

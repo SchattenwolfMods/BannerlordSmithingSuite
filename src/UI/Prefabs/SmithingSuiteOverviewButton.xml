@@ -1,0 +1,31 @@
+<!--
+  Smithing Suite "Smithy overview" button for the vanilla crafting screen (SPEC-SLICE10 E2, R-W2/R-W3).
+
+  UIExtenderEx Prefabs2 insertion FRAGMENT (same rules as AdvisorTriggerButton.xml): the document element is
+  inserted as it is, so there is no <Prefab>/<Window> wrapper and every size is a literal. Inserted by
+  OverviewButtonPrefab (AdvisorPrefabExtensions.cs) as the next sibling of Crafting.xml's "CharacterSelection"
+  list, i.e. a child of CraftingScreenWidget, whose DataSource is CraftingVM; the bindings below are served by
+  CraftingOverviewMixin. The button shows in all three modes (Forging, Smelting, Refinement).
+
+  Position: bottom left, directly above the smith card. The card (CharacterSelection) sits at MarginLeft 60,
+  MarginBottom 120 and is 96 high, so its top edge is 216 above the screen bottom; 235 leaves a gap. The first rig
+  screenshot of the three modes decides the final margins.
+
+  The button is disabled when the Craft access gate denies (or there is no town); a disabled widget gets no hover,
+  so the always-enabled wrapper carries the "why" hint (same pattern as the overview footer's run button). Enabled:
+  hover lands on the button, whose own hint shows.
+-->
+<Widget Id="SmithingSuiteOverviewButtonWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="56" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="60" MarginBottom="235">
+  <Children>
+
+    <ButtonWidget Id="SmithingSuiteOverviewButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Cancel.Button.NineGrid" IsEnabled="@CanOpenOverview" Command.Click="ExecuteOpenSmithyOverview">
+      <Children>
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" VerticalAlignment="Center" MarginLeft="20" MarginRight="20" Text="@OverviewButtonText" Brush="Popup.Button.Text" />
+        <HintWidget DataSource="{OverviewButtonHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+      </Children>
+    </ButtonWidget>
+
+    <HintWidget DataSource="{OverviewDisabledHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+
+  </Children>
+</Widget>

@@ -61,4 +61,24 @@ namespace SmithingSuite.UI
         [PrefabExtensionFileName]
         public string PopupFileName => "AdvisorPopup";
     }
+
+    /// <summary>
+    /// Adds the "Smithy overview" button to the vanilla crafting screen (SPEC-SLICE10 E2, R-W2/R-W3).
+    ///
+    /// XPath anchor: <c>//ListPanel[@Id='CharacterSelection']</c> (the smith card, bottom left). Append inserts
+    /// the fragment as that node's next sibling, i.e. a child of <c>CraftingScreenWidget</c> that sits before the
+    /// vanilla popups in draw order, so the popups stay on top. It is not a child of the list (that would push the
+    /// card and break its gamepad scope) and not in <c>RightBottomButtons</c> (visible only in the forging mode).
+    /// The fragment positions itself absolutely above the card (see <c>SmithingSuiteOverviewButton.xml</c>).
+    ///
+    /// A non-matching XPath is logged by UIExtenderEx and skipped; the vanilla screen still loads.
+    /// </summary>
+    [PrefabExtension("Crafting", "//ListPanel[@Id='CharacterSelection']")]
+    public sealed class OverviewButtonPrefab : PrefabExtensionInsertPatch
+    {
+        public override InsertType Type => InsertType.Append;
+
+        [PrefabExtensionFileName]
+        public string OverviewButtonFileName => "SmithingSuiteOverviewButton";
+    }
 }

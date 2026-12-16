@@ -140,6 +140,7 @@ namespace SmithingSuite.Scenarios
 
             int shareBefore = settings.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
+            var refinePin = new RefinePolicyPin(settings);
             List<string> locksBefore = viewData.GetInventoryLocks()?.ToList() ?? new List<string>();
             bool craftedFlagSet = false;
             var stamina = new SoloSmithStamina(crafting, smiths);
@@ -165,6 +166,7 @@ namespace SmithingSuite.Scenarios
 
                 settings.SmeltStaminaSharePercent = SmeltSharePercent;
                 settings.MaxSmeltValue = valuable.Value;
+                refinePin.Pin();
                 SmithingSuiteMcmSettings.Apply();
 
                 stamina.Apply(hero);
@@ -240,6 +242,7 @@ namespace SmithingSuite.Scenarios
                 {
                     settings.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
+                    refinePin.Restore();
                     SmithingSuiteMcmSettings.Apply();
                 });
             }

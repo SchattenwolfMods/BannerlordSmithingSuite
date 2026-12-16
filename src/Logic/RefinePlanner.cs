@@ -23,6 +23,18 @@ namespace SmithingSuite.Logic
         /// </param>
         public static RefinePlan Plan(IReadOnlyList<SmithSnapshot> smiths, MaterialStock stock, MaterialStock floors)
         {
+            return Plan(smiths, stock, floors, RefinePolicy.HighestTier);
+        }
+
+        /// <param name="policy">
+        /// Goal, per-tier target and charcoal reserve (SPEC-SLICE15). <see cref="RefinePolicy.HighestTier"/>
+        /// reproduces <see cref="Plan(IReadOnlyList{SmithSnapshot}, MaterialStock, MaterialStock)"/>.
+        /// Null means the same.
+        /// </param>
+        public static RefinePlan Plan(
+            IReadOnlyList<SmithSnapshot> smiths, MaterialStock stock, MaterialStock floors, RefinePolicy policy)
+        {
+            policy = policy ?? RefinePolicy.HighestTier;
             var smithList = (smiths ?? new SmithSnapshot[0]).ToList();
             var freeStamina = smithList.Select(smith => smith.Stamina).ToArray();
             var actions = new List<RefineAction>();
@@ -36,7 +48,8 @@ namespace SmithingSuite.Logic
             // makes it safe: the iron tier chain (Iron1 -> Iron2 -> Iron3 + Iron1) is a material
             // cycle, so a loop that only stopped when no formula applied could otherwise spin
             // forever feeding itself back a fresh Iron1 every pass.
-            while (TryPlanNextStep(smithList, freeStamina, workingStock, floors, actions))
+            var step = new Step(smithList, freeStamina, workingStock, policy, floors, actions);
+            while (TryPlanNextStep(step))
             {
                 // Each call has planned (and simulated) exactly one action.
             }
@@ -45,31 +58,116 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>
-        /// Plans one action (iron or just-in-time charcoal) and returns true, or returns false when
-        /// nothing is left to do. Spec B: the best iron action of the highest tier whose non-charcoal
-        /// inputs are present; if charcoal is short, one charcoal batch for it. Only when no
-        /// producer can serve that tier is the next lower tier tried (spec B step 3 stops only when
-        /// NO iron action can get its charcoal) - so e.g. a SteelMaker3 smith whose only charcoal
-        /// would come from its own last refine does not block ore refining by everyone else.
+        /// Everything one planning pass reads and simulates. <see cref="ReserveFloors"/> holds the caller's
+        /// floors plus the charcoal reserve; <see cref="TargetFloors"/> adds the per-tier target for every
+        /// iron tier, so no step draws a tier below its target (SPEC-SLICE15 D5/D6).
         /// </summary>
-        private static bool TryPlanNextStep(
-            IReadOnlyList<SmithSnapshot> smiths,
-            int[] freeStamina,
-            MaterialStock stock,
-            MaterialStock floors,
-            List<RefineAction> actions)
+        private sealed class Step
         {
-            foreach (var tier in IronTiersDescending(smiths, freeStamina, stock, floors))
+            public readonly IReadOnlyList<SmithSnapshot> Smiths;
+            public readonly int[] FreeStamina;
+            public readonly MaterialStock Stock;
+            public readonly RefinePolicy Policy;
+            public readonly MaterialStock ReserveFloors;
+            public readonly MaterialStock TargetFloors;
+            public readonly List<RefineAction> Actions;
+
+            public Step(
+                IReadOnlyList<SmithSnapshot> smiths, int[] freeStamina, MaterialStock stock,
+                RefinePolicy policy, MaterialStock callerFloors, List<RefineAction> actions)
+            {
+                Smiths = smiths;
+                FreeStamina = freeStamina;
+                Stock = stock;
+                Policy = policy;
+                ReserveFloors = Highest(callerFloors, policy.ReserveFloors());
+                TargetFloors = Highest(callerFloors, policy.SurplusFloors());
+                Actions = actions;
+            }
+
+            public RefineWhy CharcoalWhy => RefineWhy.Charcoal(Policy.CharcoalReserve);
+
+            private static MaterialStock Highest(MaterialStock a, MaterialStock b)
+            {
+                if (a == null || b == null)
+                {
+                    return a ?? b;
+                }
+
+                var merged = a.Clone();
+                for (var material = 0; material < MaterialNames.Count; material++)
+                {
+                    merged.Set(material, Math.Max(a.Get(material), b.Get(material)));
+                }
+
+                return merged;
+            }
+        }
+
+        /// <summary>
+        /// Plans one action and returns true, or returns false when nothing is left to do. Both goals
+        /// first fill the charcoal reserve from wood (SPEC-SLICE15 D4). Highest tier then follows
+        /// spec B (SPEC-SLICE7): the best iron action of the highest tier whose non-charcoal inputs
+        /// are present, charcoal just in time. Balanced first raises the lowest tier below its target
+        /// (<see cref="TryFillLowestTier"/>) and, when no tier can be raised, advances tiers as
+        /// Highest tier does but with every tier held at its target (surplus, D6).
+        /// </summary>
+        private static bool TryPlanNextStep(Step step)
+        {
+            if (TryFillCharcoalReserve(step))
+            {
+                return true;
+            }
+
+            if (step.Policy.Goal != RefineGoal.Balanced)
+            {
+                return TryHighestFirst(step, step.ReserveFloors, RefineWhy.Highest);
+            }
+
+            return TryFillLowestTier(step) || TryHighestFirst(step, step.TargetFloors, RefineWhy.Surplus);
+        }
+
+        private static bool TryFillCharcoalReserve(Step step)
+        {
+            if (step.Stock.Get(RefineRouting.Charcoal) >= step.Policy.CharcoalReserve)
+            {
+                return false;
+            }
+
+            RefineRouting.Option producer;
+            RefineRoutingReason reason;
+            if (!RefineRouting.TryChoose(
+                    RefineRouting.CharcoalOptions(step.Smiths, step.FreeStamina, step.Stock, step.ReserveFloors),
+                    out producer,
+                    out reason))
+            {
+                return false;
+            }
+
+            Commit(producer, reason, step.CharcoalWhy, step);
+            return true;
+        }
+
+        /// <summary>
+        /// Highest tier first: the best iron action of the highest tier whose non-charcoal inputs are
+        /// present; if charcoal is short, one charcoal batch for it. Only when no producer can serve that
+        /// tier is the next lower tier tried (spec B step 3 stops only when NO iron action can get its
+        /// charcoal) - so e.g. a SteelMaker3 smith whose only charcoal would come from its own last refine
+        /// does not block ore refining by everyone else.
+        /// </summary>
+        private static bool TryHighestFirst(Step step, MaterialStock floors, RefineWhy why)
+        {
+            foreach (var tier in IronTiersDescending(step.Smiths, step.FreeStamina, step.Stock, floors))
             {
                 RefineRouting.Option iron;
                 RefineRoutingReason ironReason;
 
                 // Never empty: the tier came from these very options.
-                RefineRouting.TryChoose(IronOptions(smiths, freeStamina, stock, floors, tier), out iron, out ironReason);
+                RefineRouting.TryChoose(IronOptions(step.Smiths, step.FreeStamina, step.Stock, floors, tier), out iron, out ironReason);
 
-                if (stock.CanApply(iron.Formula, floors))
+                if (step.Stock.CanApply(iron.Formula, floors))
                 {
-                    Commit(iron, ironReason, freeStamina, stock, actions);
+                    Commit(iron, ironReason, why, step);
                     return true;
                 }
 
@@ -78,9 +176,12 @@ namespace SmithingSuite.Logic
                 // simply comes round again).
                 RefineRouting.Option producer;
                 RefineRoutingReason producerReason;
-                if (TryChooseCharcoalStep(smiths, freeStamina, stock, floors, tier, out producer, out producerReason))
+                if (TryChooseCharcoalStep(
+                        step, floors,
+                        (stamina, stock) => IronOptions(step.Smiths, stamina, stock, floors, tier).Count > 0,
+                        out producer, out producerReason))
                 {
-                    Commit(producer, producerReason, freeStamina, stock, actions);
+                    Commit(producer, producerReason, step.CharcoalWhy, step);
                     return true;
                 }
             }
@@ -88,41 +189,156 @@ namespace SmithingSuite.Logic
             return false;
         }
 
-        private static void Commit(
-            RefineRouting.Option option, RefineRoutingReason reason, int[] freeStamina, MaterialStock stock, List<RefineAction> actions)
+        /// <summary>
+        /// Balanced (SPEC-SLICE15 D5): raises the lowest iron tier whose stock is below the target; a tier
+        /// that cannot be raised right now (no inputs, no wood) is skipped for the next one.
+        /// </summary>
+        private static bool TryFillLowestTier(Step step)
         {
-            actions.Add(new RefineAction(option.Smith.HeroId, option.Formula.FormulaIndex, reason));
-            freeStamina[option.SmithIndex] -= option.Smith.RefineEnergyCost;
-            stock.Apply(option.Formula);
+            for (var tier = RefinePolicy.FirstIronTier; tier <= RefinePolicy.LastIronTier; tier++)
+            {
+                var have = step.Stock.Get(tier);
+                if (have < step.Policy.TargetPerTier
+                    && TryRaise(step, tier, new HashSet<int>(), RefineWhy.Fill(tier, have, step.Policy.TargetPerTier)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Plans one action that raises <paramref name="tier"/>: the best smith/recipe whose inputs can be
+        /// paid without taking any tier below its target (charcoal made just in time), or, when an input
+        /// tier is what is short, one step that raises that input tier first (recursively, down to Ore,
+        /// which has no target). <paramref name="path"/> holds the tiers being raised on this chain, so a
+        /// recipe cycle cannot recurse forever. The recursion plans at most one action per call; the
+        /// planning loop's stamina bound is unaffected.
+        /// </summary>
+        private static bool TryRaise(Step step, int tier, ISet<int> path, RefineWhy why)
+        {
+            if (!path.Add(tier))
+            {
+                return false;
+            }
+
+            var floors = step.TargetFloors;
+            var producers = ProducersOf(step, tier);
+            var ready = producers.Where(option => HasNonCharcoalInputs(option.Formula, step.Stock, floors)).ToList();
+
+            RefineRouting.Option iron;
+            RefineRoutingReason ironReason;
+            if (RefineRouting.TryChoose(ready, out iron, out ironReason))
+            {
+                if (step.Stock.CanApply(iron.Formula, floors))
+                {
+                    Commit(iron, ironReason, why, step);
+                    return true;
+                }
+
+                RefineRouting.Option producer;
+                RefineRoutingReason producerReason;
+                if (TryChooseCharcoalStep(
+                        step, floors,
+                        (stamina, stock) => ProducersOf(step, tier, stamina).Any(option => HasNonCharcoalInputs(option.Formula, stock, floors)),
+                        out producer, out producerReason))
+                {
+                    Commit(producer, producerReason, step.CharcoalWhy, step);
+                    return true;
+                }
+            }
+
+            // Blocked by an input tier that would fall below its target: raise that tier first.
+            foreach (var option in producers.Except(ready))
+            {
+                foreach (var input in InputsBelowFloor(option.Formula, step.Stock, floors))
+                {
+                    if (input >= RefinePolicy.FirstIronTier && input <= RefinePolicy.LastIronTier
+                        && TryRaise(step, input, path, why))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The (smith, recipe) pairs with stamina left whose primary output is <paramref name="tier"/>.</summary>
+        private static List<RefineRouting.Option> ProducersOf(Step step, int tier)
+        {
+            return ProducersOf(step, tier, step.FreeStamina);
+        }
+
+        private static List<RefineRouting.Option> ProducersOf(Step step, int tier, int[] freeStamina)
+        {
+            var options = new List<RefineRouting.Option>();
+            for (var i = 0; i < step.Smiths.Count; i++)
+            {
+                if (!RefineRouting.CanPayRefine(step.Smiths[i], freeStamina[i]))
+                {
+                    continue;
+                }
+
+                foreach (var formula in step.Smiths[i].RefineFormulas)
+                {
+                    if (formula != null && formula.Output == tier)
+                    {
+                        options.Add(new RefineRouting.Option { SmithIndex = i, Smith = step.Smiths[i], Formula = formula, Yield = formula.OutputCount });
+                    }
+                }
+            }
+
+            return options;
+        }
+
+        private static IEnumerable<int> InputsBelowFloor(RefineFormulaSnapshot formula, MaterialStock stock, MaterialStock floors)
+        {
+            if (formula.Input1 != RefineRouting.Charcoal && !HasEnough(formula.Input1, formula.Input1Count, stock, floors))
+            {
+                yield return formula.Input1;
+            }
+
+            if (formula.HasSecondInput && formula.Input2 != RefineRouting.Charcoal
+                && !HasEnough(formula.Input2, formula.Input2Count, stock, floors))
+            {
+                yield return formula.Input2;
+            }
+        }
+
+        private static void Commit(RefineRouting.Option option, RefineRoutingReason reason, RefineWhy why, Step step)
+        {
+            step.Actions.Add(new RefineAction(option.Smith.HeroId, option.Formula.FormulaIndex, reason, why));
+            step.FreeStamina[option.SmithIndex] -= option.Smith.RefineEnergyCost;
+            step.Stock.Apply(option.Formula);
         }
 
         /// <summary>
         /// Spec B step 2: one charcoal refine, by the best producer (yield, then cost, then roster)
-        /// among those after whose refine some smith with stamina left can still run an iron action
-        /// of <paramref name="tier"/> (non-charcoal inputs present) - otherwise the charcoal would
+        /// among those after whose refine <paramref name="stillServes"/> holds - some smith with stamina
+        /// left can still run the iron action the charcoal is made for - otherwise the charcoal would
         /// be made for an action nobody can pay, and that stamina belongs to the rest smelt pass
         /// instead (D4). A better producer that fails this check does not block a worse one that
-        /// passes. Charcoal is therefore never made up front: at most one batch's surplus
-        /// (yield - 1) can be left when the iron work ends.
+        /// passes. Charcoal beyond the reserve is therefore never made up front: at most one batch's
+        /// surplus (yield - 1) can be left when the iron work ends.
         /// </summary>
         private static bool TryChooseCharcoalStep(
-            IReadOnlyList<SmithSnapshot> smiths,
-            int[] freeStamina,
-            MaterialStock stock,
+            Step step,
             MaterialStock floors,
-            int tier,
+            Func<int[], MaterialStock, bool> stillServes,
             out RefineRouting.Option chosen,
             out RefineRoutingReason reason)
         {
             return RefineRouting.TryChoose(
-                RefineRouting.CharcoalOptions(smiths, freeStamina, stock, floors),
+                RefineRouting.CharcoalOptions(step.Smiths, step.FreeStamina, step.Stock, floors),
                 producer =>
                 {
-                    var staminaAfter = (int[])freeStamina.Clone();
+                    var staminaAfter = (int[])step.FreeStamina.Clone();
                     staminaAfter[producer.SmithIndex] -= producer.Smith.RefineEnergyCost;
-                    var stockAfter = stock.Clone();
+                    var stockAfter = step.Stock.Clone();
                     stockAfter.Apply(producer.Formula);
-                    return IronOptions(smiths, staminaAfter, stockAfter, floors, tier).Count > 0;
+                    return stillServes(staminaAfter, stockAfter);
                 },
                 out chosen,
                 out reason);

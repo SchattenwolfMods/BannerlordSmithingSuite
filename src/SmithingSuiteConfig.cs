@@ -52,6 +52,18 @@ namespace SmithingSuite
         public static int MaxSmeltValue { get; set; } = 0;
 
         /// <summary>
+        /// Refine goal (SPEC-SLICE15 D1): true = Balanced (default; lowest iron tier below its target first),
+        /// false = Highest tier (the behaviour before Slice 15). Bridged from MCM "Production: Balanced Refining".
+        /// </summary>
+        public static bool RefineBalanced { get; set; } = true;
+
+        /// <summary>Bars wanted per iron tier Iron1..Iron6 when <see cref="RefineBalanced"/> (D2). MCM "Target Bars per Tier".</summary>
+        public static int TargetBarsPerTier { get; set; } = 10;
+
+        /// <summary>Charcoal no automatic action takes the stock below, in both goals (D3); 0 = just in time. MCM "Charcoal Reserve".</summary>
+        public static int CharcoalReserve { get; set; } = 5;
+
+        /// <summary>
         /// When true, <see cref="Integration.TravelStaminaBehavior"/> tops up the player party's
         /// heroes' crafting stamina every in-game hour while they are travelling (outside any
         /// settlement) - vanilla only regenerates this stamina for heroes standing in a

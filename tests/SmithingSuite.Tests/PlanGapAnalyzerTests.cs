@@ -25,6 +25,46 @@ namespace SmithingSuite.Tests
                 new SmithingRunTests.NoOpTrace(), excluded);
         }
 
+        private static RunPreview PlanWithReserve(SmithSnapshot[] smiths, SmeltCandidate[] stacks, MaterialStock stock, int reserve)
+        {
+            var connector = new SmithingRunTests.FakeSmithingConnector(smiths, stacks, stock);
+            return SmithingRun.Preview(connector,
+                new SmithingRunOptions(100, SmeltGuardRules.Default, new RefinePolicy(RefineGoal.Balanced, 10, reserve)),
+                new SmithingRunTests.NoOpTrace());
+        }
+
+        [Fact]
+        public void Reserve_AtTheReserveWithoutWood_IsACharcoalGap_NotABudgetGap()
+        {
+            // Charcoal 5 == reserve, a smelt needs 1: it needs 6 and the stock has 5; Hardwood 0 cannot make the sixth.
+            var preview = PlanWithReserve(new[] { Smith("a", 110) }, new[] { Stack("sword") }, TestStock.Of((TestStock.Charcoal, 5)), reserve: 5);
+
+            var kinds = Kinds(PlanGapAnalyzer.Analyze(preview));
+            PlanGapReason reason = PlanGapAnalyzer.Analyze(preview).First(r => r.Kind == PlanGapKind.SmeltNeedsCharcoal);
+            Assert.DoesNotContain(PlanGapKind.SmeltBudgetTooSmall, kinds);
+            Assert.Equal((1, 5, 5, 2, 0), (reason.CharcoalNeed, reason.CharcoalHave, reason.CharcoalReserve, reason.HardwoodNeed, reason.HardwoodHave));
+        }
+
+        [Fact]
+        public void Reserve_WithoutOne_IsNotMentioned()
+        {
+            var preview = PlanWithReserve(new[] { Smith("a", 110) }, new[] { Stack("sword") }, TestStock.Of((TestStock.Wood, 1)), reserve: 0);
+
+            Assert.Equal(0, PlanGapAnalyzer.Analyze(preview).First(r => r.Kind == PlanGapKind.SmeltNeedsCharcoal).CharcoalReserve);
+        }
+
+        [Fact]
+        public void Reserve_RefiningTreatsTheReservedCharcoalAsNotAtHand()
+        {
+            // Ore 10, Charcoal 5 == reserve, no Hardwood, no weapon: refining cannot use the reserve.
+            var preview = PlanWithReserve(new[] { Smith("a", 110) }, new SmeltCandidate[0],
+                TestStock.Of((TestStock.IronOre, 10), (TestStock.Charcoal, 5)), reserve: 5);
+
+            PlanGapReason reason = PlanGapAnalyzer.Analyze(preview).First(r => r.Kind == PlanGapKind.NoRefineMaterials);
+            Assert.Equal(5, reason.CharcoalReserve);
+            Assert.Contains(reason.Shortfalls, s => s.Material == TestStock.Charcoal);
+        }
+
         private static List<PlanGapKind> Kinds(IReadOnlyList<PlanGapReason> reasons) => reasons.Select(r => r.Kind).ToList();
 
         [Fact]

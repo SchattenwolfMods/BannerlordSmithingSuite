@@ -77,6 +77,47 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void RunStart_with_a_refine_policy_names_goal_target_and_reserve()
+        {
+            string balanced = ProofFormat.RunStart(Ts, "menu-auto", "Epicrotea", 50, new[] { Smith("h1", "Arya", 80) }, 0,
+                new RefinePolicy(RefineGoal.Balanced, 10, 5));
+            string highest = ProofFormat.RunStart(Ts, "menu-auto", "Epicrotea", 50, new[] { Smith("h1", "Arya", 80) }, 0,
+                RefinePolicy.HighestTier);
+
+            Assert.EndsWith("leftout=0 goal=balanced target=10 reserve=5", balanced);
+            Assert.EndsWith("leftout=0 goal=highest target=0 reserve=0", highest);
+        }
+
+        [Fact]
+        public void ActionGroup_appends_the_why_of_a_refine()
+        {
+            Assert.Equal("[08:00:00.000] [PROOF] REFINE hero=Arya recipe=\"Iron1 1 + Charcoal 1 -> Iron2 1\" x=2 stamina=50->38 why=fill tier=Iron2 have=3 target=10",
+                ProofFormat.ActionGroup(Ts, "REFINE", "Arya", "Iron1 1 + Charcoal 1 -> Iron2 1", 2, 50, 38, RefineWhy.Fill(2, 3, 10)));
+            Assert.EndsWith(" why=surplus", ProofFormat.ActionGroup(Ts, "REFINE", "Arya", "r", 1, 5, 0, RefineWhy.Surplus));
+            Assert.EndsWith(" why=highest", ProofFormat.ActionGroup(Ts, "REFINE", "Arya", "r", 1, 5, 0, RefineWhy.Highest));
+            Assert.EndsWith(" why=charcoal reserve=5", ProofFormat.ActionGroup(Ts, "REFINE", "Arya", "r", 1, 5, 0, RefineWhy.Charcoal(5)));
+        }
+
+        [Fact]
+        public void ActionLog_folds_refines_of_one_reason_and_splits_on_a_different_one()
+        {
+            var arya = Smith("h1", "Arya", 80);
+            var log = new ProofActionLog();
+
+            log.Add(arya, false, "r", RefineWhy.Fill(2, 3, 10));
+            log.Add(arya, false, "r", RefineWhy.Fill(2, 4, 10));
+            log.Add(arya, false, "r", RefineWhy.Fill(3, 0, 10));
+            log.Add(arya, false, "r", RefineWhy.Surplus);
+
+            string[] lines = log.Format(Ts).ToArray();
+            Assert.Equal(3, lines.Length);
+            Assert.Contains("x=2", lines[0]);
+            Assert.EndsWith("why=fill tier=Iron2 have=3 target=10", lines[0]);
+            Assert.EndsWith("why=fill tier=Iron3 have=0 target=10", lines[1]);
+            Assert.EndsWith("why=surplus", lines[2]);
+        }
+
+        [Fact]
         public void RunEnd_lists_counts_spent_and_only_the_changed_materials()
         {
             MaterialStock before = TestStock.Of((2, 10), (8, 4), (7, 5));

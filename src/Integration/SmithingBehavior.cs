@@ -339,7 +339,11 @@ namespace SmithingSuite.Integration
         {
             return new SmithingRunOptions(
                 SmithingSuiteConfig.SmeltStaminaSharePercent,
-                new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue));
+                new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue),
+                new RefinePolicy(
+                    SmithingSuiteConfig.RefineBalanced ? RefineGoal.Balanced : RefineGoal.HighestTier,
+                    SmithingSuiteConfig.TargetBarsPerTier,
+                    SmithingSuiteConfig.CharcoalReserve));
         }
 
         private static string NothingToDoMessage()

@@ -308,6 +308,33 @@ namespace SmithingSuite.Tests
             Assert.NotEmpty(connector.CallLog);
         }
 
+        private static SmithingRunOptions Policy(RefineGoal goal, int target, int reserve)
+            => new SmithingRunOptions(50, new SmeltGuardRules(0), new RefinePolicy(goal, target, reserve));
+
+        [Fact]
+        public void Execute_WithChangedRefinePolicy_IsStaleAndExecutesNothing()
+        {
+            SmithingRunTests.FakeSmithingConnector connector = Fixtures().First().Make();
+            RunPreview preview = SmithingRun.Preview(connector, Policy(RefineGoal.Balanced, 10, 5), new SmithingRunTests.NoOpTrace());
+
+            Assert.True(SmithingRun.Execute(connector, preview, Policy(RefineGoal.HighestTier, 10, 5), new SmithingRunTests.NoOpTrace()).IsStale);
+            Assert.True(SmithingRun.Execute(connector, preview, Policy(RefineGoal.Balanced, 11, 5), new SmithingRunTests.NoOpTrace()).IsStale);
+            Assert.True(SmithingRun.Execute(connector, preview, Policy(RefineGoal.Balanced, 10, 4), new SmithingRunTests.NoOpTrace()).IsStale);
+            Assert.Empty(connector.CallLog);
+
+            Assert.False(SmithingRun.Execute(connector, preview, Policy(RefineGoal.Balanced, 10, 5), new SmithingRunTests.NoOpTrace()).IsStale);
+        }
+
+        [Fact]
+        public void Execute_TheTargetDoesNotMatter_UnderHighestTier()
+        {
+            SmithingRunTests.FakeSmithingConnector connector = Fixtures().First().Make();
+            RunPreview preview = SmithingRun.Preview(connector, Policy(RefineGoal.HighestTier, 10, 0), new SmithingRunTests.NoOpTrace());
+
+            Assert.False(SmithingRun.Execute(connector, preview, Policy(RefineGoal.HighestTier, 30, 0), new SmithingRunTests.NoOpTrace()).IsStale);
+            Assert.True(SmithingRun.Execute(connector, preview, Policy(RefineGoal.HighestTier, 30, 1), new SmithingRunTests.NoOpTrace()).IsStale);
+        }
+
         [Fact]
         public void Overview_ShowsTheQualityOfBlockedStacks()
         {

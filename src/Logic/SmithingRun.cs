@@ -98,8 +98,8 @@ namespace SmithingSuite.Logic
             trace.MaterialStockSnapshot("Material stock BEFORE", afterSmelt.Stock);
             trace.RefineSmithPool(afterSmelt.Smiths);
 
-            // No floors in this slice (null) - fully aggressive refining per the approved policy.
-            RefinePlan refine = RefinePlanner.Plan(afterSmelt.Smiths, afterSmelt.Stock, null);
+            // No caller floors (null); goal, per-tier target and charcoal reserve come from the options.
+            RefinePlan refine = RefinePlanner.Plan(afterSmelt.Smiths, afterSmelt.Stock, null, options.Refine);
             trace.RefinePlanResult(refine, afterSmelt.Smiths);
             RunState afterRefine = afterSmelt.Apply(refine);
             trace.MaterialStockSnapshot("Material stock AFTER", afterRefine.Stock);
@@ -156,14 +156,15 @@ namespace SmithingSuite.Logic
         /// <summary>
         /// Like <see cref="Execute(ISmithingConnector, RunPreview, ISmithingTrace)"/>, for a window
         /// that outlives the settings it planned with: if the CURRENT options differ from the ones
-        /// the preview was computed with (share or value limit changed), the plan is stale and
+        /// the preview was computed with (share, value limit or refine policy changed), the plan is stale and
         /// nothing is executed.
         /// </summary>
         public static RunOutcome Execute(ISmithingConnector connector, RunPreview preview, SmithingRunOptions currentOptions, ISmithingTrace trace)
         {
             currentOptions = currentOptions ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
             if (currentOptions.SmeltSharePercent != preview.Options.SmeltSharePercent
-                || currentOptions.GuardRules.MaxSmeltValue != preview.Options.GuardRules.MaxSmeltValue)
+                || currentOptions.GuardRules.MaxSmeltValue != preview.Options.GuardRules.MaxSmeltValue
+                || !currentOptions.Refine.IsSameAs(preview.Options.Refine))
             {
                 trace.Line("Settings changed since the preview - nothing executed.");
                 return RunOutcome.Stale;
@@ -293,7 +294,7 @@ namespace SmithingSuite.Logic
                 trace.Line("Left out by the player: " + excluded.Count + " stack(s) not planned for smelting.");
             }
 
-            SmeltPlan plan = SmeltPlanner.Plan(smiths, candidates, state.Stock, options.GuardRules);
+            SmeltPlan plan = SmeltPlanner.Plan(smiths, candidates, state.Stock, options.GuardRules, options.Refine.CharcoalReserve);
             trace.SmeltPlanResult(plan, smiths, state.Candidates);
             return plan;
         }
@@ -418,7 +419,7 @@ namespace SmithingSuite.Logic
                 if (_smiths.TryGetValue(action.HeroId, out smith))
                 {
                     bool known = action.FormulaIndex >= 0 && action.FormulaIndex < smith.RefineFormulas.Count;
-                    proof.Add(smith, false, known ? MaterialNames.Describe(smith.RefineFormulas[action.FormulaIndex]) : "?");
+                    proof.Add(smith, false, known ? MaterialNames.Describe(smith.RefineFormulas[action.FormulaIndex]) : "?", action.Why);
                 }
             }
         }

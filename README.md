@@ -32,6 +32,14 @@ inventory and stamina again; *Smelt and refine now* asks once (smelting cannot b
 runs exactly that plan. If the inventory changed in the meantime, nothing runs and the window shows
 the new plan.
 
+**What this design is missing.** On the forging tab, when the current design needs more of a material than
+the party holds, one line above the material bar says so (*Missing for this design: 2 Wrought Iron, 1 Charcoal*),
+with a short reason when it cannot be covered (*needs 2 more Hardwood*, *no smith has stamina left*). The
+*Refine missing* button next to it refines exactly that and nothing more, with your smiths' stamina (best
+yield, then lowest cost, then party order; Crude Iron to Wrought Iron needs Crude Iron and charcoal, charcoal
+comes from Hardwood). It keeps the charcoal reserve while Hardwood and stamina can cover the need and uses it only for the rest: the tooltip then says how much (*Uses 2 of your 5
+reserve charcoal*), and the first such click per session asks once. Needs UIExtenderEx.
+
 **A crafting advisor.** Weapon crafting stays a deliberate manual act, but the vanilla crafting
 screen gets an inline panel that scores the current design on named, explained axes and can suggest
 a better combination of pieces and part scales for the weapon form you already chose. Its buttons
@@ -102,7 +110,7 @@ rotated to `.old`). Errors (`[ERROR]`) and a session header are always written, 
 ```
 
 With **Proof log** on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
-what worked: `RUN` (start of a run: source, settlement, share, smiths with stamina, left-out stacks, refine goal, target and reserve), `SMELT` /
+what worked: `RUN` (start of a run: source - `menu-auto`, `window` or `design-missing` -, settlement, share, smiths with stamina, left-out stacks, refine goal, target and reserve), `SMELT` /
 `REFINE` (per smith and item or recipe, `x=N`, stamina before->after, and `why=` the planner chose it), `RUN-END` (counts, stamina spent,
 changed materials, a stable `reason=` code - `stale`, `nothing`, `left-out`, `refused`, `failed`, `aborted` - and
 the text the player saw; a run that threw says `aborted=yes` with the actions done before the failure and the

@@ -129,6 +129,7 @@
     <Compile Include="OverviewWindowScenario.Crafting.cs" />
     <Compile Include="AutoRunScenario.cs" />
     <Compile Include="BalancedRefineScenario.cs" />
+    <Compile Include="DesignMissingScenario.cs" />
     <Compile Include="OverviewStaleScenario.cs" />
     <Compile Include="AdvisorApplyScenario.cs" />
     <Compile Include="AdvisorDeScenario.cs" />

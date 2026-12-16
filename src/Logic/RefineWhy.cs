@@ -15,7 +15,10 @@ namespace SmithingSuite.Logic
         Surplus,
 
         /// <summary>Wood to charcoal (reserve and/or what planned steps need).</summary>
-        Charcoal
+        Charcoal,
+
+        /// <summary>Refined to cover what one weapon design is missing (SPEC-SLICE17).</summary>
+        Design
     }
 
     /// <summary>
@@ -52,6 +55,12 @@ namespace SmithingSuite.Logic
             return new RefineWhy(RefineWhyKind.Fill, tier, have, target);
         }
 
+        /// <summary>Design refine: <paramref name="material"/> is the design's missing material the step serves, <paramref name="missing"/> how many were missing.</summary>
+        public static RefineWhy Design(int material, int missing)
+        {
+            return new RefineWhy(RefineWhyKind.Design, material, 0, missing);
+        }
+
         public static RefineWhy Charcoal(int reserve)
         {
             return new RefineWhy(RefineWhyKind.Charcoal, 0, 0, reserve);
@@ -79,6 +88,11 @@ namespace SmithingSuite.Logic
                     kv.Add("charcoal");
                     kv.Add("reserve");
                     kv.Add(Int(Target));
+                    break;
+                case RefineWhyKind.Design:
+                    kv.Add("design");
+                    kv.Add("need");
+                    kv.Add(MaterialNames.Name(Tier) + ":" + Int(Target));
                     break;
                 case RefineWhyKind.Surplus:
                     kv.Add("surplus");

@@ -210,7 +210,12 @@ namespace SmithingSuite.UI
         /// </summary>
         private void RefreshCraftingScreen(bool ranAny)
         {
-            CraftingVM vm = ViewModel;
+            RefreshCraftingScreen(ViewModel, ranAny);
+        }
+
+        /// <summary>Same refresh for other mixins on the crafting screen (the "Refine missing" button of SPEC-SLICE17).</summary>
+        internal static void RefreshCraftingScreen(CraftingVM vm, bool ranAny)
+        {
             if (vm == null)
             {
                 return;

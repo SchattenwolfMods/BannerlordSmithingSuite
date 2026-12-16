@@ -15,6 +15,9 @@ namespace SmithingSuite.Integration
         /// <summary>True once the crafting-screen button's "attached" line was logged in this session.</summary>
         public static bool OverviewButtonLogged { get; set; }
 
+        /// <summary>True once the player confirmed spending reserve charcoal on a design (asked once per session, SPEC-SLICE17 D3).</summary>
+        public static bool DesignReserveConfirmed { get; set; }
+
         /// <summary>A stack that is gone (smelted, sold) cannot stay left out: forget the keys no candidate has any more.</summary>
         public static void PruneExcluded(IEnumerable<SmeltCandidate> candidates)
         {
@@ -25,6 +28,7 @@ namespace SmithingSuite.Integration
         {
             ExcludedStacks.Clear();
             OverviewButtonLogged = false;
+            DesignReserveConfirmed = false;
         }
     }
 }

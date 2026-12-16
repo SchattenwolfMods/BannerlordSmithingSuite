@@ -1,0 +1,37 @@
+<!--
+  Smithing Suite "Missing for this design" line and "Refine missing" button (SPEC-SLICE17 D1/D2/D7).
+
+  UIExtenderEx Prefabs2 insertion FRAGMENT (same rules as SmithingSuiteOverviewButton.xml): inserted by
+  DesignMissingPanelPrefab (AdvisorPrefabExtensions.cs) as the next sibling of Crafting.xml's "CharacterSelection"
+  list, i.e. a child of CraftingScreenWidget (DataSource CraftingVM; bindings served by DesignMissingMixin).
+  Drawn before the vanilla popups, so they stay on top.
+
+  Position: anchored to the vanilla material bar, never to a screen edge. The bar is a CoverChildren list of nine
+  95 x 96 items with HorizontalAlignment Center, VerticalAlignment Bottom and MarginRight 675 (Crafting.xml, first
+  child), so this panel uses the same horizontal anchor and the same width (9 * 95 = 855); it sits above the bar's
+  items and above the red "-n" change numbers (which stand 20 above the items): MarginBottom 124 = 96 + 28.
+  Height 76 holds three lines of the 20 px brush (a long German list can wrap to three), so the text never spills onto the red numbers below. Fixed sizes throughout (no StretchToParent child in a CoverChildren parent); the hint overlays stretch inside
+  fixed parents only. The panel is shown on the forging tab only and only while the design misses something.
+-->
+<Widget Id="SmithingSuiteDesignMissingPanel" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="855" SuggestedHeight="76" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginRight="675" MarginBottom="124" IsVisible="@IsDesignMissingVisible">
+  <Children>
+
+    <TextWidget Id="SmithingSuiteDesignMissingText" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="575" SuggestedHeight="76" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="Popup.Description.Text" Text="@DesignMissingText" />
+
+    <Widget Id="SmithingSuiteRefineMissingWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="48" HorizontalAlignment="Right" VerticalAlignment="Center">
+      <Children>
+
+        <ButtonWidget Id="SmithingSuiteRefineMissingButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Cancel.Button.NineGrid" IsEnabled="@CanRefineMissing" Command.Click="ExecuteRefineMissing">
+          <Children>
+            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" VerticalAlignment="Center" MarginLeft="20" MarginRight="20" Text="@RefineMissingText" Brush="Popup.Button.Text" />
+            <HintWidget DataSource="{RefineMissingHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+          </Children>
+        </ButtonWidget>
+
+        <HintWidget DataSource="{RefineMissingDisabledHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+
+      </Children>
+    </Widget>
+
+  </Children>
+</Widget>

@@ -81,4 +81,19 @@ namespace SmithingSuite.UI
         [PrefabExtensionFileName]
         public string OverviewButtonFileName => "SmithingSuiteOverviewButton";
     }
+
+    /// <summary>
+    /// Adds the "Missing for this design" line and the "Refine missing" button above the vanilla material bar
+    /// (SPEC-SLICE17 D1/D2/D7). Same anchor and insertion type as <see cref="OverviewButtonPrefab"/> (next sibling of the
+    /// smith card, so it draws before the vanilla popups); the fragment positions itself relative to the material bar
+    /// (see <c>DesignMissingPanel.xml</c>). A non-matching XPath is logged by UIExtenderEx and skipped.
+    /// </summary>
+    [PrefabExtension("Crafting", "//ListPanel[@Id='CharacterSelection']")]
+    public sealed class DesignMissingPanelPrefab : PrefabExtensionInsertPatch
+    {
+        public override InsertType Type => InsertType.Append;
+
+        [PrefabExtensionFileName]
+        public string DesignMissingPanelFileName => "DesignMissingPanel";
+    }
 }

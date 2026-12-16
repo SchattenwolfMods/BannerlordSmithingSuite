@@ -145,10 +145,7 @@ namespace SmithingSuite.Integration
             {
                 if (Enabled && preview != null)
                 {
-                    _runStockBefore = preview.Before.Stock;
-                    _runSmelts = 0;
-                    _runRefines = 0;
-                    _runSpent = 0;
+                    ResetRun(preview.Before.Stock);
                     SmithingLog.Buffer(ProofFormat.RunStart(Now, source, settlement, preview.SmeltSharePercent,
                         preview.Before.Smiths, CountLeftOut(preview), preview.Options.Refine));
                 }
@@ -156,6 +153,41 @@ namespace SmithingSuite.Integration
             catch (Exception ex)
             {
                 Failed("RunStart", ex);
+            }
+        }
+
+        private static void ResetRun(MaterialStock stockBefore)
+        {
+            _runStockBefore = stockBefore;
+            _runSmelts = 0;
+            _runRefines = 0;
+            _runSpent = 0;
+        }
+
+        /// <summary>
+        /// RUN line of a design-missing refine (SPEC-SLICE17 D6): source=design-missing, the smiths, what the design is
+        /// missing ("Iron2:2,Charcoal:1") and the charcoal reserve. Buffered like <see cref="RunStart"/>.
+        /// </summary>
+        public static void DesignRunStart(string settlement, IReadOnlyList<SmithSnapshot> smiths, MaterialStock stock, DesignRefinePlan plan)
+        {
+            try
+            {
+                if (Enabled)
+                {
+                    ResetRun(stock);
+                    var parts = new List<string>();
+                    foreach (KeyValuePair<int, int> missing in plan.MissingList)
+                    {
+                        parts.Add(MaterialNames.Name(missing.Key) + ":" + Int(missing.Value));
+                    }
+
+                    SmithingLog.Buffer(ProofFormat.RunStart(Now, "design-missing", settlement, 0, smiths, 0, null,
+                        string.Join(",", parts), plan.Reserve));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("DesignRunStart", ex);
             }
         }
 

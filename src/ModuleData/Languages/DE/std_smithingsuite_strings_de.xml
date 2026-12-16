@@ -212,5 +212,18 @@
     <string id="SmithingSuite_Overview_Gap_ShortMade" text="{COUNT} {NAME} (hergestellt aus {WOOD_NEED} {WOOD}, du hast {WOOD_HAVE})" />
     <string id="SmithingSuite_Overview_Gap_And" text="{A} und {B}" />
     <string id="SmithingSuite_Overview_Gap_None" text="Kein eindeutiger Grund gefunden." />
+    <string id="SmithingSuite_DesignMissing_Line" text="Fehlt für diesen Entwurf: {LIST}" />
+    <string id="SmithingSuite_DesignMissing_LineWhy" text="Fehlt für diesen Entwurf: {LIST} - {WHY}" />
+    <string id="SmithingSuite_DesignMissing_Join" text="{A}, {B}" />
+    <string id="SmithingSuite_DesignMissing_WhyMaterial" text="braucht noch {COUNT} {NAME}" />
+    <string id="SmithingSuite_DesignMissing_WhyStamina" text="kein Schmied hat noch Ausdauer" />
+    <string id="SmithingSuite_DesignMissing_WhyRecipe" text="kein Schmied kennt das Rezept" />
+    <string id="SmithingSuite_DesignMissing_Button" text="Fehlendes veredeln" />
+    <string id="SmithingSuite_DesignMissing_Hint" text="Veredelt genau das, was diesem Entwurf fehlt, mit der Ausdauer deiner Schmiede." />
+    <string id="SmithingSuite_DesignMissing_HintReserve" text="Verbraucht {USED} deiner {RESERVE} Holzkohle aus der Reserve." />
+    <string id="SmithingSuite_DesignMissing_DisabledHint" text="Das Fehlende lässt sich nicht veredeln: {WHY}." />
+    <string id="SmithingSuite_DesignMissing_ReserveTitle" text="Reserve-Holzkohle verwenden?" />
+    <string id="SmithingSuite_DesignMissing_ReserveText" text="Das Veredeln des Fehlenden verbraucht {USED} deiner {RESERVE} Holzkohle aus der Reserve (du hast {HAVE}). Fortfahren?" />
+    <string id="SmithingSuite_DesignMissing_Done" text="{COUNT} {?(COUNT &gt; 1)}Veredelungen{?}Veredelung{\?} für diesen Entwurf durchgeführt." />
   </strings>
 </base>

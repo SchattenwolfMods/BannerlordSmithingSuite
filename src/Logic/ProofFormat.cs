@@ -72,7 +72,7 @@ namespace SmithingSuite.Logic
 
         /// <summary>"RUN source=menu-auto settlement=Epicrotea share=50 smiths="Arya 80/100, Bo 12/90" leftout=2 goal=balanced target=10 reserve=5".</summary>
         public static string RunStart(string timestamp, string source, string settlement, int sharePercent,
-            IEnumerable<SmithSnapshot> smiths, int leftOutStacks, RefinePolicy policy = null)
+            IEnumerable<SmithSnapshot> smiths, int leftOutStacks, RefinePolicy policy = null, string need = null, int? reserve = null)
         {
             var list = new List<string>();
             foreach (SmithSnapshot smith in smiths ?? new SmithSnapshot[0])
@@ -96,6 +96,18 @@ namespace SmithingSuite.Logic
                 kv.Add(Int(policy.TargetPerTier));
                 kv.Add("reserve");
                 kv.Add(Int(policy.CharcoalReserve));
+            }
+
+            if (!string.IsNullOrEmpty(need))
+            {
+                kv.Add("need");
+                kv.Add(need);
+            }
+
+            if (reserve.HasValue)
+            {
+                kv.Add("reserve");
+                kv.Add(Int(reserve.Value));
             }
 
             return Line(timestamp, "RUN", kv.ToArray());

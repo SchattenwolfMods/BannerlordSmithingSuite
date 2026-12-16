@@ -201,7 +201,38 @@ namespace SmithingSuite.UI
                     return BulkStop.Stamina;
                 }
 
-                return _vm.IsMainActionEnabled ? (BulkStop?)null : BulkStop.Materials;
+                if (!_vm.IsMainActionEnabled)
+                {
+                    return BulkStop.Materials;
+                }
+
+                return KeepsReserve(action.RefineFormula) ? (BulkStop?)null : BulkStop.Reserve;
+            }
+
+            // D2: a bulk refine step leaves at least the charcoal reserve; recipes that make charcoal always pass.
+            private static bool KeepsReserve(Crafting.RefiningFormula formula)
+            {
+                int reserve = BulkCharcoalReserve.Current();
+                if (reserve <= 0)
+                {
+                    return true;
+                }
+
+                int delta = Count(formula.Output, formula.OutputCount) + Count(formula.Output2, formula.Output2Count)
+                    - Count(formula.Input1, formula.Input1Count) - Count(formula.Input2, formula.Input2Count);
+                if (delta >= 0)
+                {
+                    return true;
+                }
+
+                ItemObject charcoal = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
+                int stock = charcoal == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(charcoal);
+                return stock + delta >= reserve;
+            }
+
+            private static int Count(CraftingMaterials material, int count)
+            {
+                return material == CraftingMaterials.Charcoal && count > 0 ? count : 0;
             }
 
             public int Done { get; private set; }

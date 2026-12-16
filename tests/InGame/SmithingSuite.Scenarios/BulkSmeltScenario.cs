@@ -29,10 +29,12 @@ namespace SmithingSuite.Scenarios
     public sealed class BulkSmeltScenario : IScenario
     {
         private const int PlainCount = 3;
-        private const int LockedCount = 2;
+        // Distinct from the plain stack's remaining count (2), so "<n>x " in the text can only come from the locked stack.
+        private const int LockedCount = 4;
         private const int OtherCount = 2;
         private const int ShiftStock = 7;
         private const int CharcoalCount = 20;
+        private const int ReserveSetting = 5;
 
         public string Id => "smithing.bulk-smelt";
 
@@ -141,7 +143,8 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("confirm.shown-once", capture.Count == 1 && shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
                     "a fresh session's first Shift click shows exactly one confirmation with a Yes action", capture.Count + " inquiries" + (shown == null ? string.Empty : ", '" + shown.TitleText + "'"));
                 ctx.Check("confirm.text", text.Contains(expected), "the text reads exactly '" + expected + "'", text);
-                ctx.Check("confirm.locked-not-listed", !text.Contains(LockedCount + "x "), "the locked stack is not named in the text", text);
+                ctx.Log("same item, two stacks: unlocked '" + plain.Name + "' x" + afterPlain + ", locked '" + locked.Name + "' x" + LockedCount);
+                ctx.Check("confirm.locked-not-listed", !text.Contains(LockedCount + "x ") && text.Contains("Smelt " + afterPlain + " items"), "the locked stack (" + LockedCount + " pieces) is not named in the text", text);
                 ctx.Check("confirm.nothing-smelted-yet", Count(fixture, weapon, null) == afterPlain, "nothing is smelted before the answer", Count(fixture, weapon, null).ToString());
                 if (shown == null || shown.AffirmativeAction == null || shown.NegativeAction == null)
                 {
@@ -231,6 +234,41 @@ namespace SmithingSuite.Scenarios
                     "BULK action=smelt mode=ctrl done=" + afterPlain + " stop=items", ctrlLine == null ? "none" : ctrlLine.Raw);
                 ctx.Check("proof.shift", shiftLine != null && shiftLine.Has("action", "smelt") && shiftLine.Has("done", "5") && shiftLine.Has("stop", "cap"),
                     "BULK action=smelt mode=shift done=5 stop=cap", shiftLine == null ? "none" : shiftLine.Raw);
+
+                // Slice 15 reserve: the fixture pins it to 0 above; with 5, Ctrl smelts only while charcoal stays at or above it.
+                SmeltingItemVM reservePlain = null;
+                int[] smeltOutput = model.GetSmeltingOutputForItem(weapon);
+                int charcoalDelta = smeltOutput != null && smeltOutput.Length > SmeltScenarioSupport.CharcoalOrdinal ? smeltOutput[SmeltScenarioSupport.CharcoalOrdinal] : -1;
+                ctx.Check("reserve.setup-delta", charcoalDelta < 0, "smelting " + weapon.StringId + " consumes charcoal", charcoalDelta.ToString());
+                if (charcoalDelta < 0)
+                {
+                    fixture.Settings.CharcoalReserve = ReserveSetting;
+                    SmithingSuiteMcmSettings.Apply();
+                    int target = ReserveSetting - charcoalDelta; // exactly one smelt fits above the reserve
+                    int current = SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal);
+                    fixture.Roster.AddToCounts(DefaultItems.Charcoal, target - current);
+                    fixture.RefillStamina();
+                    crafting.Vm.ExecuteSwitchToRefinement();
+                    crafting.Vm.ExecuteSwitchToSmelting();
+                    crafting.Vm.Smelting.RefreshList();
+                    reservePlain = Select(crafting, weapon, null);
+                    yield return ScenarioStep.Ticks(3);
+                    int plainBefore = Count(fixture, weapon, null);
+                    int linesBefore = BulkScenarioSupport.BulkLines(logTail).Count;
+                    foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, "reserve", crafting, BulkModifier.Ctrl))
+                    {
+                        yield return step;
+                    }
+
+                    yield return ScenarioStep.Ticks(3);
+                    int charcoalLeft = SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal);
+                    List<ProofLine> reserveLines = BulkScenarioSupport.BulkLines(logTail);
+                    ProofLine reserveLine = reserveLines.Count > linesBefore ? reserveLines.Last() : null;
+                    ctx.Check("bulk.smelt-keeps-reserve",
+                        reservePlain != null && plainBefore - Count(fixture, weapon, null) == 1 && charcoalLeft == ReserveSetting && reserveLine != null && reserveLine.Has("stop", "reserve"),
+                        "with reserve " + ReserveSetting + " and charcoal for one smelt above it, Ctrl smelts exactly 1, charcoal ends at " + ReserveSetting + ", BULK stop=reserve",
+                        "smelted " + (plainBefore - Count(fixture, weapon, null)) + ", charcoal " + charcoalLeft + ", " + (reserveLine == null ? "no new BULK line" : reserveLine.Raw));
+                }
 
                 foreach (ScenarioStep step in BulkScenarioSupport.CloseCrafting(ctx, crafting))
                 {

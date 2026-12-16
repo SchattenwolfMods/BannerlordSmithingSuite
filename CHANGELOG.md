@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   first (stamina, materials, items left); the first impossible step ends the run. A tooltip on the button says so (EN/DE).
 - Bulk smelting repeats the selected item kind only, never touches a locked item, and asks once per game session
   ("Smelt 7 items: 3x ..., 4x ...? Locked items are skipped.") before the first Shift/Ctrl smelt. Refining asks nothing.
+- Bulk steps keep the **charcoal reserve** (MCM "Charcoal reserve"): a Shift/Ctrl smelt or charcoal-consuming refine stops
+  (`stop=reserve`) instead of taking charcoal below it. A plain click stays exactly vanilla and may use the last charcoal.
 - The proof log gets one `BULK` line per bulk action (`action`, `mode`, `asked`, `done`, `stop`, `stamina`).
 - Implemented with a UIExtenderEx mixin and prefab patches on `CraftingVM`; no Harmony.
 

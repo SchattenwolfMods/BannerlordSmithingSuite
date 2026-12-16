@@ -42,7 +42,7 @@ command methods lacked `[DataSourceMethod]`.
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
 click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon, skips
 locked items (a locked selection does nothing) and asks once per game session before the first bulk smelt; refining asks
-nothing. Hover the button for the hint. The Enter key stays one vanilla action (holding it to repeat is a later slice).
+nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint. The Enter key stays one vanilla action (holding it to repeat is a later slice).
 
 The overview button and the advisor need UIExtenderEx; without it the mod says so once in the chat
 and the town option keeps working.

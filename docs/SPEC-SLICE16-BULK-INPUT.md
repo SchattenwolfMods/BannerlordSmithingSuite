@@ -11,8 +11,10 @@ decompiled: no Shift/Ctrl handling, no count). Player feedback: Shift = x5, Ctrl
 - D2 Each repetition goes through the same vanilla path as a single click (`ICraftingCampaignBehavior.DoSmelting` /
   `DoRefinement`), checks stamina and inputs before every step and stops at the first impossible step. Bulk steps
   keep the charcoal reserve of Slice 15 (stop `reserve`) so Ctrl cannot recreate the "all charcoal gone" state; a plain
-  single click stays exactly vanilla and may use the last charcoal. If Slice 15 is not merged yet, read the reserve
-  through one small seam that defaults to 0 and is wired to the setting when both slices are on main.
+  single click stays exactly vanilla and may use the last charcoal. The reserve is the MCM setting "Charcoal reserve"
+  (`SmithingSuiteConfig.CharcoalReserve`, Slice 15), read through the seam `BulkCharcoalReserve.Current()`; it applies to
+  bulk smelts (charcoal left after the step) and to bulk refines of recipes that consume charcoal (net charcoal change
+  negative); recipes that make charcoal are never held back.
 - D3 Bulk smelt (Shift or Ctrl) repeats the SAME selected item kind and never smelts an item that is locked (vanilla
   lock = the player's "keep" mark) or equipped by any hero. Ctrl-smelt asks once per game session with an inquiry
   that names the count and the item names ("Smelt 7 items: 3x Falchion, 4x ...? Locked and equipped items are

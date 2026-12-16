@@ -286,6 +286,28 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void Two_stacks_with_the_same_name_one_locked_only_the_unlocked_one_is_taken_and_named()
+        {
+            // Same item, same display name (a locked Fine stack next to a plain one): identity is the stack key, not the name.
+            var stacks = new List<BulkSmeltStack>
+            {
+                Stack("maul", "maul", "Makeshift Maul", 2),
+                Stack("maul_fine", "maul", "Makeshift Maul", 4, locked: true)
+            };
+
+            List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(stacks, "maul");
+
+            Assert.Equal(new[] { "maul" }, eligible.ConvertAll(x => x.Key).ToArray());
+            Assert.Equal(2, BulkSmeltSelection.Total(eligible));
+            Assert.Equal(2, BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl));
+            Assert.Equal("2x Makeshift Maul", BulkSmeltSelection.Summary(eligible, 2));
+            Assert.Equal("maul", BulkSmeltSelection.First(stacks, "maul").Key);
+
+            // Once the unlocked stack is used up nothing of the kind is left, although a same-named locked stack remains.
+            Assert.Null(BulkSmeltSelection.First(new[] { Stack("maul", "maul", "Makeshift Maul", 0), stacks[1] }, "maul"));
+        }
+
+        [Fact]
         public void Planned_is_capped_for_shift_and_complete_for_ctrl()
         {
             var eligible = new[] { Stack("a", "k", "Falchion", 3), Stack("b", "k", "Fine Falchion", 4) };

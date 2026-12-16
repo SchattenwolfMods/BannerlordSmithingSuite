@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Refinement;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -150,6 +151,12 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("proof.ctrl", ctrlLine != null && ctrlLine.Has("action", "refine") && ctrlLine.Has("asked", "all") && ctrlLine.Has("done", CtrlBatches.ToString()) && ctrlLine.Has("stop", "materials"),
                     "BULK action=refine mode=ctrl asked=all done=" + CtrlBatches + " stop=materials", ctrlLine == null ? "none" : ctrlLine.Raw);
 
+                // Slice 15 reserve: the fixture pins it to 0 above; with 5, Ctrl on a charcoal-consuming recipe stops at the reserve.
+                foreach (ScenarioStep step in ReservePart(ctx, fixture, crafting, logTail))
+                {
+                    yield return step;
+                }
+
                 foreach (ScenarioStep step in BulkScenarioSupport.CloseCrafting(ctx, crafting))
                 {
                     yield return step;
@@ -167,6 +174,79 @@ namespace SmithingSuite.Scenarios
                 fixture.Restore(ctx);
                 TownFixture.LeaveTownNow();
             }
+        }
+
+        private const int ReserveSetting = 5;
+        private const int ReserveSteps = 3;
+
+        private static int CharcoalIn(Crafting.RefiningFormula f)
+        {
+            return (f.Input1 == CraftingMaterials.Charcoal ? f.Input1Count : 0) + (f.Input2 == CraftingMaterials.Charcoal ? f.Input2Count : 0);
+        }
+
+        private static bool ConsumesCharcoalOnly(Crafting.RefiningFormula f)
+        {
+            return CharcoalIn(f) > 0 && f.Output != CraftingMaterials.Charcoal && f.Output2 != CraftingMaterials.Charcoal;
+        }
+
+        // bulk.refine-keeps-reserve: charcoal stock = reserve + 3 steps' worth, plenty of the other input; Ctrl must do exactly 3 steps,
+        // leave exactly the reserve in charcoal and log stop=reserve.
+        private static IEnumerable<ScenarioStep> ReservePart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, ModLogTail logTail)
+        {
+            RefinementActionItemVM consumer = crafting.Vm.Refinement.AvailableRefinementActions.FirstOrDefault(a => ConsumesCharcoalOnly(a.RefineFormula));
+            ctx.Check("reserve.recipe", consumer != null, "an available recipe that consumes charcoal and makes none", consumer == null ? "none" : "found");
+            if (consumer == null)
+            {
+                yield break;
+            }
+
+            Crafting.RefiningFormula formula = consumer.RefineFormula;
+            int perStep = CharcoalIn(formula);
+            ItemObject charcoal = fixture.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
+            fixture.Stash.Clear();
+            fixture.Roster.AddToCounts(charcoal, ReserveSetting + ReserveSteps * perStep);
+            foreach (KeyValuePair<CraftingMaterials, int> input in new[]
+            {
+                new KeyValuePair<CraftingMaterials, int>(formula.Input1, formula.Input1Count),
+                new KeyValuePair<CraftingMaterials, int>(formula.Input2, formula.Input2Count)
+            })
+            {
+                if (input.Key != CraftingMaterials.Charcoal && input.Value > 0)
+                {
+                    fixture.Roster.AddToCounts(fixture.SmithingModel.GetCraftingMaterialItem(input.Key), input.Value * 20);
+                }
+            }
+
+            fixture.Settings.CharcoalReserve = ReserveSetting;
+            SmithingSuiteMcmSettings.Apply();
+            fixture.RefillStamina();
+            crafting.Vm.ExecuteSwitchToSmelting();
+            crafting.Vm.ExecuteSwitchToRefinement();
+            yield return ScenarioStep.Ticks(2);
+            crafting.Vm.Refinement.RefreshRefinementActionsList(fixture.Hero);
+            RefinementActionItemVM selected = crafting.Vm.Refinement.AvailableRefinementActions.FirstOrDefault(a => ConsumesCharcoalOnly(a.RefineFormula));
+            if (selected != null)
+            {
+                selected.ExecuteSelectAction();
+            }
+
+            yield return ScenarioStep.Ticks(3);
+            ctx.Check("reserve.stock", selected != null && selected.IsEnabled && crafting.Vm.IsMainActionEnabled, "the charcoal-consuming recipe is selected and enabled",
+                "selected " + (selected != null) + ", enabled " + (selected != null && selected.IsEnabled) + ", main action " + crafting.Vm.IsMainActionEnabled);
+
+            int linesBefore = BulkScenarioSupport.BulkLines(logTail).Count;
+            foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, "reserve", crafting, BulkModifier.Ctrl))
+            {
+                yield return step;
+            }
+
+            yield return ScenarioStep.Ticks(3);
+            int left = SmeltScenarioSupport.CountItem(fixture.Roster, charcoal);
+            List<ProofLine> lines = BulkScenarioSupport.BulkLines(logTail);
+            ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
+            ctx.Check("bulk.refine-keeps-reserve", left == ReserveSetting && line != null && line.Has("stop", "reserve") && line.Has("done", ReserveSteps.ToString()),
+                "with reserve " + ReserveSetting + ", Ctrl does " + ReserveSteps + " steps, charcoal ends at " + ReserveSetting + ", BULK stop=reserve",
+                "charcoal " + left + ", " + (line == null ? "no new BULK line" : line.Raw));
         }
 
         private static RefinementActionItemVM FindRecipe(CraftingRef crafting)

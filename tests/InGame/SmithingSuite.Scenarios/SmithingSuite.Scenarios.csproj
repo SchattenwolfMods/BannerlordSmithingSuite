@@ -130,6 +130,7 @@
     <Compile Include="AutoRunScenario.cs" />
     <Compile Include="OverviewStaleScenario.cs" />
     <Compile Include="AdvisorApplyScenario.cs" />
+    <Compile Include="AdvisorDeScenario.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="SubModule.xml">

@@ -600,7 +600,7 @@ namespace SmithingSuite.Scenarios
         }
 
         /// <summary>Back to the saved level AND the saved XP inside it (SetSkillXp is internal, so reflection).</summary>
-        private static void RestoreSkill(Hero hero, int level, float xp)
+        internal static void RestoreSkill(Hero hero, int level, float xp)
         {
             hero.HeroDeveloper.SetInitialSkillLevel(DefaultSkills.Crafting, level);
             MethodInfo setXp = typeof(HeroDeveloper).GetMethod("SetSkillXp", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -618,7 +618,7 @@ namespace SmithingSuite.Scenarios
         }
 
         // The screen keeps its VM private (production code is not edited for the test).
-        private static CraftingVM DataSource(ScreenBase screen)
+        internal static CraftingVM DataSource(ScreenBase screen)
         {
             if (screen == null || screen.GetType().Name != "GauntletCraftingScreen")
             {
@@ -676,7 +676,7 @@ namespace SmithingSuite.Scenarios
             return CraftingEntry.Press(root, id, requireEnabled, result);
         }
 
-        private static Widget FindRoot(ScreenBase screen)
+        internal static Widget FindRoot(ScreenBase screen)
         {
             for (int i = 0; screen != null && i < screen.Layers.Count; i++)
             {

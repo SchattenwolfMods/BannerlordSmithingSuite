@@ -124,6 +124,7 @@
     <Compile Include="SmeltScenarioSupport.cs" />
     <Compile Include="OverviewScenarioSupport.cs" />
     <Compile Include="CraftingEntry.cs" />
+    <Compile Include="ModLogTail.cs" />
     <Compile Include="OverviewWindowScenario.cs" />
     <Compile Include="OverviewWindowScenario.Crafting.cs" />
     <Compile Include="AutoRunScenario.cs" />

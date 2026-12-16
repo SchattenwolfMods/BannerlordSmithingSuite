@@ -178,6 +178,8 @@ namespace SmithingSuite.Logic
             public int Planned;
             public int Executed;
             public IReadOnlyList<SmithSnapshot> SmithsBefore;
+            public MaterialStock StockBefore;
+            public readonly ProofActionLog Actions = new ProofActionLog();
             public readonly Dictionary<string, int> Smelted = new Dictionary<string, int>();
             public readonly Dictionary<string, int> Refined = new Dictionary<string, int>();
         }
@@ -187,6 +189,7 @@ namespace SmithingSuite.Logic
             var execution = new Execution();
             execution.SmithsBefore = connector.GetSmiths();
             var live = new RunState(execution.SmithsBefore, connector.GetSmeltCandidates(), connector.GetMaterialStock());
+            execution.StockBefore = live.Stock;
             if (RunFingerprint.Of(live) != preview.Fingerprint)
             {
                 trace.Line("State changed since the preview - nothing executed.");
@@ -198,9 +201,20 @@ namespace SmithingSuite.Logic
                 + preview.Refine.Actions.Count + preview.Rest.CharcoalActions.Count + preview.Rest.Actions.Count;
 
             trace.Section("EXECUTE");
-            ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined);
-            MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions));
-            ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined);
+            var names = new ActionNames(preview.Before);
+            try
+            {
+                ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
+                MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions, execution.Actions, names));
+                ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
+            }
+            catch
+            {
+                // The party already changed by the actions performed so far: hand them to the trace (the proof log's
+                // SMELT/REFINE lines) before the failure propagates, so the log shows what really happened.
+                trace.ActionsPerformed(execution.Actions);
+                throw;
+            }
 
             execution.Executed = SumValues(execution.Smelted) + SumValues(execution.Refined);
             return execution;
@@ -224,10 +238,17 @@ namespace SmithingSuite.Logic
 
             // One message per kind per run (not per phase), summed over every phase - the same
             // numbers the report shows; refined includes the charcoal refines of the smelt phases.
+            trace.ActionsPerformed(first.Actions);
+            if (second != null)
+            {
+                trace.ActionsPerformed(second.Actions);
+            }
+
             trace.SmeltedToScreen(SumValues(smelted));
             trace.RefinedToScreen(SumValues(refined));
 
             RunReport report;
+            MaterialStock stockAfter = null;
             if (smelted.Count == 0 && refined.Count == 0)
             {
                 // Distinct from "nothing to do": work was planned and the game refused all of it.
@@ -241,11 +262,12 @@ namespace SmithingSuite.Logic
             else
             {
                 report = RunReport.From(first.SmithsBefore, connector.GetSmiths(), smelted, refined);
+                stockAfter = connector.GetMaterialStock();
                 trace.RunSummary(report);
             }
 
             report = report.WithActionCounts(planned, planned - executed);
-            return RunOutcome.Done(report, planned, executed);
+            return RunOutcome.Done(report, planned, executed, stockAfter == null ? null : first.StockBefore, stockAfter);
         }
 
         // Shared by both smelt phases, so the charcoal rule and the guards can never differ
@@ -284,11 +306,13 @@ namespace SmithingSuite.Logic
             ISmithingTrace trace,
             IReadOnlyList<SmithSnapshot> smiths,
             Dictionary<string, int> smeltedCountByHero,
-            Dictionary<string, int> refinedCountByHero)
+            Dictionary<string, int> refinedCountByHero,
+            ProofActionLog proof,
+            ActionNames names)
         {
-            MergeCounts(refinedCountByHero, ExecuteRefineActions(connector, plan.CharcoalActions));
+            MergeCounts(refinedCountByHero, ExecuteRefineActions(connector, plan.CharcoalActions, proof, names));
 
-            Dictionary<string, int> phaseSmeltedCountByHero = ExecuteSmeltActions(connector, plan.Actions);
+            Dictionary<string, int> phaseSmeltedCountByHero = ExecuteSmeltActions(connector, plan.Actions, proof, names);
             trace.SmeltedTotals(phaseSmeltedCountByHero, smiths);
             MergeCounts(smeltedCountByHero, phaseSmeltedCountByHero);
         }
@@ -326,13 +350,15 @@ namespace SmithingSuite.Logic
             return budgeted;
         }
 
-        private static Dictionary<string, int> ExecuteSmeltActions(ISmithingConnector connector, IReadOnlyList<SmeltAction> actions)
+        private static Dictionary<string, int> ExecuteSmeltActions(
+            ISmithingConnector connector, IReadOnlyList<SmeltAction> actions, ProofActionLog proof, ActionNames names)
         {
             var smeltedCountByHero = new Dictionary<string, int>();
             foreach (SmeltAction action in actions)
             {
                 if (connector.ExecuteSmelt(action.HeroId, action.StackKey))
                 {
+                    names.RecordSmelt(proof, action);
                     Increment(smeltedCountByHero, action.HeroId, 1);
                 }
             }
@@ -340,18 +366,61 @@ namespace SmithingSuite.Logic
             return smeltedCountByHero;
         }
 
-        private static Dictionary<string, int> ExecuteRefineActions(ISmithingConnector connector, IReadOnlyList<RefineAction> actions)
+        private static Dictionary<string, int> ExecuteRefineActions(
+            ISmithingConnector connector, IReadOnlyList<RefineAction> actions, ProofActionLog proof, ActionNames names)
         {
             var refinedCountByHero = new Dictionary<string, int>();
             foreach (RefineAction action in actions)
             {
                 if (connector.ExecuteRefine(action.HeroId, action.FormulaIndex))
                 {
+                    names.RecordRefine(proof, action);
                     Increment(refinedCountByHero, action.HeroId, 1);
                 }
             }
 
             return refinedCountByHero;
+        }
+
+        // Resolves hero, item and recipe names for the proof log from the state the plan was made on,
+        // so no engine call is needed per action.
+        private sealed class ActionNames
+        {
+            private readonly Dictionary<string, SmithSnapshot> _smiths = new Dictionary<string, SmithSnapshot>();
+            private readonly Dictionary<string, string> _items = new Dictionary<string, string>();
+
+            public ActionNames(RunState state)
+            {
+                foreach (SmithSnapshot smith in state.Smiths)
+                {
+                    _smiths[smith.HeroId] = smith;
+                }
+
+                foreach (SmeltCandidate candidate in state.Candidates)
+                {
+                    _items[candidate.StackKey] = candidate.Name;
+                }
+            }
+
+            public void RecordSmelt(ProofActionLog proof, SmeltAction action)
+            {
+                SmithSnapshot smith;
+                if (_smiths.TryGetValue(action.HeroId, out smith))
+                {
+                    string name;
+                    proof.Add(smith, true, _items.TryGetValue(action.StackKey, out name) ? name : action.StackKey);
+                }
+            }
+
+            public void RecordRefine(ProofActionLog proof, RefineAction action)
+            {
+                SmithSnapshot smith;
+                if (_smiths.TryGetValue(action.HeroId, out smith))
+                {
+                    bool known = action.FormulaIndex >= 0 && action.FormulaIndex < smith.RefineFormulas.Count;
+                    proof.Add(smith, false, known ? MaterialNames.Describe(smith.RefineFormulas[action.FormulaIndex]) : "?");
+                }
+            }
         }
 
         private static void MergeCounts(Dictionary<string, int> target, Dictionary<string, int> source)

@@ -16,13 +16,42 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>
-        /// The one line written at every campaign start regardless of VerboseLogging, so any log shows which build ran
-        /// and with which logging level: "[HH:mm:ss.fff] SmithingSuite 1.0.0 loaded, verbose=off, UIExtenderEx=ok".
+        /// The session header, written at every campaign start regardless of the logging switches, so any log
+        /// shows which build ran and how it logs:
+        /// "[HH:mm:ss.fff] SmithingSuite 1.0.0 commit=abc1234 proof=on verbose=off UIExtenderEx=ok".
+        /// A null <paramref name="proof"/> / <paramref name="verbose"/> (MCM not available) reads "unknown".
         /// </summary>
-        public static string FormatSessionStart(string timestamp, string version, bool? verbose, bool uiExtenderOk)
+        public static string FormatSessionStart(string timestamp, string version, string commit, bool? proof, bool? verbose, bool uiExtenderOk)
         {
-            string verboseText = verbose.HasValue ? (verbose.Value ? "on" : "off") : "unknown";
-            return "[" + timestamp + "] SmithingSuite " + version + " loaded, verbose=" + verboseText + ", UIExtenderEx=" + (uiExtenderOk ? "ok" : "failed");
+            return "[" + timestamp + "] SmithingSuite " + version + " commit=" + (string.IsNullOrEmpty(commit) ? "unknown" : commit)
+                + " proof=" + OnOffOrUnknown(proof) + " verbose=" + OnOffOrUnknown(verbose)
+                + " UIExtenderEx=" + (uiExtenderOk ? "ok" : "failed");
+        }
+
+        /// <summary>
+        /// Splits an AssemblyInformationalVersion "1.0.0+abc1234" into version "1.0.0" and commit "abc1234";
+        /// without a "+" (or with nothing after it) the commit is "unknown".
+        /// </summary>
+        public static void SplitInformationalVersion(string informationalVersion, out string version, out string commit)
+        {
+            string text = informationalVersion ?? string.Empty;
+            int plus = text.IndexOf('+');
+            version = plus < 0 ? text : text.Substring(0, plus);
+            commit = plus < 0 ? string.Empty : text.Substring(plus + 1);
+            if (version.Length == 0)
+            {
+                version = "?";
+            }
+
+            if (commit.Length == 0)
+            {
+                commit = "unknown";
+            }
+        }
+
+        private static string OnOffOrUnknown(bool? value)
+        {
+            return value.HasValue ? (value.Value ? "on" : "off") : "unknown";
         }
     }
 }

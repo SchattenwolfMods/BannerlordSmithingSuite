@@ -65,6 +65,9 @@ namespace SmithingSuite.Scenarios
             // hero's progress inside the level - so the XP is saved and written back afterwards.
             float skillXpBefore = hero.HeroDeveloper.GetSkillXp(DefaultSkills.Crafting);
             Hero activeBefore = behavior.GetActiveCraftingHero();
+            // Proof log: only what this scenario writes counts (CheckProofLog after the popup closed).
+            ModLogTail logTail = ModLogTail.Begin();
+            int clickStart = CraftingEntry.Clicks.Count;
             try
             {
                 // The crafting view model reads the current settlement's crafting orders, so vanilla
@@ -258,6 +261,48 @@ namespace SmithingSuite.Scenarios
                     }
                 }
 
+                // Footer Close (UI principle 2): inside the frame and clear of every action button.
+                Widget footerClose = root.FindChild("AdvisorFooterCloseButton", true);
+                var footerProblems = new List<string>();
+                if (footerClose == null || frame == null)
+                {
+                    footerProblems.Add("AdvisorFooterCloseButton or frame missing");
+                }
+                else
+                {
+                    float fTop = footerClose.GlobalPosition.Y;
+                    float fBottom = fTop + footerClose.Size.Y;
+                    if (fTop < frame.GlobalPosition.Y || fBottom > frame.GlobalPosition.Y + frame.Size.Y + 1f)
+                    {
+                        footerProblems.Add("outside frame: y " + (int)fTop + ".." + (int)fBottom);
+                    }
+
+                    foreach (string buttonId in new[] { "AdvisorSuggestButton", "AdvisorContextButton", "AdvisorApplyButton" })
+                    {
+                        Widget other = root.FindChild(buttonId, true);
+                        if (other != null && other.GlobalPosition.Y + other.Size.Y > fTop)
+                        {
+                            footerProblems.Add(buttonId + " bottom " + (int)(other.GlobalPosition.Y + other.Size.Y) + " > footer top " + (int)fTop);
+                        }
+                    }
+                }
+
+                ctx.Check("popup.footer-close-layout", footerProblems.Count == 0,
+                    "AdvisorFooterCloseButton lies inside the frame below Suggest, Context and Apply",
+                    footerProblems.Count == 0 ? "ok" : string.Join("; ", footerProblems));
+                bool valueTextsClean = mixin.AdvisorAxes.Count > 0 && mixin.AdvisorAxes.All(a => !string.IsNullOrEmpty(a.ValueText)
+                    && !a.ValueText.EndsWith(".0", StringComparison.Ordinal) && !a.ValueText.EndsWith(",0", StringComparison.Ordinal));
+                ctx.Check("popup.value-text-no-trailing-zero", valueTextsClean, "axis value texts are non-empty and carry no trailing .0",
+                    AxesOf(mixin));
+                // The sale-value row carries the localized unit ("gold" / "Gold"), derived from the same string the popup uses.
+                // WeaponScorer lists SaleValue as the last axis.
+                var unitText = new TaleWorlds.Localization.TextObject("{=SmithingSuite_Advisor_GoldAmount}{GOLD} gold", null);
+                unitText.SetTextVariable("GOLD", "0");
+                string saleUnit = unitText.ToString().Substring(1);
+                AdvisorAxisItemVM saleRow = mixin.AdvisorAxes.LastOrDefault();
+                ctx.Check("popup.sale-value-unit", saleRow != null && saleUnit.Trim().Length > 0 && saleRow.ValueText.EndsWith(saleUnit, StringComparison.Ordinal),
+                    "the last (sale-value) row text ends with the localized gold unit '" + saleUnit.Trim() + "'",
+                    saleRow == null ? "no axis rows" : "text '" + saleRow.ValueText + "'");
                 ctx.Check("popup.buttons-inside-frame", misplaced.Count == 0,
                     "Suggest, Context and Apply buttons lie inside the popup content frame",
                     misplaced.Count == 0 ? "ok" : string.Join("; ", misplaced));
@@ -424,6 +469,27 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(2);
                 ctx.Check("close.popup", closed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible, "popup hidden after clicking AdvisorCloseButton",
                     "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
+
+                // Reopen and close with the footer button: a real click, the popup must hide again.
+                var reopened = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "SmithingSuiteAdvisorButton", true, reopened))
+                {
+                    yield return step;
+                }
+                for (int tick = 0; tick < WaitTicks && !mixin.AdvisorIsPopupOpen; tick++)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                }
+                var footerClosed = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorFooterCloseButton", true, footerClosed))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(2);
+                ctx.Check("close.footer-button", reopened.Clicked && footerClosed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible,
+                    "popup hidden after reopening it and clicking AdvisorFooterCloseButton",
+                    "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
+                CheckProofLog(ctx, logTail, CraftingEntry.Clicks.Skip(clickStart).ToList());
                 craftingVm.ExecuteCancel();
                 for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is MapState); tick++)
                 {
@@ -561,6 +627,47 @@ namespace SmithingSuite.Scenarios
 
             FieldInfo field = screen.GetType().GetField("_dataSource", BindingFlags.Instance | BindingFlags.NonPublic);
             return field == null ? null : field.GetValue(screen) as CraftingVM;
+        }
+
+        private static readonly string[] ProofButtonIds =
+        {
+            "SmithingSuiteAdvisorButton", "AdvisorSuggestButton", "AdvisorApplyButton", "AdvisorContextButton", "AdvisorCloseButton", "AdvisorFooterCloseButton"
+        };
+
+        // Proof log (SPEC-SLICE11 AC3): every real click left an ADVISOR line with its button id, and the open, suggest and
+        // apply lines carry their result. The advisor has no Undo of its own (vanilla's Undo is called directly), so no line.
+        private static void CheckProofLog(IScenarioContext ctx, ModLogTail tail, List<string> clicks)
+        {
+            List<ProofLine> all = tail.ProofLines();
+            List<ProofLine> advisor = all.Where(l => l.Tag == "ADVISOR").ToList();
+            string summary;
+            string diff = ModLogTail.ClickDiff(all, "ADVISOR", clicks, ProofButtonIds, out summary);
+            ctx.Check("proof.advisor-click-lines", diff == null && summary != "no click of the known buttons",
+                "every real click of an advisor button has an ADVISOR line with button=<widget id>", diff ?? summary);
+
+            ProofLine open = advisor.FirstOrDefault(l => l.Has("action", "open"));
+            ctx.Check("proof.advisor-open", open != null && open.Field("axes") != null && open.Field("axes") != "0", "ADVISOR action=open with the axes count",
+                open == null ? "no open line (" + advisor.Count + " ADVISOR lines)" : open.Raw);
+
+            List<ProofLine> suggests = advisor.Where(l => l.Has("action", "suggest")).ToList();
+            ProofLine found = suggests.FirstOrDefault(l => l.Has("best_found", "yes"));
+            float score;
+            int evals;
+            bool numbers = found != null && float.TryParse(found.Field("score"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out score)
+                && int.TryParse(found.Field("evals"), out evals) && evals > 0 && (found.Field("budget_exhausted") == "yes" || found.Field("budget_exhausted") == "no");
+            ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest best_found=yes with score, evals > 0 and budget_exhausted",
+                found == null ? "no best_found=yes line (" + suggests.Count + " suggest lines)" : found.Raw);
+
+            ProofLine applied = advisor.FirstOrDefault(l => l.Has("action", "apply") && l.Has("result", "ok"));
+            int pieces;
+            bool piecesOk = applied != null && int.TryParse(applied.Field("pieces"), out pieces) && pieces > 0;
+            int failed = advisor.Count(l => l.Has("action", "apply") && l.Has("result", "failed"));
+            ctx.Check("proof.advisor-apply", piecesOk && failed == 0, "ADVISOR action=apply result=ok pieces>0 and no result=failed line",
+                (applied == null ? "no ok line" : applied.Raw) + "; failed lines " + failed);
+
+            List<ProofLine> contexts = advisor.Where(l => l.Has("action", "context")).ToList();
+            ctx.Check("proof.advisor-context", contexts.Count >= 2 && contexts[0].Field("context") != contexts[1].Field("context"),
+                "the two context toggles logged two different contexts (mounted / on-foot)", string.Join(" | ", contexts.Select(l => l.Raw)));
         }
 
         // The shared helper (CraftingEntry.Press): bounded wait, then a real click.

@@ -20,7 +20,7 @@ namespace SmithingSuite.UI.Overview
         private readonly ISmithingConnector _connector;
         private readonly ISmithingTrace _trace;
         private readonly string _settlementName;
-        private readonly Action _onClose;
+        private readonly Action<string> _onClose;
 
         private RunPreview _preview;
         private OverviewPresentation _presentation;
@@ -57,7 +57,7 @@ namespace SmithingSuite.UI.Overview
         /// <summary>How many runs were started in this window, partial ones included (the crafting screen refreshes its hero data only after a run).</summary>
         public int RunCount { get; private set; }
 
-        public SmithyOverviewVM(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action onClose)
+        public SmithyOverviewVM(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action<string> onClose)
         {
             _connector = connector;
             _trace = trace;
@@ -326,8 +326,19 @@ namespace SmithingSuite.UI.Overview
 
         public void ExecuteClose()
         {
+            CloseBy("CloseButton");
+        }
+
+        /// <summary>The corner close button: the same as <see cref="ExecuteClose"/>, but the proof log tells the two buttons apart.</summary>
+        public void ExecuteCloseCorner()
+        {
+            CloseBy("CornerCloseButton");
+        }
+
+        private void CloseBy(string buttonId)
+        {
             SaveSmeltShareIfChanged();
-            _onClose();
+            _onClose(buttonId);
         }
 
         /// <summary>Rig seam: moves the slider the way a drag does, through the bound property's setter.</summary>
@@ -372,6 +383,8 @@ namespace SmithingSuite.UI.Overview
                 return;
             }
 
+            int oldShare = _smeltShareSaved;
+            bool saved = false;
             _smeltShareSaved = _smeltSharePercent;
             try
             {
@@ -379,6 +392,7 @@ namespace SmithingSuite.UI.Overview
                 if (mcm != null && BaseSettingsProvider.Instance != null)
                 {
                     BaseSettingsProvider.Instance.SaveSettings(mcm);
+                    saved = true;
                     SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% saved to the mod options");
                 }
                 else
@@ -390,16 +404,21 @@ namespace SmithingSuite.UI.Overview
             {
                 SmithingLog.Error("SmithyOverviewVM: could not save the smelting share - " + ex);
             }
+
+            // One line per window close, not per drag step.
+            ProofLog.Event("SLIDER", "share", oldShare + "->" + _smeltSharePercent, "saved", saved ? "yes" : "no");
         }
 
         public void ExecuteReplan()
         {
+            ProofLog.Event("UI", "button", "ReplanButton", "result", "plan refreshed");
             Replan(string.Empty);
         }
 
         public void ExecuteToggleBlocked()
         {
             BlockedExpanded = !BlockedExpanded;
+            ProofLog.Event("UI", "button", "BlockedToggle", "result", BlockedExpanded ? "blocked list shown" : "blocked list hidden");
             BlockedToggleText = BlockedExpanded ? OverviewTextRenderer.BlockedHide : OverviewTextRenderer.BlockedShow;
         }
 
@@ -411,6 +430,7 @@ namespace SmithingSuite.UI.Overview
         {
             if (_preview == null || _presentation == null || !CanExecute)
             {
+                ProofLog.Event("UI", "button", "ExecuteButton", "result", "nothing to run");
                 return;
             }
 
@@ -428,7 +448,19 @@ namespace SmithingSuite.UI.Overview
                 OverviewTextRenderer.ConfirmText(smelts, refines),
                 true, true,
                 GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
-                RunConfirmed, null));
+                ConfirmedByPlayer, DeclinedByPlayer));
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirm shown", "smelts", smelts.ToString(), "refines", refines.ToString());
+        }
+
+        private void ConfirmedByPlayer()
+        {
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirmation answered yes");
+            RunConfirmed();
+        }
+
+        private static void DeclinedByPlayer()
+        {
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirmation answered no");
         }
 
         /// <summary>Replays the shown plan (what the confirmation's "Yes" calls). Stale -> new plan, nothing executed; success -> lines per hero, plan rebuilt in place.</summary>
@@ -440,14 +472,18 @@ namespace SmithingSuite.UI.Overview
                 return;
             }
 
-            string status;
+            string status = string.Empty;
+            RunOutcome outcome = null;
+            RunPreview proofPreview = _preview;
+            bool failed = false;
             try
             {
                 SmithingSuiteMcmSettings.Apply();
                 SmithingLog.BeginRun(_settlementName);
+                ProofLog.RunStart("window", _settlementName, proofPreview);
                 // Counted before Execute: a run that throws half-way has still changed the party.
                 RunCount++;
-                RunOutcome outcome = SmithingRun.Execute(_connector, _preview, SmithingBehavior.CreateRunOptions(), _trace);
+                outcome = SmithingRun.Execute(_connector, _preview, SmithingBehavior.CreateRunOptions(), _trace);
                 if (outcome.IsStale)
                 {
                     status = OverviewTextRenderer.StatusStale;
@@ -462,10 +498,15 @@ namespace SmithingSuite.UI.Overview
             catch (Exception ex)
             {
                 SmithingLog.Error("SmithyOverviewVM.ExecuteRun: run failed with an unexpected exception - " + ex);
+                failed = true;
                 status = OverviewTextRenderer.StatusFailed;
             }
             finally
             {
+                // The status line is the text the player sees; kept as the note only when nothing ran or the run failed.
+                bool ranSomething = outcome != null && !outcome.IsStale && !outcome.Report.NothingHappened;
+                // A null outcome means Execute threw: RUN-END says aborted and measures the party's stock.
+                ProofLog.RunEnd(outcome, ProofFormat.RunEndReason(outcome, failed, false), ranSomething ? null : status, _connector);
                 SmithingLog.EndRun();
             }
 

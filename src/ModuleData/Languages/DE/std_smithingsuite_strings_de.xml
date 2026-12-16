@@ -27,6 +27,8 @@
     <string id="SmithingSuite_Advisor_SuggestHint" text="Durchsucht die freigeschalteten Teile dieser Vorlage nach dem bestbewerteten Entwurf, den dein Schmied tatsächlich fertigen kann. Läuft mit Zeitbudget und meldet den besten gefundenen Entwurf." />
     <string id="SmithingSuite_Advisor_ContextHint" text="Wechselt die Bewertungsgewichte zwischen Kampf zu Fuß und Kampf zu Pferd." />
     <string id="SmithingSuite_Advisor_CloseHint" text="Schließt den Berater und kehrt zum Entwurf zurück." />
+    <string id="SmithingSuite_Advisor_Close" text="Schließen" />
+    <string id="SmithingSuite_Advisor_GoldAmount" text="{GOLD} Gold" />
     <string id="SmithingSuite_Advisor_Apply" text="Anwenden" />
     <string id="SmithingSuite_Advisor_ApplyHint" text="Setzt die vorgeschlagenen Teile und Größen auf deinen Entwurf. Es wird nichts verbraucht, und ein Rückgängig stellt deinen bisherigen Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_ApplyHint_OtherTemplate" text="Der Vorschlag gilt für einen anderen Waffentyp. Drücke erneut auf Bestes vorschlagen." />
@@ -76,6 +78,8 @@
     <string id="SmithingSuite_Mcm_Group_Advisor" text="Berater" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Ausführliches Protokoll" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Schreibt ein detailliertes Protokoll nach Dokumente. Vor einer Fehlermeldung aktivieren." />
+    <string id="SmithingSuite_Mcm_ProofLog_Name" text="Nachweisprotokoll" />
+    <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Schreibt ein kurzes Protokoll nach Dokumente, was das Mod entschieden und getan hat (Läufe, Ergebnisse, Klicks). Einer Fehlermeldung beilegen." />
     <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Protokoll auf dem Bildschirm" />
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Zeigt zusätzlich kurze Phasenmeldungen im Nachrichtenprotokoll des Spiels, neben der Zusammenfassung nach jeder Benutzung." />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />

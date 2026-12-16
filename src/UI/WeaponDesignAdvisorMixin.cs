@@ -6,6 +6,7 @@ using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using SmithingSuite.Advisor;
 using SmithingSuite.Integration;
+using SmithingSuite.Logic;
 using static SmithingSuite.Advisor.AdvisorPresentation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -138,6 +139,7 @@ namespace SmithingSuite.UI
         private ApplyAvailability _applyAvailability = ApplyAvailability.NoSuggestion;
         private bool _advisorIsApplyEnabled;
         private string _advisorApplyButtonText;
+        private string _advisorFooterCloseText;
         private BasicTooltipViewModel _advisorApplyHint;
         // The smith (active crafting hero id) the suggestion was computed for; null when unknown.
         private string _lastSuggestionSmithId;
@@ -179,6 +181,7 @@ namespace SmithingSuite.UI
             AdvisorContextHint = Hint(AdvisorTextRenderer.ContextHint);
             AdvisorCloseHint = Hint(AdvisorTextRenderer.CloseHint);
             AdvisorApplyButtonText = AdvisorTextRenderer.ApplyButton;
+            AdvisorFooterCloseText = AdvisorTextRenderer.FooterCloseButton;
             // Evaluated at hover time, so the one instance always explains the CURRENT state. The
             // popup shows it from an always-enabled wrapper (a disabled button gets no hover).
             AdvisorApplyHint = new BasicTooltipViewModel(() => AdvisorTextRenderer.ApplyHint(_applyAvailability));
@@ -313,6 +316,20 @@ namespace SmithingSuite.UI
                 if (value != _advisorIsApplyEnabled)
                 {
                     _advisorIsApplyEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorFooterCloseText
+        {
+            get { return _advisorFooterCloseText; }
+            set
+            {
+                if (value != _advisorFooterCloseText)
+                {
+                    _advisorFooterCloseText = value;
                     OnPropertyChanged();
                 }
             }
@@ -506,6 +523,7 @@ namespace SmithingSuite.UI
             try
             {
                 AdvisorIsPopupOpen = true;
+                ProofLog.Event("ADVISOR", "action", "open", "button", "SmithingSuiteAdvisorButton", "axes", AdvisorAxes.Count.ToString());
 
                 if (!_hasLoggedPopupOpened)
                 {
@@ -527,7 +545,20 @@ namespace SmithingSuite.UI
         [DataSourceMethod]
         public void ExecuteCloseAdvisorPopup()
         {
+            Close("AdvisorCloseButton");
+        }
+
+        // The footer Close button (UI principle 2) closes the same way; only the logged widget id differs.
+        [DataSourceMethod]
+        public void ExecuteCloseAdvisorFooter()
+        {
+            Close("AdvisorFooterCloseButton");
+        }
+
+        private void Close(string buttonId)
+        {
             AdvisorIsPopupOpen = false;
+            ProofLog.Event("ADVISOR", "action", "close", "button", buttonId);
         }
 
         [DataSourceMethod]
@@ -537,6 +568,7 @@ namespace SmithingSuite.UI
             {
                 AdvisorIsMounted = !AdvisorIsMounted;
                 AdvisorContextButtonText = AdvisorTextRenderer.ContextButtonLabel(CurrentContext());
+                ProofLog.Event("ADVISOR", "action", "context", "button", "AdvisorContextButton", "context", AdvisorIsMounted ? "mounted" : "on-foot");
                 // Context flips ScoreWeights.ForContext's axis weights - force a rescore even though
                 // the design key itself has not changed, so the toggle takes visible effect
                 // immediately instead of waiting for the next incidental RefreshItem tick. Still just
@@ -602,6 +634,7 @@ namespace SmithingSuite.UI
                 if (string.IsNullOrEmpty(templateId))
                 {
                     SetBaseExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
+                    ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no crafting");
                     return;
                 }
 
@@ -609,6 +642,7 @@ namespace SmithingSuite.UI
                 if (catalogue.AvailablePieces.Count == 0)
                 {
                     SetBaseExplanation(AdvisorTextRenderer.NoUnlockedPieces);
+                    ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no unlocked pieces");
                     return;
                 }
 
@@ -643,6 +677,12 @@ namespace SmithingSuite.UI
                 // Only a verified, legal design may ever be applied (FINDING 1): a refusal clears it.
                 _lastSuggestion = described.Key == AdvisorSuggestionKey.Suggestion ? result.Best : null;
                 _lastSuggestionSmithId = CurrentSmithId();
+                ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton",
+                    "best_found", _lastSuggestion != null ? "yes" : "no",
+                    "score", _lastSuggestion != null ? ProofFormat.Number(result.Score.CombatTotal) : "-",
+                    "evals", result.EvaluationsUsed.ToString(),
+                    "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
+                    "context", context == MountedContext.Mounted ? "mounted" : "on-foot");
                 UpdateApplyState();
             }
             catch (Exception ex)
@@ -684,6 +724,7 @@ namespace SmithingSuite.UI
                     // A click can arrive on a stale enabled button (e.g. the smith changed): say why
                     // nothing happens instead of ignoring it silently.
                     SetBaseExplanation(AdvisorTextRenderer.ApplyHint(plan.Availability));
+                    ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "denied", "reason", plan.Availability.ToString());
                     return;
                 }
 
@@ -745,6 +786,7 @@ namespace SmithingSuite.UI
                 }
 
                 // The design IS applied from here on: a failure below must never claim otherwise.
+                ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "ok", "pieces", steps.Count.ToString());
                 try
                 {
                     // Scale-only changes are invisible to the cheap identity check behind OnRefresh (the
@@ -930,6 +972,7 @@ namespace SmithingSuite.UI
         {
             SmithingLog.Error("WeaponDesignAdvisorMixin: Apply failed, design " + (designRestored ? "left unchanged" : "NOT restored") + " - " + reason
                 + (ex == null ? string.Empty : " (" + ex.GetType().Name + ": " + ex.Message + ")"));
+            ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "failed", "restored", designRestored ? "yes" : "no", "reason", reason);
             try
             {
                 SetBaseExplanation(designRestored ? AdvisorTextRenderer.ApplyFailed
@@ -1251,7 +1294,7 @@ namespace SmithingSuite.UI
                 float fillRatio = FillRatioFor(axis.Kind, axis.Value, reachMax, speedMax, handlingMax);
                 AdvisorAxes.Add(new AdvisorAxisItemVM(
                     AdvisorTextRenderer.AxisName(axis.Kind),
-                    axis.Value,
+                    AdvisorTextRenderer.AxisValue(axis.Kind, axis.Value),
                     AdvisorTextRenderer.Reason(axis.Reason),
                     fillRatio,
                     ShowAxisReason,
@@ -1578,11 +1621,11 @@ namespace SmithingSuite.UI
         private string _reason;
         private float _fillRatio;
 
-        public AdvisorAxisItemVM(string name, float value, string reason, float fillRatio,
+        public AdvisorAxisItemVM(string name, string valueText, string reason, float fillRatio,
             Action<AdvisorAxisItemVM> onHoverBegin, Action onHoverEnd)
         {
             _name = name;
-            _valueText = value.ToString("F1");
+            _valueText = valueText;
             _reason = reason;
             _fillRatio = fillRatio;
             _onHoverBegin = onHoverBegin;

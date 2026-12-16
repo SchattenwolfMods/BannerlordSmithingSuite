@@ -64,6 +64,10 @@ namespace SmithingSuite.Scenarios
                     yield break;
                 }
 
+                // Proof log: only what this scenario writes counts (checked at the end, CheckProofLog).
+                ModLogTail logTail = ModLogTail.Begin();
+                int clickStart = CraftingEntry.Clicks.Count;
+
                 Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
                 if (town == null)
                 {
@@ -271,6 +275,8 @@ namespace SmithingSuite.Scenarios
                 {
                     yield return step;
                 }
+
+                CheckProofLog(ctx, logTail, CraftingEntry.Clicks.Skip(clickStart).ToList());
 
                 foreach (ScenarioStep step in CloseCrafting(ctx, crafting))
                 {
@@ -797,6 +803,42 @@ namespace SmithingSuite.Scenarios
                 + (prep >= 0 ? ", reason '" + rows[prep].ReasonText + "'" : ""));
             int indents = CountVisible(root, "PreparationIndent");
             ctx.Check("prep.indented", indents == rows.Count(r => r.IsPreparation) && indents > 0, "one visible indent widget per flagged row", indents + " visible, " + rows.Count(r => r.IsPreparation) + " flagged");
+        }
+
+        // The overview's button ids (prefab widget ids): each real click must have left a UI line with button=<id>.
+        private static readonly string[] ProofButtonIds =
+        {
+            CraftingEntry.ButtonId, "ExecuteButton", "CloseButton", "CornerCloseButton", "ReplanButton", "BlockedToggle", "StackToggle", "SmithRow"
+        };
+
+        // Proof log (SPEC-SLICE11 AC2/AC3), read from the log this process wrote since the scenario started.
+        private static void CheckProofLog(IScenarioContext ctx, ModLogTail tail, List<string> clicks)
+        {
+            List<ProofLine> all = tail.ProofLines();
+            string summary;
+            string diff = ModLogTail.ClickDiff(all, "UI", clicks, ProofButtonIds, out summary);
+            ctx.Check("proof.ui-lines", diff == null && summary != "no click of the known buttons",
+                "every real click of our buttons has a UI line with button=<widget id> (at least as many lines as clicks)", diff ?? summary);
+
+            List<ProofLine> windowRuns = all.Where(l => l.Tag == "RUN" && l.Has("source", "window")).ToList();
+            int yes = all.Count(l => l.Tag == "UI" && l.Has("button", "ExecuteButton") && l.Has("result", "confirmation answered yes"));
+            int runEnds = all.Count(l => l.Tag == "RUN-END");
+            int shown = all.Count(l => l.Tag == "UI" && l.Has("button", "ExecuteButton") && l.Has("result", "confirm shown"));
+            ctx.Check("proof.window-run", windowRuns.Count >= 1 && windowRuns.Count == yes && runEnds == windowRuns.Count && shown >= yes,
+                "each confirmed run in the window wrote RUN source=window and a RUN-END (and the click 'confirm shown' before it)",
+                windowRuns.Count + " RUN source=window, " + yes + " 'answered yes', " + runEnds + " RUN-END, " + shown + " 'confirm shown'");
+
+            int opened = all.Count(l => l.Tag == "UI" && l.Has("window", "overview") && l.Has("result", "opened") && l.Has("from", "crafting-button"));
+            int esc = all.Count(l => l.Tag == "UI" && l.Has("window", "overview") && l.Has("result", "closed") && l.Has("via", "esc"));
+            ctx.Check("proof.window-open-esc", opened >= 1 && esc >= 1, "the window logged 'opened from=crafting-button' and the Esc-path close 'via=esc'",
+                opened + " opened lines, " + esc + " esc closes");
+
+            // The slider parts move the share and put it back before every close, so the share is unchanged at each close:
+            // the window must NOT write a SLIDER line (a line would claim a change that did not happen). The positive case
+            // (old->new, saved) is not exercised here because the close would persist a test value to the player's MCM file.
+            List<ProofLine> sliders = all.Where(l => l.Tag == "SLIDER").ToList();
+            ctx.Check("proof.slider-none-when-unchanged", sliders.Count == 0, "no SLIDER line: the slider was restored before every close",
+                sliders.Count == 0 ? "none" : string.Join(" | ", sliders.Select(l => l.Raw)));
         }
 
         // The signature of what the window shows for the selected smith: stamina now -> after, counts, number of rows.

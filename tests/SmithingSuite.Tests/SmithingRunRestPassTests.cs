@@ -223,6 +223,7 @@ namespace SmithingSuite.Tests
             public void RefineSmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
             public void MaterialStockSnapshot(string label, MaterialStock stock) { }
             public void RefinePlanResult(RefinePlan plan, IReadOnlyList<SmithSnapshot> smiths) { }
+            public void ActionsPerformed(ProofActionLog actions) { }
             public void RunSummary(RunReport report) { }
         }
     }

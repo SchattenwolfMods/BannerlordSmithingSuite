@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Advisor polish
+
+- The Crafting Advisor popup has a Close button at the bottom (the corner X stays).
+- Advisor values read at a glance: whole numbers without ".0", the sale value as whole gold with its unit
+  ("625 gold"), numbers formatted for the game language.
+
+### Slice 11 - proof log
+
+- **Proof log** (new MCM switch in General, default on): short `[PROOF]` lines show from the log alone what the mod
+  decided and did - `RUN`, `SMELT`, `REFINE`, `RUN-END` (with changed materials or the reason nothing ran),
+  and one `DAY` line per in-game day with activity, which now also carries the stamina recovered while travelling
+  (the hourly travel line of the verbose log is gone). Independent of Verbose Logging.
+- The session header now names the build commit and the logging state and is followed by a `CONFIG` line with every
+  setting: `SmithingSuite 1.0.0 commit=abc1234 proof=on verbose=off UIExtenderEx=ok`. The commit is embedded at
+  build time ("unknown" without git).
+
 ### Slice 10 - crafting-screen entry and layout
 
 - **Smelt and refine automatically**: the town menu has one entry, directly after "Enter smithy". One click
@@ -22,8 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Left-out stacks now last for the campaign session and also apply to the one-click option.
 - Slider handle and fill now line up with the track (an in-game check covers min, mid and max). The one-click
   option only says "all left out" when that is really why nothing ran, not when stamina or materials are short.
-- The log now gets one line at every campaign start, even with Verbose Logging off:
-  `SmithingSuite <version> loaded, verbose=off, UIExtenderEx=ok`.
+- The log now gets one line at every campaign start, even with Verbose Logging off (extended in Slice 11).
 - **Crafting advisor buttons fixed**: Suggest, Apply, close and the context button did nothing since the advisor
   slice because their command methods lacked `[DataSourceMethod]`; a test now guards this and typos in the
   fragment prefabs.

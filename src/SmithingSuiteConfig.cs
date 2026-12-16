@@ -15,6 +15,14 @@ namespace SmithingSuite
         public static bool VerboseLogging { get; set; } = false;
 
         /// <summary>
+        /// When true, <see cref="Integration.ProofLog"/> writes the proof lines (RUN, SMELT, REFINE, RUN-END, DAY,
+        /// UI, SLIDER, ADVISOR): what is needed to show from the log that a feature worked. Independent of
+        /// <see cref="VerboseLogging"/>; errors and the session header are always written. Default ON until the
+        /// public release.
+        /// </summary>
+        public static bool ProofLog { get; set; } = true;
+
+        /// <summary>
         /// When true, <see cref="Integration.SmithingLog"/> also posts short phase messages to
         /// the in-game message log, in addition to the existing per-hero Report(...) messages.
         /// Default OFF for release.

@@ -142,6 +142,7 @@ namespace SmithingSuite.UI
                 if (!CanOpenOverview)
                 {
                     SmithingLog.Line("CraftingOverviewMixin: open attempt - gate closed (CanOpenOverview false)");
+                    ProofLog.Event("UI", "button", "SmithingSuiteOverviewButton", "result", "denied", "reason", "access gate closed");
                     return;
                 }
 
@@ -149,9 +150,11 @@ namespace SmithingSuite.UI
                 if (behavior == null)
                 {
                     SmithingLog.Error("CraftingOverviewMixin: open attempt - SmithingBehavior is not registered, the overview cannot open");
+                    ProofLog.Event("UI", "button", "SmithingSuiteOverviewButton", "result", "denied", "reason", "smithing behavior not registered");
                     return;
                 }
 
+                ProofLog.Event("UI", "button", "SmithingSuiteOverviewButton", "result", "clicked");
                 behavior.OpenOverview(ranAny => RefreshCraftingScreen(ranAny));
                 SmithingLog.Line("CraftingOverviewMixin: open attempt - OpenOverview returned");
             }

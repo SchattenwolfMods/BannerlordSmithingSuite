@@ -34,6 +34,37 @@ namespace SmithingSuite.Scenarios
 
         public string Id => "smithing.auto-run";
 
+        // Proof log (SPEC-SLICE11 AC2/AC3): the click leaves UI -> RUN -> SMELT/REFINE -> RUN-END, in that order, and the
+        // RUN-END counts and materials are the ones the run really had (preview counts, live stock change).
+        private static void CheckProofLog(IScenarioContext ctx, ModLogTail tail, RunPreview preview, MaterialStock before, MaterialStock after)
+        {
+            List<ProofLine> all = tail.ProofLines();
+            int ui = all.FindIndex(l => l.Tag == "UI" && l.Has("button", AutoOptionId));
+            int run = all.FindIndex(l => l.Tag == "RUN" && l.Has("source", "menu-auto"));
+            int end = all.FindIndex(l => l.Tag == "RUN-END");
+            ctx.Check("auto.proof-ui-line", ui >= 0, "the log holds 'UI button=" + AutoOptionId + "' written by the click",
+                ModLogTail.Evidence(all.Where(l => l.Tag == "UI"), all.Count));
+            ctx.Check("auto.proof-run-line", run > ui && ui >= 0, "a 'RUN source=menu-auto' line after the UI line",
+                ModLogTail.Evidence(all.Where(l => l.Tag == "RUN"), all.Count));
+            int actions = all.Count(l => (l.Tag == "SMELT" || l.Tag == "REFINE"));
+            bool actionsBetween = run >= 0 && end > run && all.Skip(run).Take(end - run).Any(l => l.Tag == "SMELT" || l.Tag == "REFINE");
+            ctx.Check("auto.proof-actions", actionsBetween, "at least one SMELT or REFINE line between RUN and RUN-END",
+                actions + " SMELT/REFINE lines in total, RUN at " + run + ", RUN-END at " + end);
+
+            int smelts;
+            int refines;
+            ModLogTail.ExpectedCounts(preview, out smelts, out refines);
+            ProofLine endLine = end >= 0 ? all[end] : null;
+            string counts = endLine == null ? "no RUN-END line (" + all.Count + " proof lines appended)"
+                : "smelted=" + endLine.Field("smelted") + " refined=" + endLine.Field("refined");
+            ctx.Check("auto.proof-run-end-counts", endLine != null && end > run && endLine.Has("smelted", smelts.ToString()) && endLine.Has("refined", refines.ToString()),
+                "RUN-END smelted=" + smelts + " refined=" + refines + " (the preview's counts)", counts);
+
+            string diff = endLine == null ? "no RUN-END line" : ModLogTail.MaterialsDiff(endLine.Field("mats"), before, after);
+            ctx.Check("auto.proof-run-end-mats", diff == null, "RUN-END mats lists exactly the materials whose stock changed, before->after",
+                diff ?? "equal (" + endLine.Field("mats") + ")");
+        }
+
         public IEnumerable<ScenarioStep> Run(IScenarioContext ctx)
         {
             var fixture = new OverviewFixture();
@@ -99,6 +130,7 @@ namespace SmithingSuite.Scenarios
                 int maulBefore = fixture.Roster.GetItemNumber(fixture.Weapon);
                 int hammerBefore = fixture.Roster.GetItemNumber(second);
                 int ironBefore = fixture.Roster.GetItemNumber(DefaultItems.IronOre);
+                MaterialStock stockBefore = connector.GetMaterialStock();
 
                 // Rig bug (2026-12-15): the first shot of a run still shows the loading screen, so take
                 // a throwaway shot first. Remove once the rig fixes it.
@@ -149,8 +181,11 @@ namespace SmithingSuite.Scenarios
 
                 InformationManager.DisplayMessageInternal += capture;
                 subscribed = true;
+                // Only what the click writes counts: mark the log length right before it.
+                ModLogTail logTail = ModLogTail.Begin();
                 menu.RunMenuOptionConsequence(context, index);
                 yield return ScenarioStep.Ticks(2);
+                CheckProofLog(ctx, logTail, preview, stockBefore, new SmithingConnector().GetMaterialStock());
 
                 int maulAfter = fixture.Roster.GetItemNumber(fixture.Weapon);
                 int hammerAfter = fixture.Roster.GetItemNumber(second);

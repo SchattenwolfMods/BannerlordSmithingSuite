@@ -238,8 +238,11 @@ namespace SmithingSuite.Scenarios
                 // Slice 15 reserve: the fixture pins it to 0 above; with 5, Ctrl smelts only while charcoal stays at or above it.
                 SmeltingItemVM reservePlain = null;
                 int[] smeltOutput = model.GetSmeltingOutputForItem(weapon);
-                int charcoalDelta = smeltOutput != null && smeltOutput.Length > SmeltScenarioSupport.CharcoalOrdinal ? smeltOutput[SmeltScenarioSupport.CharcoalOrdinal] : -1;
-                ctx.Check("reserve.setup-delta", charcoalDelta < 0, "smelting " + weapon.StringId + " consumes charcoal", charcoalDelta.ToString());
+                bool hasOutput = smeltOutput != null && smeltOutput.Length > SmeltScenarioSupport.CharcoalOrdinal;
+                ctx.Check("reserve.setup-output", hasOutput, "the smithing model returns a smelt output with a charcoal slot for " + weapon.StringId,
+                    smeltOutput == null ? "null" : "length " + smeltOutput.Length);
+                int charcoalDelta = hasOutput ? smeltOutput[SmeltScenarioSupport.CharcoalOrdinal] : 0;
+                ctx.Check("reserve.setup-delta", hasOutput && charcoalDelta < 0, "smelting " + weapon.StringId + " consumes charcoal", charcoalDelta.ToString());
                 if (charcoalDelta < 0)
                 {
                     fixture.Settings.CharcoalReserve = ReserveSetting;
@@ -255,12 +258,12 @@ namespace SmithingSuite.Scenarios
                     yield return ScenarioStep.Ticks(3);
                     int plainBefore = Count(fixture, weapon, null);
                     int linesBefore = BulkScenarioSupport.BulkLines(logTail).Count;
-                    foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, "reserve", crafting, BulkModifier.Ctrl))
+                    capture.Reset();
+                    foreach (ScenarioStep step in ClickCapturing(ctx, "reserve", crafting, BulkModifier.Ctrl, capture, false))
                     {
                         yield return step;
                     }
 
-                    yield return ScenarioStep.Ticks(3);
                     int charcoalLeft = SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal);
                     List<ProofLine> reserveLines = BulkScenarioSupport.BulkLines(logTail);
                     ProofLine reserveLine = reserveLines.Count > linesBefore ? reserveLines.Last() : null;
@@ -268,6 +271,52 @@ namespace SmithingSuite.Scenarios
                         reservePlain != null && plainBefore - Count(fixture, weapon, null) == 1 && charcoalLeft == ReserveSetting && reserveLine != null && reserveLine.Has("stop", "reserve"),
                         "with reserve " + ReserveSetting + " and charcoal for one smelt above it, Ctrl smelts exactly 1, charcoal ends at " + ReserveSetting + ", BULK stop=reserve",
                         "smelted " + (plainBefore - Count(fixture, weapon, null)) + ", charcoal " + charcoalLeft + ", " + (reserveLine == null ? "no new BULK line" : reserveLine.Raw));
+                    ctx.Check("bulk.smelt-reserve-message", capture.SaidReserve(ReserveSetting), "a reserve stop tells the player: 'keeping " + ReserveSetting + " charcoal'",
+                        capture.Messages.Count == 0 ? "no message" : string.Join(" | ", capture.Messages));
+
+                    // The question respects the reserve (fresh session): charcoal for 2 smelts above it, 4 pieces -> "Smelt 2 items: 2x ...".
+                    fixture.Roster.AddToCounts(weapon, 3);
+                    fixture.Roster.AddToCounts(DefaultItems.Charcoal, 2 * -charcoalDelta - (SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal) - ReserveSetting));
+                    fixture.RefillStamina();
+                    crafting.Vm.ExecuteSwitchToRefinement();
+                    crafting.Vm.ExecuteSwitchToSmelting();
+                    crafting.Vm.Smelting.RefreshList();
+                    plain = Select(crafting, weapon, null);
+                    yield return ScenarioStep.Ticks(3);
+                    SmithingSession.BulkSmeltConfirmed = false;
+                    capture.Reset();
+                    foreach (ScenarioStep step in ClickCapturing(ctx, "reserve-ask", crafting, BulkModifier.Ctrl, capture, false))
+                    {
+                        yield return step;
+                    }
+
+                    string capped = "Smelt 2 items: 2x " + plain.Name + "? Locked items are skipped.";
+                    ctx.Check("bulk.smelt-question-respects-reserve", capture.Count == 1 && capture.Data != null && capture.Data.Text.Contains(capped),
+                        "with 4 pieces but charcoal for 2 above the reserve the question reads '" + capped + "'",
+                        capture.Count + " inquiries, " + (capture.Data == null ? "none" : capture.Data.Text));
+                    if (capture.Data != null && capture.Data.NegativeAction != null)
+                    {
+                        InformationManager.HideInquiry();
+                        capture.Data.NegativeAction();
+                    }
+
+                    // Charcoal exactly at the reserve: no question at all, only the reason.
+                    fixture.Roster.AddToCounts(DefaultItems.Charcoal, ReserveSetting - SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal));
+                    crafting.Vm.ExecuteSwitchToRefinement();
+                    crafting.Vm.ExecuteSwitchToSmelting();
+                    crafting.Vm.Smelting.RefreshList();
+                    plain = Select(crafting, weapon, null);
+                    yield return ScenarioStep.Ticks(3);
+                    int plainNow = Count(fixture, weapon, null);
+                    capture.Reset();
+                    foreach (ScenarioStep step in ClickCapturing(ctx, "reserve-none", crafting, BulkModifier.Ctrl, capture, false))
+                    {
+                        yield return step;
+                    }
+
+                    ctx.Check("bulk.smelt-no-question-at-reserve", capture.Count == 0 && capture.SaidReserve(ReserveSetting) && Count(fixture, weapon, null) == plainNow,
+                        "with charcoal at the reserve there is no question, only the reserve message, and nothing is smelted",
+                        capture.Count + " inquiries, messages: " + string.Join(" | ", capture.Messages) + ", plain " + Count(fixture, weapon, null) + " of " + plainNow);
                 }
 
                 foreach (ScenarioStep step in BulkScenarioSupport.CloseCrafting(ctx, crafting))
@@ -300,11 +349,18 @@ namespace SmithingSuite.Scenarios
         {
             public InquiryData Data;
             public int Count;
+            public readonly List<string> Messages = new List<string>();
 
             public void Reset()
             {
                 Data = null;
                 Count = 0;
+                Messages.Clear();
+            }
+
+            public bool SaidReserve(int reserve)
+            {
+                return Messages.Any(m => m.Contains("keeping " + reserve + " charcoal"));
             }
         }
 
@@ -318,7 +374,9 @@ namespace SmithingSuite.Scenarios
                 capture.Data = data;
                 capture.Count++;
             };
+            Action<InformationMessage> messages = message => capture.Messages.Add(message.Information);
             InformationManager.OnShowInquiry += handler;
+            InformationManager.DisplayMessageInternal += messages;
             try
             {
                 foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, name, crafting, modifier))
@@ -339,6 +397,7 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 InformationManager.OnShowInquiry -= handler;
+                InformationManager.DisplayMessageInternal -= messages;
             }
         }
 

@@ -72,8 +72,18 @@ namespace SmithingSuite.Logic
         /// <summary>How many pieces a bulk smelt asks for: Shift's cap or all of them for Ctrl, never more than there are.</summary>
         public static int Planned(IEnumerable<BulkSmeltStack> eligible, BulkModifier modifier)
         {
+            return Planned(eligible, modifier, int.MaxValue);
+        }
+
+        /// <summary>
+        /// Same, but at most <paramref name="reserveSteps"/> pieces: what the charcoal reserve lets through
+        /// (<see cref="BulkReserve.StepsAllowed"/>), so the question never names pieces that will not be smelted.
+        /// </summary>
+        public static int Planned(IEnumerable<BulkSmeltStack> eligible, BulkModifier modifier, int reserveSteps)
+        {
             int total = Total(eligible);
-            return modifier == BulkModifier.Ctrl ? total : System.Math.Min(total, BulkRepeat.Cap(modifier));
+            int wanted = modifier == BulkModifier.Ctrl ? total : System.Math.Min(total, BulkRepeat.Cap(modifier));
+            return System.Math.Min(wanted, System.Math.Max(0, reserveSteps));
         }
 
         /// <summary>"3x Falchion, 4x Fine Falchion": the first <paramref name="planned"/> pieces by stack, in list order.</summary>

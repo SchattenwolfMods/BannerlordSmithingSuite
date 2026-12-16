@@ -6,6 +6,7 @@ using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Refinement;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
+using TaleWorlds.Library;
 using TestRig.Harness.Fixtures;
 using TestRig.Harness.Logic;
 
@@ -235,9 +236,19 @@ namespace SmithingSuite.Scenarios
                 "selected " + (selected != null) + ", enabled " + (selected != null && selected.IsEnabled) + ", main action " + crafting.Vm.IsMainActionEnabled);
 
             int linesBefore = BulkScenarioSupport.BulkLines(logTail).Count;
-            foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, "reserve", crafting, BulkModifier.Ctrl))
+            var messages = new List<string>();
+            Action<InformationMessage> capture = message => messages.Add(message.Information);
+            InformationManager.DisplayMessageInternal += capture;
+            try
             {
-                yield return step;
+                foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, "reserve", crafting, BulkModifier.Ctrl))
+                {
+                    yield return step;
+                }
+            }
+            finally
+            {
+                InformationManager.DisplayMessageInternal -= capture;
             }
 
             yield return ScenarioStep.Ticks(3);
@@ -247,6 +258,8 @@ namespace SmithingSuite.Scenarios
             ctx.Check("bulk.refine-keeps-reserve", left == ReserveSetting && line != null && line.Has("stop", "reserve") && line.Has("done", ReserveSteps.ToString()),
                 "with reserve " + ReserveSetting + ", Ctrl does " + ReserveSteps + " steps, charcoal ends at " + ReserveSetting + ", BULK stop=reserve",
                 "charcoal " + left + ", " + (line == null ? "no new BULK line" : line.Raw));
+            ctx.Check("bulk.refine-reserve-message", messages.Any(m => m.Contains("keeping " + ReserveSetting + " charcoal")),
+                "a reserve stop tells the player: 'keeping " + ReserveSetting + " charcoal'", messages.Count == 0 ? "no message" : string.Join(" | ", messages));
         }
 
         private static RefinementActionItemVM FindRecipe(CraftingRef crafting)

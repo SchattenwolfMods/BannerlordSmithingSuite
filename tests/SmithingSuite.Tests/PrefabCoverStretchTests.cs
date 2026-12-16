@@ -13,6 +13,10 @@ namespace SmithingSuite.Tests
     /// all of it. A CoverChildren widget with a stretching child (typically a HintWidget tooltip overlay) therefore grows
     /// to the whole offered space on that axis instead of wrapping its content. The classic symptom: the parent inflates and a
     /// StackLayout gives the remaining rows no height, so they are drawn below or beside the popup frame.
+    /// A missing WidthSizePolicy/HeightSizePolicy attribute is Fixed, not StretchToParent: verified by decompiling
+    /// TaleWorlds.GauntletUI.BaseTypes.Widget (1.5.7): the fields _widthSizePolicy/_heightSizePolicy have no initializer and the
+    /// constructor never assigns them, so they hold default(SizePolicy) = Fixed (enum order Fixed, StretchToParent, CoverChildren).
+    /// The checker therefore reads only explicit attributes.
     /// Rule: on each axis, a CoverChildren widget without a Max size must not have a child that stretches on that axis,
     /// directly or through a CoverChildren child that does.
     /// </summary>
@@ -121,6 +125,72 @@ namespace SmithingSuite.Tests
             }
 
             Assert.True(problems.Count == 0, "CoverChildren widgets blown up by a stretching child:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
+        }
+
+        // S1: an insertion fragment whose ROOT stretches takes the size of the vanilla parent it is inserted into. That is only
+        // safe when the parent is fixed-size or a screen-sized backdrop, so every such root needs a reason here; a new stretching
+        // root without an entry fails. Entries that no longer match (file gone or root no longer stretching) fail too.
+        private static readonly Dictionary<string, string> StretchingRootAllowlist = new Dictionary<string, string>
+        {
+            { "SmithingSuiteBulkHint.xml", "inserted into MainActionButtonWidget, which stretches over MainActionParent, a Fixed 355x50 widget (Crafting.xml:568, 1.5.7)" },
+            { "AdvisorPopup.xml", "full-screen dim backdrop appended to CraftingScreenWidget (screen root); its content sits in a Fixed 700x720 centered container" }
+        };
+
+        internal static bool RootStretches(string xml)
+        {
+            XElement root = XDocument.Parse(xml).Root;
+            return root.Name.LocalName != "Prefab"
+                && ((string)root.Attribute("WidthSizePolicy") == "StretchToParent" || (string)root.Attribute("HeightSizePolicy") == "StretchToParent");
+        }
+
+        [Fact]
+        public void Every_insertion_fragment_with_a_stretching_root_is_justified_in_the_allowlist()
+        {
+            string dir = Path.Combine(RepoRoot(), "src", "UI", "Prefabs");
+            var stretching = new List<string>();
+            foreach (string f in Directory.GetFiles(dir, "*.xml"))
+            {
+                if (RootStretches(File.ReadAllText(f)))
+                {
+                    stretching.Add(Path.GetFileName(f));
+                }
+            }
+
+            string[] unlisted = stretching.Where(n => !StretchingRootAllowlist.ContainsKey(n)).ToArray();
+            string[] stale = StretchingRootAllowlist.Keys.Where(n => !stretching.Contains(n)).ToArray();
+            Assert.True(unlisted.Length == 0, "Fragment roots that stretch to their vanilla parent without an allowlist reason: " + string.Join(", ", unlisted));
+            Assert.True(stale.Length == 0, "Allowlist entries that no longer match a stretching fragment root: " + string.Join(", ", stale));
+        }
+
+        [Fact]
+        public void Root_check_flags_a_stretching_fragment_and_ignores_fixed_ones_and_prefab_shells()
+        {
+            Assert.True(RootStretches("<HintWidget WidthSizePolicy=\"StretchToParent\" HeightSizePolicy=\"Fixed\" />"));
+            Assert.False(RootStretches("<Widget WidthSizePolicy=\"Fixed\" HeightSizePolicy=\"Fixed\" />"));
+            Assert.False(RootStretches("<Widget />"));
+            Assert.False(RootStretches("<Prefab><Window><Widget WidthSizePolicy=\"StretchToParent\" /></Window></Prefab>"));
+        }
+
+        [Fact]
+        public void A_missing_size_policy_is_fixed_so_a_stretching_child_of_it_is_no_cover_problem()
+        {
+            // Gauntlet default is Fixed (see class remarks): this must not be reported.
+            Assert.Empty(FindCoverStretch("x.xml", "<Widget><Children><HintWidget WidthSizePolicy=\"StretchToParent\" HeightSizePolicy=\"StretchToParent\" /></Children></Widget>"));
+        }
+
+        [Fact]
+        public void Checker_flags_a_chain_of_cover_children_ending_in_a_stretching_widget()
+        {
+            // S3: CoverChildren > CoverChildren > Stretch - the inner widget grows, so the outer one does as well.
+            const string chain = "<Widget WidthSizePolicy=\"Fixed\" HeightSizePolicy=\"Fixed\"><Children>"
+                + "<ListPanel WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>"
+                + "<Widget WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>"
+                + "<HintWidget WidthSizePolicy=\"StretchToParent\" HeightSizePolicy=\"StretchToParent\" />"
+                + "</Children></Widget></Children></ListPanel></Children></Widget>";
+            List<string> problems = FindCoverStretch("x.xml", chain);
+            Assert.Equal(4, problems.Count); // 2 widgets x 2 axes
+            Assert.Contains(problems, p => p.Contains("ListPanel") && p.Contains("on Width"));
+            Assert.Contains(problems, p => p.Contains("ListPanel") && p.Contains("on Height"));
         }
 
         [Fact]

@@ -291,8 +291,8 @@ namespace SmithingSuite.Tests
             // Same item, same display name (a locked Fine stack next to a plain one): identity is the stack key, not the name.
             var stacks = new List<BulkSmeltStack>
             {
-                Stack("maul", "maul", "Makeshift Maul", 2),
-                Stack("maul_fine", "maul", "Makeshift Maul", 4, locked: true)
+                Stack("maul_fine", "maul", "Makeshift Maul", 4, locked: true),
+                Stack("maul", "maul", "Makeshift Maul", 2)
             };
 
             List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(stacks, "maul");
@@ -304,7 +304,7 @@ namespace SmithingSuite.Tests
             Assert.Equal("maul", BulkSmeltSelection.First(stacks, "maul").Key);
 
             // Once the unlocked stack is used up nothing of the kind is left, although a same-named locked stack remains.
-            Assert.Null(BulkSmeltSelection.First(new[] { Stack("maul", "maul", "Makeshift Maul", 0), stacks[1] }, "maul"));
+            Assert.Null(BulkSmeltSelection.First(new[] { Stack("maul", "maul", "Makeshift Maul", 0), stacks[0] }, "maul"));
         }
 
         [Fact]

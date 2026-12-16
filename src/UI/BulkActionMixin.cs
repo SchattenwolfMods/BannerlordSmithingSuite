@@ -161,16 +161,46 @@ namespace SmithingSuite.UI
             }
 
             ProofLog.Bulk(action, what, modifier, result, staminaBefore, behavior.GetHeroCraftingStamina(hero));
+            if (result.Stop == BulkStop.Reserve)
+            {
+                ShowReserveMessage();
+            }
         }
 
-        private static string Describe(Crafting.RefiningFormula formula)
+        private static void ShowReserveMessage()
         {
-            return MaterialNames.Describe(new RefineFormulaSnapshot(
+            InformationManager.DisplayMessage(new InformationMessage(
+                new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve).", null)
+                    .SetTextVariable("RESERVE", BulkCharcoalReserve.Current())
+                    .ToString()));
+        }
+
+        private static RefineFormulaSnapshot Snapshot(Crafting.RefiningFormula formula)
+        {
+            return new RefineFormulaSnapshot(
                 0,
                 (int)formula.Input1, formula.Input1Count,
                 (int)formula.Input2, formula.Input2Count,
                 (int)formula.Output, formula.OutputCount,
-                (int)formula.Output2, formula.Output2Count));
+                (int)formula.Output2, formula.Output2Count);
+        }
+
+        private static string Describe(Crafting.RefiningFormula formula)
+        {
+            return MaterialNames.Describe(Snapshot(formula));
+        }
+
+        private static int CharcoalStock()
+        {
+            ItemObject charcoal = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
+            return charcoal == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(charcoal);
+        }
+
+        // The model's net charcoal change of one smelt of the item; a short output array means the vanilla -1.
+        private static int SmeltCharcoalDelta(ItemObject item)
+        {
+            int[] output = Campaign.Current.Models.SmithingModel.GetSmeltingOutputForItem(item);
+            return output != null && output.Length > CharcoalOrdinal ? output[CharcoalOrdinal] : SmeltCandidate.VanillaCharcoalDelta;
         }
 
         private sealed class RefineStepper : IBulkStepper
@@ -206,33 +236,8 @@ namespace SmithingSuite.UI
                     return BulkStop.Materials;
                 }
 
-                return KeepsReserve(action.RefineFormula) ? (BulkStop?)null : BulkStop.Reserve;
-            }
-
-            // D2: a bulk refine step leaves at least the charcoal reserve; recipes that make charcoal always pass.
-            private static bool KeepsReserve(Crafting.RefiningFormula formula)
-            {
-                int reserve = BulkCharcoalReserve.Current();
-                if (reserve <= 0)
-                {
-                    return true;
-                }
-
-                int delta = Count(formula.Output, formula.OutputCount) + Count(formula.Output2, formula.Output2Count)
-                    - Count(formula.Input1, formula.Input1Count) - Count(formula.Input2, formula.Input2Count);
-                if (delta >= 0)
-                {
-                    return true;
-                }
-
-                ItemObject charcoal = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
-                int stock = charcoal == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(charcoal);
-                return stock + delta >= reserve;
-            }
-
-            private static int Count(CraftingMaterials material, int count)
-            {
-                return material == CraftingMaterials.Charcoal && count > 0 ? count : 0;
+                return BulkReserve.KeepsReserve(CharcoalStock(), BulkReserve.CharcoalDelta(Snapshot(action.RefineFormula)), BulkCharcoalReserve.Current())
+                    ? (BulkStop?)null : BulkStop.Reserve;
             }
 
             public int Done { get; private set; }
@@ -302,7 +307,17 @@ namespace SmithingSuite.UI
 
             // Once per game session, for Shift as well as Ctrl (D3): smelting destroys the weapons, so the first bulk
             // smelt names what goes. Answering Yes arms the session flag; No leaves it unset and nothing happens.
-            int planned = BulkSmeltSelection.Planned(eligible, modifier);
+            int reserveSteps = BulkReserve.StepsAllowed(CharcoalStock(), SmeltCharcoalDelta(selected.EquipmentElement.Item), BulkCharcoalReserve.Current());
+            int planned = BulkSmeltSelection.Planned(eligible, modifier, reserveSteps);
+            if (planned == 0)
+            {
+                // The reserve leaves nothing to smelt: no question, only the reason.
+                int stamina = behavior.GetHeroCraftingStamina(hero);
+                ShowReserveMessage();
+                ProofLog.Bulk("smelt", kindName, modifier, new BulkResult(0, BulkStop.Reserve), stamina, stamina);
+                return;
+            }
+
             string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked items are skipped.", null)
                 .SetTextVariable("COUNT", planned)
                 .SetTextVariable("ITEMS", BulkSmeltSelection.Summary(eligible, planned))
@@ -410,7 +425,8 @@ namespace SmithingSuite.UI
                     return BulkStop.Materials;
                 }
 
-                return KeepsReserve(item) ? (BulkStop?)null : BulkStop.Reserve;
+                return BulkReserve.KeepsReserve(CharcoalStock(), SmeltCharcoalDelta(item), BulkCharcoalReserve.Current())
+                    ? (BulkStop?)null : BulkStop.Reserve;
             }
 
             public int Done { get; private set; }
@@ -455,28 +471,6 @@ namespace SmithingSuite.UI
                 }
 
                 return count;
-            }
-
-            // D2: a bulk step leaves at least the reserve in charcoal. Reserve 0 = vanilla (the materials check above).
-            private static bool KeepsReserve(ItemObject item)
-            {
-                int reserve = BulkCharcoalReserve.Current();
-                if (reserve <= 0)
-                {
-                    return true;
-                }
-
-                SmithingModel model = Campaign.Current.Models.SmithingModel;
-                int[] output = model.GetSmeltingOutputForItem(item);
-                int delta = output != null && output.Length > CharcoalOrdinal ? output[CharcoalOrdinal] : SmeltCandidate.VanillaCharcoalDelta;
-                if (delta >= 0)
-                {
-                    return true;
-                }
-
-                ItemObject charcoal = model.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
-                int stock = charcoal == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(charcoal);
-                return stock + delta >= reserve;
             }
         }
     }

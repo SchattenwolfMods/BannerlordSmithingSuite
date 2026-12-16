@@ -262,7 +262,7 @@ namespace SmithingSuite.UI
 
         // Private CraftingVM.UpdateAll by cached reflection; if it is gone (game update), the public
         // ExecuteSwitchTo<current mode> does the same work and also ends in UpdateAll.
-        private static void UpdateAll(CraftingVM vm)
+        internal static void UpdateAll(CraftingVM vm)
         {
             if (!s_updateAllResolved)
             {

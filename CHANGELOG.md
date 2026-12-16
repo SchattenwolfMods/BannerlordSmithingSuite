@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 15 - balanced refining and a charcoal reserve
+
+- **Balanced refining** (new MCM switch in Production, default on): automatic refining first raises the lowest
+  iron tier that is below its target, so the whole chain (Crude Iron to Thamaskene Steel) stays stocked for
+  crafting instead of everything being turned into the highest tier. A step never takes a tier below its target;
+  it raises the input tier first. Once every tier is at its target, the surplus is refined upward as before.
+  Switch it off for the old behaviour (highest tier first).
+- **Target Bars per Tier** (0-100, default 10) sets that target.
+- **Charcoal Reserve** (0-50, default 5): automatic smelting and refining never take charcoal below it, and
+  Hardwood is refined into charcoal up to it first. This ends runs that used the last charcoal and left nothing
+  to craft with. 0 restores making charcoal only when a step needs it.
+- Proof log: every `REFINE` line says why (`why=fill tier=Iron2 have=3 target=10`, `why=surplus`, `why=highest`,
+  `why=charcoal reserve=5`); the `RUN` line carries `goal=`, `target=` and `reserve=`; `CONFIG` lists the settings.
+
 ### Privacy
 
 - Error stack traces in the log no longer contain the build PC's folder paths: the shipped DLL and PDB map the

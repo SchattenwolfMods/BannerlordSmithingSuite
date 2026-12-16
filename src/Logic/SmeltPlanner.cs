@@ -25,6 +25,19 @@ namespace SmithingSuite.Logic
             MaterialStock stock,
             SmeltGuardRules rules)
         {
+            return Plan(smiths, candidates, stock, rules, 0);
+        }
+
+        /// <param name="charcoalReserve">
+        /// Charcoal no planned smelt may take the stock below (SPEC-SLICE15 D3); 0 = the old rule.
+        /// </param>
+        public static SmeltPlan Plan(
+            IReadOnlyList<SmithSnapshot> smiths,
+            IReadOnlyList<SmeltCandidate> candidates,
+            MaterialStock stock,
+            SmeltGuardRules rules,
+            int charcoalReserve)
+        {
             var smithList = (smiths ?? new SmithSnapshot[0]).ToList();
 
             // Free STAMINA per smith, not a smelt count: charcoal refines (paid at the refine
@@ -83,7 +96,7 @@ namespace SmithingSuite.Logic
                     // its charcoal, possibly by refining wood out of this same budget. If that is
                     // impossible this candidate stops, but later candidates still get a turn - one
                     // whose charcoal delta is >= 0 needs no charcoal at all.
-                    if (!EnsureCharcoal(candidate.CharcoalDelta, smithList, freeStamina, ref workingStock, charcoalActions))
+                    if (!EnsureCharcoal(candidate.CharcoalDelta, charcoalReserve, smithList, freeStamina, ref workingStock, charcoalActions))
                     {
                         break;
                     }
@@ -109,8 +122,8 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>
-        /// Makes sure the simulated stock can pay one smelt with <paramref name="charcoalDelta"/>,
-        /// planning wood -&gt; charcoal refines when it cannot. A producer is only taken if, after
+        /// Makes sure the simulated stock can pay one smelt with <paramref name="charcoalDelta"/>
+        /// and still hold <paramref name="charcoalReserve"/>, planning wood -&gt; charcoal refines when it cannot. A producer is only taken if, after
         /// its refine, the shortfall can still be covered AND at least one smith can still pay the
         /// smelt - otherwise the stamina and wood would buy charcoal that this phase never uses
         /// (SPEC-SLICE7 A). Producers are tried in routing order (see <see cref="RefineRouting"/>),
@@ -120,12 +133,14 @@ namespace SmithingSuite.Logic
         /// </summary>
         private static bool EnsureCharcoal(
             int charcoalDelta,
+            int charcoalReserve,
             IReadOnlyList<SmithSnapshot> smiths,
             int[] freeStamina,
             ref MaterialStock stock,
             List<RefineAction> charcoalActions)
         {
-            var needed = charcoalDelta < 0 ? -charcoalDelta : 0;
+            // The reserve stays untouched: a smelt that costs charcoal needs it on top (SPEC-SLICE15 D3).
+            var needed = charcoalDelta < 0 ? -charcoalDelta + Math.Max(charcoalReserve, 0) : 0;
             if (stock.Get(RefineRouting.Charcoal) >= needed)
             {
                 return true;
@@ -152,7 +167,7 @@ namespace SmithingSuite.Logic
                     return false;
                 }
 
-                planned.Add(new RefineAction(producer.Smith.HeroId, producer.Formula.FormulaIndex, reason));
+                planned.Add(new RefineAction(producer.Smith.HeroId, producer.Formula.FormulaIndex, reason, RefineWhy.Charcoal(charcoalReserve)));
                 scratchStamina[producer.SmithIndex] -= producer.Smith.RefineEnergyCost;
                 scratchStock.Apply(producer.Formula);
             }

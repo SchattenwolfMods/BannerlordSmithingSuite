@@ -86,6 +86,13 @@ namespace SmithingSuite.Logic
 
         public int CharcoalHave { get; set; }
 
+        /// <summary>
+        /// Charcoal the run keeps in stock as a reserve (SPEC-SLICE15 D3), when it is part of the gap; 0 = none.
+        /// The smelt reasons count it on top of <see cref="CharcoalNeed"/>, NoRefineMaterials has it already
+        /// taken out of the stock the shortfalls are measured against.
+        /// </summary>
+        public int CharcoalReserve { get; set; }
+
         /// <summary>SmeltNeedsCharcoal: Hardwood the missing charcoal takes (H_need) and the stock holds (H).</summary>
         public int HardwoodNeed { get; set; }
 
@@ -259,7 +266,10 @@ namespace SmithingSuite.Logic
             IReadOnlyList<SmithSnapshot> smiths = before.Smiths;
 
             // The stack that needs the least charcoal decides: if it is free, charcoal is not the gap.
-            int need = planned.Min(c => c.CharcoalDelta < 0 ? -c.CharcoalDelta : 0);
+            // The reserve stays untouched, so a smelt that costs charcoal needs it on top (as in SmeltPlanner.EnsureCharcoal).
+            int perWeapon = planned.Min(c => c.CharcoalDelta < 0 ? -c.CharcoalDelta : 0);
+            int reserve = perWeapon > 0 ? preview.Options.Refine.CharcoalReserve : 0;
+            int need = perWeapon + reserve;
             int have = before.Stock.Get(RefineRouting.Charcoal);
             RefineFormulaSnapshot charcoalFormula = CheapestCharcoalFormula(smiths);
 
@@ -269,7 +279,7 @@ namespace SmithingSuite.Logic
             {
                 if (charcoalFormula == null)
                 {
-                    return new PlanGapReason(PlanGapKind.SmeltNeedsCharcoalNoRecipe) { CharcoalNeed = need, CharcoalHave = have };
+                    return new PlanGapReason(PlanGapKind.SmeltNeedsCharcoalNoRecipe) { CharcoalNeed = perWeapon, CharcoalHave = have, CharcoalReserve = reserve };
                 }
 
                 refinesForCharcoal = RefinesFor(need - have, charcoalFormula);
@@ -279,8 +289,9 @@ namespace SmithingSuite.Logic
                 {
                     return new PlanGapReason(PlanGapKind.SmeltNeedsCharcoal)
                     {
-                        CharcoalNeed = need,
+                        CharcoalNeed = perWeapon,
                         CharcoalHave = have,
+                        CharcoalReserve = reserve,
                         HardwoodNeed = woodForCharcoal,
                         HardwoodHave = woodHave
                     };
@@ -324,6 +335,11 @@ namespace SmithingSuite.Logic
             RunState state = preview.Before.Apply(preview.Smelt);
             IReadOnlyList<SmithSnapshot> smiths = state.Smiths;
 
+            // The reserve is not available to refining: measure every recipe against the charcoal above it.
+            int reserve = preview.Options.Refine.CharcoalReserve;
+            MaterialStock stock = state.Stock.Clone();
+            stock.Set(RefineRouting.Charcoal, Math.Max(0, stock.Get(RefineRouting.Charcoal) - reserve));
+
             // Only a smith who knows an iron recipe can refine: the smith closest to paying one refine is named.
             SmithSnapshot nearest = null;
             foreach (SmithSnapshot smith in smiths)
@@ -342,7 +358,7 @@ namespace SmithingSuite.Logic
             }
             else
             {
-                PlanGapReason withCharcoal = StaminaForRefineWithCharcoal(smiths, state.Stock, charcoalFormula);
+                PlanGapReason withCharcoal = StaminaForRefineWithCharcoal(smiths, stock, charcoalFormula);
                 if (withCharcoal != null)
                 {
                     found.Add(withCharcoal);
@@ -352,12 +368,13 @@ namespace SmithingSuite.Logic
             // An iron recipe (not the charcoal producer, which has no iron output) whose inputs are all at hand,
             // charcoal counting as at hand when the Hardwood for it is.
             bool anyRecipeHasMaterials = smiths.Any(s => s.RefineFormulas.Any(f =>
-                f != null && f.HighestOutputTier > 0 && Shortfalls(f, state.Stock, charcoalFormula).All(sf => sf.MadeFromMaterial >= 0 && sf.MadeFromNeed <= sf.MadeFromHave)));
+                f != null && f.HighestOutputTier > 0 && Shortfalls(f, stock, charcoalFormula).All(sf => sf.MadeFromMaterial >= 0 && sf.MadeFromNeed <= sf.MadeFromHave)));
             if (!anyRecipeHasMaterials)
             {
-                PlanGapReason closest = ClosestRecipe(smiths, state.Stock);
+                PlanGapReason closest = ClosestRecipe(smiths, stock);
                 if (closest != null)
                 {
+                    closest.CharcoalReserve = reserve;
                     found.Add(closest);
                 }
             }

@@ -336,12 +336,12 @@ namespace SmithingSuite.UI.Overview
                         .SetTextVariable("HAVE", reason.CharcoalHave)
                         .SetTextVariable("WOOD_NEED", reason.HardwoodNeed)
                         .SetTextVariable("WOOD", MaterialName(Wood))
-                        .SetTextVariable("WOOD_HAVE", reason.HardwoodHave).ToString();
+                        .SetTextVariable("WOOD_HAVE", reason.HardwoodHave).ToString() + ReserveNote(reason);
                 case PlanGapKind.SmeltNeedsCharcoalNoRecipe:
                     return new TextObject("{=SmithingSuite_Overview_Gap_CharcoalNoRecipe}Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more.", null)
                         .SetTextVariable("NEED", reason.CharcoalNeed)
                         .SetTextVariable("CHARCOAL", MaterialName(charcoal))
-                        .SetTextVariable("HAVE", reason.CharcoalHave).ToString();
+                        .SetTextVariable("HAVE", reason.CharcoalHave).ToString() + ReserveNote(reason);
                 case PlanGapKind.SmeltBudgetTooSmall:
                     return new TextObject("{=SmithingSuite_Overview_Gap_Budget}Nothing to smelt: smelting may use {SHARE}% of each smith's stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}.", null)
                         .SetTextVariable("SHARE", reason.SharePercent)
@@ -366,6 +366,19 @@ namespace SmithingSuite.UI.Overview
         }
 
         private const int Wood = 7;
+
+        // " 5 Charcoal are kept as a reserve (mod options)." - only when the reserve is part of the gap.
+        private static string ReserveNote(PlanGapReason reason)
+        {
+            if (reason.CharcoalReserve <= 0)
+            {
+                return string.Empty;
+            }
+
+            return " " + new TextObject("{=SmithingSuite_Overview_Gap_ReserveNote}{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options).", null)
+                .SetTextVariable("RESERVE", reason.CharcoalReserve)
+                .SetTextVariable("CHARCOAL", MaterialName(RefineRouting.Charcoal)).ToString();
+        }
 
         private static string RefineMaterialsGap(PlanGapReason reason)
         {
@@ -400,7 +413,7 @@ namespace SmithingSuite.UI.Overview
             return new TextObject("{=SmithingSuite_Overview_Gap_RefineMaterials}Nothing to refine: {RECIPE} needs {SHORTFALLS}.", null)
                 .SetTextVariable("RECIPE", recipe)
                 .SetTextVariable("SHORTFALLS", shortfalls ?? "")
-                .ToString();
+                .ToString() + ReserveNote(reason);
         }
 
         public static string StatusStale { get { return Localized("{=SmithingSuite_Overview_StatusStale}The situation changed - review the new plan"); } }

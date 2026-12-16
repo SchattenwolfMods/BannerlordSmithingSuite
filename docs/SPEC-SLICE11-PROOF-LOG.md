@@ -21,9 +21,9 @@ nachzuvollziehen."
 - D4 Tags and content:
   | Tag | When | Content |
   |---|---|---|
-  | `RUN` | start of a run | source=menu-auto/window, town, share, smiths (name stamina/max), left-out stacks |
+  | `RUN` | start of a run | source=menu-auto/window, town, share, smiths (name stamina/max), left-out stacks, goal=balanced/highest, target, reserve (Slice 15) |
   | `SMELT` | per smith and item | hero, item xN, stamina before->after |
-  | `REFINE` | per smith and recipe | hero, recipe xN, stamina before->after |
+  | `REFINE` | per smith and recipe | hero, recipe xN, stamina before->after, `why=` fill tier/have/target, surplus, highest or charcoal reserve (Slice 15; SMELT has none) |
   | `RUN-END` | end of a run | smelted/refined counts, stamina spent, changed materials before->after, refused/left-out note, or the reason nothing ran |
   | `UI` | overview open/close, every button click received | where opened (crafting button), button id, result (e.g. `ExecuteButton -> confirm shown`, `Toggle maul_x -> left out`) |
   | `SLIDER` | when the window closes with a changed share | share old->new, saved to MCM yes/no |

@@ -195,6 +195,38 @@ namespace SmithingSuite.Scenarios
     }
 
     /// <summary>
+    /// Pins the refine settings of Slice 15 (Balanced Refining, Charcoal Reserve) to the behaviour before it
+    /// (highest tier first, reserve 0), so a scenario written for that behaviour keeps testing exactly what it
+    /// tested. <see cref="Pin"/> when setting up (before the settings are applied), <see cref="Restore"/> in the
+    /// restore path; restoring an unpinned pin just writes the starting values back.
+    /// </summary>
+    internal sealed class RefinePolicyPin
+    {
+        private readonly SmithingSuiteMcmSettings _settings;
+        private readonly bool _balancedBefore;
+        private readonly int _reserveBefore;
+
+        public RefinePolicyPin(SmithingSuiteMcmSettings settings)
+        {
+            _settings = settings;
+            _balancedBefore = settings.RefineBalanced;
+            _reserveBefore = settings.CharcoalReserve;
+        }
+
+        public void Pin()
+        {
+            _settings.RefineBalanced = false;
+            _settings.CharcoalReserve = 0;
+        }
+
+        public void Restore()
+        {
+            _settings.RefineBalanced = _balancedBefore;
+            _settings.CharcoalReserve = _reserveBefore;
+        }
+    }
+
+    /// <summary>
     /// Takes every smeltable weapon and every crafting material out of the party roster, so a
     /// scenario starts from exactly the stock it puts in, and puts the original stock back
     /// afterwards (whatever the scenario added or produced is removed first). Unlike SM-2 this does

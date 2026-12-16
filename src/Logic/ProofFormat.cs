@@ -94,6 +94,21 @@ namespace SmithingSuite.Logic
                 "stamina", Int(staminaBefore) + "->" + Int(staminaAfter));
         }
 
+        /// <summary>
+        /// One bulk action (Slice 16, D6): "BULK action=refine recipe="Wood 2 -> Charcoal 3" mode=ctrl asked=all done=4
+        /// stop=materials stamina=80-&gt;56". <paramref name="what"/> is the recipe (refine) or the item (smelt).
+        /// </summary>
+        public static string Bulk(string timestamp, string action, string what, BulkModifier modifier, int done, BulkStop stop,
+            int staminaBefore, int staminaAfter)
+        {
+            return Line(timestamp, "BULK", "action", action, action == "smelt" ? "item" : "recipe", what,
+                "mode", BulkRepeat.ModeText(modifier),
+                "asked", BulkRepeat.AskedText(modifier),
+                "done", Int(done),
+                "stop", BulkRepeat.StopCode(stop),
+                "stamina", Int(staminaBefore) + "->" + Int(staminaAfter));
+        }
+
         /// <summary>Stable codes for RUN-END reason=.</summary>
         public const string ReasonStale = "stale";
         public const string ReasonNothing = "nothing";

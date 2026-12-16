@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.Prefabs2;
 
@@ -80,5 +81,37 @@ namespace SmithingSuite.UI
 
         [PrefabExtensionFileName]
         public string OverviewButtonFileName => "SmithingSuiteOverviewButton";
+    }
+
+    /// <summary>
+    /// Points the vanilla main action button at <see cref="BulkActionMixin.ExecuteMainActionBulk"/> (Slice 16, D5).
+    ///
+    /// XPath anchor: <c>//ButtonWidget[@Id='MainActionButtonWidget']</c> in <c>Crafting.xml</c> (1.5.7: Command.Click is
+    /// "ExecuteMainAction"). The patch only
+    /// sets one attribute; every other binding of the button stays vanilla. A plain click still ends in vanilla's
+    /// <c>ExecuteMainAction</c>. If the XPath stops matching, UIExtenderEx logs it and the vanilla button keeps working.
+    /// </summary>
+    [PrefabExtension("Crafting", "//ButtonWidget[@Id='MainActionButtonWidget']")]
+    public sealed class BulkMainActionButtonPrefab : PrefabExtensionSetAttributePatch
+    {
+        public override List<Attribute> Attributes => new List<Attribute>
+        {
+            new Attribute("Command.Click", BulkActionMixin.MainActionCommand)
+        };
+    }
+
+    /// <summary>
+    /// The "Shift: up to 5x - Ctrl: as many as possible" tooltip on the main action button (Slice 16, D4): a hint widget
+    /// as the last child of the button (draws and hovers on top, takes no clicks). Fragment: <c>SmithingSuiteBulkHint.xml</c>.
+    /// </summary>
+    [PrefabExtension("Crafting", "//ButtonWidget[@Id='MainActionButtonWidget']/Children")]
+    public sealed class BulkHintPrefab : PrefabExtensionInsertPatch
+    {
+        public override InsertType Type => InsertType.Child;
+
+        public override int Index => int.MaxValue;
+
+        [PrefabExtensionFileName]
+        public string BulkHintFileName => "SmithingSuiteBulkHint";
     }
 }

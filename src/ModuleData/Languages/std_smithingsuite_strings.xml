@@ -18,6 +18,10 @@
     <string id="SmithingSuite_CraftButton_NoTown" text="Only available in a town." />
     <string id="SmithingSuite_CraftButton_Denied" text="The smithy overview is not available right now." />
 
+    <string id="SmithingSuite_Bulk_Hint" text="Shift: up to 5x - Ctrl: as many as possible" />
+    <string id="SmithingSuite_Bulk_SmeltTitle" text="Smelt several items" />
+    <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked items are skipped." />
+    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is locked." />
     <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
     <string id="SmithingSuite_Refined" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
 

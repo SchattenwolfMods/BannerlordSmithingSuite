@@ -19,6 +19,10 @@
     <string id="SmithingSuite_CraftButton_Denied" text="Die Schmiede-Übersicht ist gerade nicht verfügbar." />
     <string id="SmithingSuite_Smelted" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen." />
     <string id="SmithingSuite_Refined" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt." />
+    <string id="SmithingSuite_Bulk_Hint" text="Umschalt: bis zu 5x - Strg: so viele wie möglich" />
+    <string id="SmithingSuite_Bulk_SmeltTitle" text="Mehrere Gegenstände einschmelzen" />
+    <string id="SmithingSuite_Bulk_SmeltAsk" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen: {ITEMS}? Gesperrte Gegenstände werden übersprungen." />
+    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist gesperrt." />
     <string id="SmithingSuite_Advisor_Title" text="Schmiedeberater" />
     <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
     <string id="SmithingSuite_Advisor_NoDesign" text="Noch kein Entwurf zu bewerten - wähle Teile für diese Waffe, dann bewertet der Berater, was du baust." />

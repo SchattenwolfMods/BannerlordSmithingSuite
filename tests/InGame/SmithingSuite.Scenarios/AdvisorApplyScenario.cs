@@ -306,6 +306,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("popup.buttons-inside-frame", misplaced.Count == 0,
                     "Suggest, Context and Apply buttons lie inside the popup content frame",
                     misplaced.Count == 0 ? "ok" : string.Join("; ", misplaced));
+                GeometryChecks.CheckInside(ctx, "geometry.advisor-popup-inside", root.FindChild("AdvisorPopupContainer", true));
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-popup"))
                 {
                     yield return step;

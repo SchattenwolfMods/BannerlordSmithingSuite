@@ -24,7 +24,7 @@ namespace SmithingSuite.Tests
         private static readonly Regex ViewModelOrMixinClass = new Regex(@"class\s+(\w+)\s*:\s*(?:BaseViewModelMixin<|ViewModel\b)", RegexOptions.Compiled);
 
         // Prefabs that are fragments injected into a vanilla screen and bound to a mixin (the overview window has its own view model).
-        private static readonly string[] MixinFragments = { "AdvisorTriggerButton.xml", "AdvisorPopup.xml", "SmithingSuiteOverviewButton.xml" };
+        private static readonly string[] MixinFragments = { "AdvisorTriggerButton.xml", "AdvisorPopup.xml", "SmithingSuiteOverviewButton.xml", "SmithingSuiteBulkHint.xml" };
 
         // Vanilla's hint pair, provided by the engine on the data source of every HintWidget; not a method of ours.
         private static readonly string[] HintCommands = { "ExecuteBeginHint", "ExecuteEndHint" };
@@ -101,6 +101,25 @@ namespace SmithingSuite.Tests
             }
 
             return result;
+        }
+
+        [Fact]
+        public void PatchedMainActionCommandNamesAnExistingDataSourceMethod()
+        {
+            // The prefab patch swaps the vanilla button's Command.Click to BulkActionMixin.MainActionCommand; a typo or a missing
+            // [DataSourceMethod] would leave the main button dead (vanilla's own command is replaced).
+            var root = RepoRoot();
+            var mixin = File.ReadAllText(Path.Combine(root, "src", "UI", "BulkActionMixin.cs"));
+            var constant = Regex.Match(mixin, @"MainActionCommand\s*=\s*""(\w+)""");
+            Assert.True(constant.Success, "BulkActionMixin.MainActionCommand not found");
+
+            var patch = File.ReadAllText(Path.Combine(root, "src", "UI", "AdvisorPrefabExtensions.cs"));
+            Assert.Matches(@"new Attribute\(""Command\.Click"",\s*BulkActionMixin\.MainActionCommand\)", patch);
+
+            var methods = MixinMethods(root);
+            bool annotated;
+            Assert.True(methods["BulkActionMixin"].TryGetValue(constant.Groups[1].Value, out annotated), "no public method " + constant.Groups[1].Value);
+            Assert.True(annotated, constant.Groups[1].Value + " lacks [DataSourceMethod]");
         }
 
         [Fact]

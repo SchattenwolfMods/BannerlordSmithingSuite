@@ -75,6 +75,11 @@
       <HintPath>$(BannerlordBinPath)\TaleWorlds.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <!-- BasicTooltipViewModel: the bulk-action hint is shown through its begin-hint command (BulkRefineScenario). -->
+    <Reference Include="TaleWorlds.Core.ViewModelCollection">
+      <HintPath>$(BannerlordBinPath)\TaleWorlds.Core.ViewModelCollection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <!-- Widget.GlobalPosition / Widget.Size are System.Numerics.Vector2 (layout check in AdvisorApplyScenario). -->
     <Reference Include="System.Numerics.Vectors">
       <HintPath>$(BannerlordBinPath)\System.Numerics.Vectors.dll</HintPath>
@@ -131,6 +136,10 @@
     <Compile Include="OverviewStaleScenario.cs" />
     <Compile Include="AdvisorApplyScenario.cs" />
     <Compile Include="AdvisorDeScenario.cs" />
+    <Compile Include="GeometryChecks.cs" />
+    <Compile Include="BulkScenarioSupport.cs" />
+    <Compile Include="BulkRefineScenario.cs" />
+    <Compile Include="BulkSmeltScenario.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="SubModule.xml">

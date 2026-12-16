@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 16 - Shift / Ctrl on the smelt and refine button
+
+- On the vanilla smithing screen's **Smelt** and **Refine** tabs the main action button now repeats with a modifier:
+  **Shift** = up to 5 times, **Ctrl** = as many as possible. A plain click is exactly vanilla (one action). The Smithing
+  (forging) tab is not affected. Every repetition goes through the same vanilla path as a single click and is checked
+  first (stamina, materials, items left); the first impossible step ends the run. A tooltip on the button says so (EN/DE).
+- Bulk smelting repeats the selected item kind only, never touches a locked item, and asks once per game session
+  ("Smelt 7 items: 3x ..., 4x ...? Locked items are skipped.") before the first Shift/Ctrl smelt. Refining asks nothing.
+- The proof log gets one `BULK` line per bulk action (`action`, `mode`, `asked`, `done`, `stop`, `stamina`).
+- Implemented with a UIExtenderEx mixin and prefab patches on `CraftingVM`; no Harmony.
+
 ### Privacy
 
 - Error stack traces in the log no longer contain the build PC's folder paths: the shipped DLL and PDB map the

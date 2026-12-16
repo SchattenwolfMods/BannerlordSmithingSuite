@@ -150,6 +150,10 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("window.widgets", missing.Count == 0, "all " + WidgetIds.Length + " section/button widgets exist",
                     missing.Count == 0 ? "ok" : "missing: " + string.Join(", ", missing));
 
+                Widget overviewFrame = root.FindChild("OverviewContainer", true);
+                GeometryChecks.CheckInside(ctx, "geometry.overview-window-inside", overviewFrame);
+                GeometryChecks.CheckWithin(ctx, "geometry.overview-frame-in-screen", overviewFrame, root);
+
                 Widget materials = root.FindChild("MaterialRows", true);
                 int materialRows = materials == null ? -1 : materials.ChildCount;
                 ctx.Check("window.material-rows", materialRows == MaterialRowCount, "MaterialRows has " + MaterialRowCount + " children",

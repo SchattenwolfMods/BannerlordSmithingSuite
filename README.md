@@ -38,6 +38,12 @@ a better combination of pieces and part scales for the weapon form you already c
 (Suggest, Apply, close, context) work again; they had been dead since the advisor slice because the
 command methods lacked `[DataSourceMethod]`.
 
+**Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
+main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
+click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon, skips
+locked items (a locked selection does nothing) and asks once per game session before the first bulk smelt; refining asks
+nothing. Hover the button for the hint. The Enter key stays one vanilla action (holding it to repeat is a later slice).
+
 The overview button and the advisor need UIExtenderEx; without it the mod says so once in the chat
 and the town option keeps working.
 

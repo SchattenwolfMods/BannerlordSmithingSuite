@@ -237,6 +237,8 @@
     <string id="SmithingSuite_DesignMissing_WhyMaterial" text="needs {COUNT} more {NAME}" />
     <string id="SmithingSuite_DesignMissing_WhyStamina" text="no smith has stamina left" />
     <string id="SmithingSuite_DesignMissing_WhyRecipe" text="no smith knows the recipe" />
+    <string id="SmithingSuite_DesignMissing_WhyAlsoStamina" text="{WHY}; not enough stamina for all steps" />
+    <string id="SmithingSuite_DesignMissing_NotConfirmed" text="Nothing refined: this would use reserve charcoal, which was not confirmed." />
     <string id="SmithingSuite_DesignMissing_Button" text="Refine missing" />
     <string id="SmithingSuite_DesignMissing_Hint" text="Refines exactly what this design is missing, using your smiths' stamina." />
     <string id="SmithingSuite_DesignMissing_HintReserve" text="Uses {USED} of your {RESERVE} reserve charcoal." />

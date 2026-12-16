@@ -218,6 +218,8 @@
     <string id="SmithingSuite_DesignMissing_WhyMaterial" text="braucht noch {COUNT} {NAME}" />
     <string id="SmithingSuite_DesignMissing_WhyStamina" text="kein Schmied hat noch Ausdauer" />
     <string id="SmithingSuite_DesignMissing_WhyRecipe" text="kein Schmied kennt das Rezept" />
+    <string id="SmithingSuite_DesignMissing_WhyAlsoStamina" text="{WHY}; die Ausdauer reicht nicht für alle Schritte" />
+    <string id="SmithingSuite_DesignMissing_NotConfirmed" text="Nichts veredelt: Das würde Reserve-Holzkohle verbrauchen, was nicht bestätigt wurde." />
     <string id="SmithingSuite_DesignMissing_Button" text="Fehlendes veredeln" />
     <string id="SmithingSuite_DesignMissing_Hint" text="Veredelt genau das, was diesem Entwurf fehlt, mit der Ausdauer deiner Schmiede." />
     <string id="SmithingSuite_DesignMissing_HintReserve" text="Verbraucht {USED} deiner {RESERVE} Holzkohle aus der Reserve." />

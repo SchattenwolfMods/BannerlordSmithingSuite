@@ -42,7 +42,8 @@ namespace SmithingSuite.Logic
         /// as a floor first and the floor is lowered one charcoal at a time only while the plan is blocked, so the reserve
         /// is used only for what hardwood and stamina cannot cover. When the need cannot be covered at all and a raw
         /// material (iron ore, hardwood) is what is short, the whole chain is planned once more with unlimited raw material
-        /// and <see cref="DesignRefinePlan.BlockCount"/> is the deficit of the entire chain, not of its next step.
+        /// and unlimited stamina, and <see cref="DesignRefinePlan.BlockCount"/> is the deficit of the entire chain, not of its
+        /// next step; <see cref="DesignRefinePlan.AlsoNoStamina"/> then says the stamina would not have sufficed either.
         /// </summary>
         public static DesignRefinePlan Plan(IReadOnlyList<SmithSnapshot> smiths, MaterialStock stock, MaterialStock cost, int charcoalReserve)
         {
@@ -85,7 +86,8 @@ namespace SmithingSuite.Logic
 
                     if (bestMaterial >= 0)
                     {
-                        return new DesignRefinePlan(plan.Missing, plan.Actions, DesignBlockKind.NeedsMaterial, bestMaterial, bestDeficit, 0, reserve, start.Get(Charcoal));
+                        return new DesignRefinePlan(plan.Missing, plan.Actions, DesignBlockKind.NeedsMaterial, bestMaterial, bestDeficit, 0, reserve, start.Get(Charcoal),
+                            StaminaShort(smithList, unlimited.Actions));
                     }
                 }
             }
@@ -93,14 +95,20 @@ namespace SmithingSuite.Logic
             return plan;
         }
 
+        // True when some smith would have to spend more stamina than it has to run its share of the steps.
+        private static bool StaminaShort(List<SmithSnapshot> smiths, IReadOnlyList<RefineAction> actions)
+        {
+            return smiths.Any(smith => actions.Count(a => a.HeroId == smith.HeroId) * smith.RefineEnergyCost > smith.Stamina);
+        }
+
         private static DesignRefinePlan Attempt(
-            List<SmithSnapshot> smithList, MaterialStock start, MaterialStock need, int charcoalFloor, int reserve, bool unlimitedRaw, out MaterialStock finalStock)
+            List<SmithSnapshot> smithList, MaterialStock start, MaterialStock need, int charcoalFloor, int reserve, bool unlimited, out MaterialStock finalStock)
         {
             MaterialStock missing = Shortfall(need, start);
             var floors = need.Clone();
             floors.Set(Charcoal, charcoalFloor);
             var working = start.Clone();
-            if (unlimitedRaw)
+            if (unlimited)
             {
                 working.Set(IronOre, working.Get(IronOre) + Unlimited);
                 working.Set(Wood, working.Get(Wood) + Unlimited);
@@ -109,7 +117,7 @@ namespace SmithingSuite.Logic
             var run = new Run
             {
                 Smiths = smithList,
-                FreeStamina = smithList.Select(smith => smith.Stamina).ToArray(),
+                FreeStamina = smithList.Select(smith => unlimited ? Unlimited : smith.Stamina).ToArray(),
                 Stock = working,
                 Floors = floors,
             };

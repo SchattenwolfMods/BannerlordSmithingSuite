@@ -20,9 +20,11 @@ namespace SmithingSuite.UI
     /// (negative; vanilla fills it from <c>SmithingModel.GetSmithingCostsForWeaponDesign</c>). The mixin listens to the nine
     /// material items and to <c>IsInCraftingMode</c>. Every change marks the state dirty and raises the property
     /// notifications, and Gauntlet reads the getters back synchronously, so one vanilla refresh (up to 18 changed values)
-    /// reads them many times, some on intermediate states. That stays cheap: a state in which the bar shows nothing
-    /// missing returns before any smith is read, and a missing state is planned once per distinct key (costs, stock,
-    /// mode, reserve; <see cref="DesignPlanCache"/>), the smiths being read only then.
+    /// reads them many times, some on intermediate states. That stays cheap: the design's need is taken from the smithing
+    /// model and the stock from the party roster (both identical in every intermediate state, unlike the bar's numbers),
+    /// a state with nothing missing returns before any smith is read, and a missing state is planned once per distinct key
+    /// (need, stock, reserve; <see cref="DesignPlanCache"/>), i.e. once per real change. Stamina is not in the key: it only
+    /// changes together with the stock, and the button plans afresh when clicked.
     ///
     /// Fail-safe like the other mixins: every entry point is wrapped in try/catch and logs; the vanilla screen must keep
     /// working if anything here breaks.
@@ -206,30 +208,37 @@ namespace SmithingSuite.UI
                 return;
             }
 
+            // The design's need from the model (what vanilla itself puts on the bar), not from the bar's numbers: those change one by
+            // one during a refresh, the model's answer and the party's real stock are the same in every intermediate state. Falls back
+            // to the bar when the crafting logic cannot be reached.
+            int[] modelCosts = ModelCosts(vm);
             var cost = new MaterialStock();
             foreach (CraftingResourceItemVM item in vm.PlayerCurrentMaterials)
             {
-                cost.Set((int)item.ResourceMaterial, item.ResourceChangeAmount < 0 ? -item.ResourceChangeAmount : 0);
+                int material = (int)item.ResourceMaterial;
+                int change = modelCosts != null && material < modelCosts.Length ? modelCosts[material] : item.ResourceChangeAmount;
+                cost.Set(material, change < 0 ? -change : 0);
             }
 
             _cost = cost;
+            MaterialStock stock = Connector.GetMaterialStock();
 
-            // Nothing missing on the bar: done, no smith is read (the common case, and every intermediate state of a refresh).
-            bool missing = false;
+            // Nothing missing: done, no smith is read (the common case).
             var key = new System.Text.StringBuilder();
             key.Append(SmithingSuiteConfig.CharcoalReserve);
-            foreach (CraftingResourceItemVM item in vm.PlayerCurrentMaterials)
+            for (int material = 0; material < MaterialNames.Count; material++)
             {
-                key.Append('|').Append(item.ResourceAmount).Append(':').Append(cost.Get((int)item.ResourceMaterial));
-                missing = missing || item.ResourceAmount < cost.Get((int)item.ResourceMaterial);
+                key.Append('|').Append(stock.Get(material)).Append(':').Append(cost.Get(material));
             }
 
-            if (!missing)
+            if (!AnyMissing(cost, stock))
             {
                 return;
             }
 
-            DesignRefinePlan plan = _cache.GetOrPlan(key.ToString(), () => DesignMissingRunner.PlanNow(Connector, cost));
+            DesignRefinePlan plan = // Stamina is not in the key on purpose: it changes only together with the stock (a refine, smelt or craft spends both),
+            // and a stale stamina in a cached plan is caught by the connector's own re-check when the button runs (the plan is made anew then).
+            _cache.GetOrPlan(key.ToString(), () => DesignMissingRunner.PlanNow(Connector, cost));
             if (!plan.HasMissing)
             {
                 return;
@@ -243,6 +252,47 @@ namespace SmithingSuite.UI
             _disabledHintText = _canRefine ? string.Empty : new TextObject(
                     "{=SmithingSuite_DesignMissing_DisabledHint}Cannot refine the missing materials: {WHY}.", null)
                 .SetTextVariable("WHY", WhyText(plan)).ToString();
+        }
+
+        private static bool AnyMissing(MaterialStock cost, MaterialStock stock)
+        {
+            for (int material = 0; material < MaterialNames.Count; material++)
+            {
+                if (stock.Get(material) < cost.Get(material))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static System.Reflection.FieldInfo s_craftingField;
+
+        // SmithingModel.GetSmithingCostsForWeaponDesign of the design vanilla is showing (CraftingVM._crafting.CurrentWeaponDesign);
+        // negative per material. Null when the private field or the design cannot be read.
+        private int[] ModelCosts(CraftingVM vm)
+        {
+            try
+            {
+                if (s_craftingField == null)
+                {
+                    s_craftingField = typeof(CraftingVM).GetField("_crafting", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                }
+
+                var crafting = s_craftingField == null ? null : s_craftingField.GetValue(vm) as Crafting;
+                if (crafting == null || crafting.CurrentWeaponDesign == null)
+                {
+                    return null;
+                }
+
+                return TaleWorlds.CampaignSystem.Campaign.Current.Models.SmithingModel.GetSmithingCostsForWeaponDesign(crafting.CurrentWeaponDesign);
+            }
+            catch (Exception ex)
+            {
+                LogOnce("reading the design cost from the smithing model", ex);
+                return null;
+            }
         }
 
         /// <summary>"Missing for this design: 2 Wrought Iron, 1 Charcoal", with the reason after it when refining cannot cover it.</summary>
@@ -275,9 +325,12 @@ namespace SmithingSuite.UI
         {
             if (plan.Block == DesignBlockKind.NeedsMaterial)
             {
-                return new TextObject("{=SmithingSuite_DesignMissing_WhyMaterial}needs {COUNT} more {NAME}", null)
+                string why = new TextObject("{=SmithingSuite_DesignMissing_WhyMaterial}needs {COUNT} more {NAME}", null)
                     .SetTextVariable("COUNT", plan.BlockCount)
                     .SetTextVariable("NAME", OverviewTextRenderer.MaterialName(plan.BlockMaterial)).ToString();
+                return plan.AlsoNoStamina
+                    ? new TextObject("{=SmithingSuite_DesignMissing_WhyAlsoStamina}{WHY}; not enough stamina for all steps", null).SetTextVariable("WHY", why).ToString()
+                    : why;
             }
 
             if (plan.Block == DesignBlockKind.NoRecipe)

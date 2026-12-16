@@ -45,6 +45,10 @@ namespace SmithingSuite.Integration
                 {
                     // The player has not agreed to spend reserve charcoal (the UI asks first); never do it silently.
                     SmithingLog.Line("DesignMissingRunner: the plan uses " + plan.ReserveUsed + " reserve charcoal and was not confirmed - nothing executed");
+                    ProofLog.Event("UI", "button", "smithingsuite_refine_missing", "result", "refused", "reason", "reserve-not-confirmed",
+                        "reserve_used", plan.ReserveUsed.ToString());
+                    connector.Report(new TextObject(
+                        "{=SmithingSuite_DesignMissing_NotConfirmed}Nothing refined: this would use reserve charcoal, which was not confirmed.", null).ToString());
                     return false;
                 }
 

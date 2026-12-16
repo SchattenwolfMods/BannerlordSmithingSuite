@@ -217,6 +217,26 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void BlockedByHardwoodAndStamina_StillCountsTheWholeChainAndSaysStaminaToo()
+        {
+            // 12 stamina = 2 steps, the chain needs 4: the Hardwood deficit is still the whole chain's 3, and stamina is flagged.
+            var plan = DesignRefinePlanner.Plan(new[] { Smith(stamina: 12) }, Of((Iron1, 10), (Wood, 1)), Cost((Iron2, 2)), 0);
+
+            Assert.Equal(DesignBlockKind.NeedsMaterial, plan.Block);
+            Assert.Equal(Wood, plan.BlockMaterial);
+            Assert.Equal(3, plan.BlockCount);
+            Assert.True(plan.AlsoNoStamina);
+        }
+
+        [Fact]
+        public void BlockedByHardwoodWithEnoughStamina_DoesNotFlagStamina()
+        {
+            var plan = DesignRefinePlanner.Plan(new[] { Smith() }, Of((Iron1, 10), (Wood, 1)), Cost((Iron2, 2)), 0);
+
+            Assert.False(plan.AlsoNoStamina);
+        }
+
+        [Fact]
         public void BlockedByOre_CountsTheWholeChainNotTheNextStep()
         {
             // 5 Wrought from nothing, charcoal ample: 5 Crude = 3 Ore at 2 Crude per Ore (the first step alone would say 1).

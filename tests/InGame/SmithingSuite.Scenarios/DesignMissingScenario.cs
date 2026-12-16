@@ -96,8 +96,8 @@ namespace SmithingSuite.Scenarios
                 }
 
                 ctx.Log("design cost (Ore..Charcoal): " + string.Join("/", Enumerable.Range(0, 9).Select(cost.Get)));
-                int target = Enumerable.Range(1, 6).FirstOrDefault(m => cost.Get(m) > 0 && (m >= 2 || cost.Get(2) == 0));
-                ctx.Check("design.has-iron-need", target > 0, "the forging tab's current design needs at least one iron tier", target > 0 ? "lowest tier " + target : "none");
+                int target = Enumerable.Range(2, 5).FirstOrDefault(m => cost.Get(m) > 0);
+                ctx.Check("design.has-iron-need", target > 0, "the forging tab's current design needs at least one iron tier from Iron2 up", target > 0 ? "lowest tier " + target : "none");
                 if (target == 0)
                 {
                     yield break;
@@ -163,7 +163,9 @@ namespace SmithingSuite.Scenarios
                     string.Join(", ", plan.MissingList.Select(p => p.Value + " of " + p.Key)));
                 string actual = ((TextWidget)lineWidget).Text;
                 ctx.Check("design.line-text", actual == expected, "line reads '" + expected + "'", "'" + actual + "'");
-                ctx.Check("design.line-fits", ((TextWidget)lineWidget).Size.Y >= 3 * 20f, "the text field holds three lines of the 20 px brush", ((TextWidget)lineWidget).Size.Y.ToString());
+                // The widget does not expose its measured text height, so this checks the field itself (in reference units): four lines of the 20 px brush.
+                float fieldHeight = lineWidget.Size.Y / lineWidget.Context.CustomScale;
+                ctx.Check("design.line-fits", fieldHeight >= 4 * 20f, "the text field holds four lines of the 20 px brush (reference units)", fieldHeight.ToString());
                 ctx.Check("design.button-enabled", button.IsEnabled, "Refine missing is enabled", button.IsEnabled ? "enabled" : "disabled");
 
                 foreach (string failure in Geometry(root, panel, lineWidget, button))
@@ -184,8 +186,8 @@ namespace SmithingSuite.Scenarios
                 shown = null;
                 var mixin = ViewModelMixins.Get<DesignMissingMixin>(crafting.Vm);
                 string hint = mixin == null ? null : mixin.RefineMissingHintText;
-                ctx.Check("design.hint-reserve", hint != null && hint.Contains(plan.ReserveUsed.ToString()) && hint.Contains(Reserve.ToString()),
-                    "the tooltip names the reserve use (" + plan.ReserveUsed + " of " + Reserve + ")", "'" + hint + "'");
+                string expectedHint = "Refines exactly what this design is missing, using your smiths' stamina. Uses " + plan.ReserveUsed + " of your " + Reserve + " reserve charcoal.";
+                ctx.Check("design.hint-reserve", hint == expectedHint, "the tooltip reads '" + expectedHint + "'", "'" + hint + "'");
                 var click = new ClickResult();
                 foreach (ScenarioStep step in CraftingEntry.Press(root, ButtonId, true, click))
                 {
@@ -201,8 +203,8 @@ namespace SmithingSuite.Scenarios
                     shown == null ? "no inquiry" : "'" + shown.TitleText + "': " + shown.Text);
                 if (shown != null)
                 {
-                    ctx.Check("design.inquiry-numbers", shown.Text.Contains(plan.ReserveUsed.ToString()) && shown.Text.Contains(Reserve.ToString()) && shown.Text.Contains(before.Get(8).ToString()),
-                        "the inquiry names used " + plan.ReserveUsed + ", reserve " + Reserve + " and stock " + before.Get(8), "'" + shown.Text + "'");
+                    string expectedText = "Refining what this design is missing uses " + plan.ReserveUsed + " of your " + Reserve + " reserve charcoal (you have " + before.Get(8) + "). Continue?";
+                    ctx.Check("design.inquiry-numbers", shown.Text == expectedText, "the inquiry reads '" + expectedText + "'", "'" + shown.Text + "'");
                     InformationManager.HideInquiry();
                     string failure = null;
                     try

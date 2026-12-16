@@ -48,9 +48,12 @@ namespace SmithingSuite.Logic
         /// <summary>Charcoal in stock when the plan was made.</summary>
         public int CharcoalHave { get; }
 
+        /// <summary>With <see cref="DesignBlockKind.NeedsMaterial"/>: the party's stamina would not have covered all steps of the chain either.</summary>
+        public bool AlsoNoStamina { get; }
+
         public DesignRefinePlan(
             MaterialStock missing, IReadOnlyList<RefineAction> actions, DesignBlockKind block, int blockMaterial, int blockCount,
-            int reserveUsed, int reserve, int charcoalHave)
+            int reserveUsed, int reserve, int charcoalHave, bool alsoNoStamina = false)
         {
             Missing = missing ?? new MaterialStock();
             Actions = actions ?? new RefineAction[0];
@@ -60,6 +63,7 @@ namespace SmithingSuite.Logic
             ReserveUsed = reserveUsed;
             Reserve = reserve;
             CharcoalHave = charcoalHave;
+            AlsoNoStamina = alsoNoStamina;
         }
 
         /// <summary>True when something is missing at all.</summary>

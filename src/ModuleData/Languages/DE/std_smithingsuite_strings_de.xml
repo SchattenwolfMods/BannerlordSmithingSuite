@@ -4,8 +4,19 @@
     <tag language="Deutsch" />
   </tags>
   <strings>
+    <string id="SmithingSuite_HeroSummaryDetails" text="Details: Schmiede-Übersicht in der Schmiede." />
     <string id="SmithingSuite_HeroSummary" text="{HERO} hat {SMELTED} {?(SMELTED &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen und {REFINED} {?(REFINED &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt und dabei {STAMINA} Ausdauer verbraucht." />
     <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />
+    <string id="SmithingSuite_NothingToDo" text="Niemand in deiner Gruppe hat gerade die Ausdauer oder das Material zum Schmieden." />
+    <string id="SmithingSuite_NothingToDoLeftOut" text="Nichts zu schmieden: {COUNT} {?(COUNT > 1)}Waffenstapel sind{?}Waffenstapel ist{\?} in der Schmiedeübersicht ausgenommen." />
+    <string id="SmithingSuite_ActionsRefused" text="Das Spiel hat jede geplante Schmiedeaktion abgelehnt. Prüfe die Inventarsperren und versuche es erneut." />
+    <string id="SmithingSuite_Auto_MenuOption" text="Automatisch einschmelzen und veredeln" />
+    <string id="SmithingSuite_Auto_MenuHint" text="Schmilzt ein und veredelt jetzt mit jedem Schmied deiner Gruppe, nach demselben Plan wie die Schmiedeübersicht. Waffen, die du dort ausgelassen hast, bleiben erhalten. Öffne die Übersicht im Schmiedebildschirm." />
+    <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx nicht verfügbar - der Schmiedeberater und das Fenster der Schmiedeübersicht sind aus; 'Automatisch einschmelzen und veredeln' im Stadtmenü funktioniert weiterhin." />
+    <string id="SmithingSuite_CraftButton_Text" text="Schmiede-Übersicht" />
+    <string id="SmithingSuite_CraftButton_Hint" text="Plane das Einschmelzen und Veredeln für alle Schmiede deiner Gruppe." />
+    <string id="SmithingSuite_CraftButton_NoTown" text="Nur in einer Stadt verfügbar." />
+    <string id="SmithingSuite_CraftButton_Denied" text="Die Schmiede-Übersicht ist gerade nicht verfügbar." />
     <string id="SmithingSuite_Smelted" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen." />
     <string id="SmithingSuite_Refined" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt." />
     <string id="SmithingSuite_Advisor_Title" text="Schmiedeberater" />
@@ -68,7 +79,7 @@
     <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Protokoll auf dem Bildschirm" />
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Zeigt zusätzlich kurze Phasenmeldungen im Nachrichtenprotokoll des Spiels, neben der Zusammenfassung nach jeder Benutzung." />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />
-    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. 0 schaltet das Einschmelzen ab." />
+    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. Bereich 0-100 %. 0 schaltet das Einschmelzen ab." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Maximaler Einschmelzwert" />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Gesperrte Gegenstände, selbst hergestellte Gegenstände und Gegenstände mit feiner Qualität oder besser werden nie eingeschmolzen. Dies fügt eine Wertgrenze hinzu: Gegenstände ab diesem Wert bleiben ebenfalls erhalten. 0 schaltet die Grenze ab." />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Ausdauer beim Reisen erholen" />
@@ -97,29 +108,37 @@
     <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="Wie stark die Handhabung in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
 
     <string id="SmithingSuite_Overview_Title" text="Schmiede-Übersicht" />
-    <string id="SmithingSuite_Overview_Header" text="{SETTLEMENT} - Einschmelzen darf bis zu {SHARE} % der Ausdauer jedes Schmieds verbrauchen" />
-    <string id="SmithingSuite_Overview_HeaderHint" text="Einschmelzen darf bis zu diesem Anteil der Ausdauer jedes Schmieds verbrauchen; Veredeln nutzt den Rest. Änderbar unter Mod-Optionen &gt; Smithing Suite &gt; Produktion." />
+    <string id="SmithingSuite_Overview_SmeltShare" text="Zuerst einschmelzen: {SHARE} % der Ausdauer" />
+    <string id="SmithingSuite_Overview_SmeltShareHint" text="Jeder Schmied verbraucht zuerst bis zu {SHARE} % seiner Ausdauer fürs Einschmelzen und veredelt danach. Ausdauer, die nach dem Veredeln übrig bleibt, geht in weiteres Einschmelzen. 0 schaltet das Einschmelzen ab. Gleiche Einstellung wie in den Mod-Optionen." />
+    <string id="SmithingSuite_Overview_PlanTitle" text="Plan für {SMITH}" />
+    <string id="SmithingSuite_Overview_PlanSubtitle" text="Haken entfernen, um eine Waffe zu behalten" />
+    <string id="SmithingSuite_Overview_PlanHint" text="Was der gewählte Schmied tun wird, nach Art gruppiert, in der Reihenfolge, in der jede Art zuerst läuft. Entferne den Haken bei einer Waffe, um sie aus dem Plan zu nehmen; die frei gewordene Ausdauer geht in andere Arbeit." />
+    <string id="SmithingSuite_Overview_PlanStamina" text="{USED} von {NOW} Ausdauer" />
+    <string id="SmithingSuite_Overview_PlanStaminaHint" text="Schmiede-Ausdauer, die dieser Plan verbraucht, von der aktuellen Ausdauer des gewählten Schmieds." />
+    <string id="SmithingSuite_Overview_WholeParty" text="ganze Gruppe" />
+    <string id="SmithingSuite_Overview_WholePartyHint" text="Die Tabelle addiert die Pläne aller Schmiede: Bestand in deinem Inventar jetzt und nach dem gesamten Plan. Unveränderte Materialien sind abgedunkelt." />
+    <string id="SmithingSuite_Overview_SectionBlocked" text="Geschützt ({COUNT})" />
+    <string id="SmithingSuite_Overview_BlockedShow" text="Anzeigen" />
+    <string id="SmithingSuite_Overview_BlockedHide" text="Ausblenden" />
+    <string id="SmithingSuite_Overview_BlockedToggleHint" text="Zeigt oder verbirgt die Liste der geschützten Stapel." />
     <string id="SmithingSuite_Overview_Explain" text="Der Plan entsteht automatisch aus dem Inventar deiner Gruppe und der Ausdauer jedes Schmieds. Entferne den Haken bei einer Waffe, um sie zu behalten; die frei gewordene Ausdauer geht in andere Arbeit." />
-    <string id="SmithingSuite_Overview_ToggleHint" text="Haken entfernen, um diesen Waffenstapel aus dem Plan zu nehmen; die frei gewordene Ausdauer geht in andere Arbeit. Gilt nur, solange das Fenster offen ist: Um einen Stapel dauerhaft zu schützen, sperre ihn im Inventar." />
+    <string id="SmithingSuite_Overview_ToggleHint" text="Haken entfernen, um diese Waffe zu behalten. Sie bleibt ausgenommen, bis du eine Kampagne lädst oder startest, auch für 'Automatisch einschmelzen und veredeln'. Um einen Stapel dauerhaft zu schützen, sperre ihn im Inventar." />
     <string id="SmithingSuite_Overview_ToggleHintLeftOut" text="Anhaken, um diesen Stapel wieder in den Plan aufzunehmen. Um einen Stapel dauerhaft zu schützen, sperre ihn im Inventar." />
     <string id="SmithingSuite_Overview_SectionLeftOut" text="Ausgelassen ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Schmiede" />
-    <string id="SmithingSuite_Overview_SectionActions" text="Geplante Aktionen" />
-    <string id="SmithingSuite_Overview_SectionMaterials" text="Materialien" />
-    <string id="SmithingSuite_Overview_SectionBlockedOpen" text="Geschützt ({COUNT}) - ausblenden" />
-    <string id="SmithingSuite_Overview_SectionBlockedClosed" text="Geschützt ({COUNT}) - einblenden" />
+    <string id="SmithingSuite_Overview_SectionMaterials" text="Auswirkung auf Materialien" />
     <string id="SmithingSuite_Overview_BlockedHint" text="Stapel, die der Plan nie einschmilzt, mit Grund. Das Wertlimit stellst du in den Mod-Einstellungen ein." />
     <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
     <string id="SmithingSuite_Overview_ColBefore" text="Vorher" />
     <string id="SmithingSuite_Overview_ColAfter" text="Nachher" />
     <string id="SmithingSuite_Overview_ColChange" text="Änderung" />
     <string id="SmithingSuite_Overview_MaterialHint" text="Bestand in deinem Inventar jetzt und simuliert nach Ausführung des gesamten Plans." />
-    <string id="SmithingSuite_Overview_Stamina" text="{NOW} / {MAX} -&gt; {AFTER}" />
+    <string id="SmithingSuite_Overview_Stamina" text="Ausdauer {NOW} / {MAX} -&gt; {AFTER}" />
     <string id="SmithingSuite_Overview_StaminaHint" text="Schmiede-Ausdauer: jetzt {NOW} / Maximum {MAX} -&gt; {AFTER} nach diesem Plan. Geplant: {COUNTS}. Klicken, um die Aktionen dieses Schmieds zu sehen." />
     <string id="SmithingSuite_Overview_Counts" text="{SMELTS} Schmelzen, {REFINES} Veredeln" />
-    <string id="SmithingSuite_Overview_PhaseSmelt" text="1. Einschmelzen" />
-    <string id="SmithingSuite_Overview_PhaseRefine" text="2. Veredeln" />
-    <string id="SmithingSuite_Overview_PhaseRest" text="3. Einschmelzen mit übriger Ausdauer" />
+    <string id="SmithingSuite_Overview_PhaseSmelt" text="Einschmelzen" />
+    <string id="SmithingSuite_Overview_PhaseRefine" text="Veredeln" />
+    <string id="SmithingSuite_Overview_PhaseRest" text="Einschmelzen mit übriger Ausdauer" />
     <string id="SmithingSuite_Overview_SmeltActionN" text="{ITEM} einschmelzen x{COUNT}" />
     <string id="SmithingSuite_Overview_SmeltAction" text="{ITEM} einschmelzen" />
     <string id="SmithingSuite_Overview_RefineActionN" text="{INPUTS} zu {OUTPUTS} veredeln x{COUNT}" />
@@ -142,7 +161,7 @@
     <string id="SmithingSuite_Overview_ReasonCost" text="Geringste Ausdauerkosten" />
     <string id="SmithingSuite_Overview_ReasonRoster" text="Gleiches Ergebnis, erster in der Gruppenreihenfolge" />
     <string id="SmithingSuite_Overview_ReasonOnly" text="Einziger Schmied, der es kann" />
-    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Holzkohle für das Einschmelzen benötigt" />
+    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Bereitet Holzkohle zum Einschmelzen vor" />
     <string id="SmithingSuite_Overview_BlockLocked" text="Im Inventar gesperrt" />
     <string id="SmithingSuite_Overview_BlockCrafted" text="Von dir geschmiedet" />
     <string id="SmithingSuite_Overview_BlockQuality" text="Feine Qualität oder besser" />
@@ -166,21 +185,21 @@
     <string id="SmithingSuite_Overview_ConfirmText" text="{SMELTS} {?(SMELTS &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen und {REFINES}-mal veredeln? Einschmelzen kann nicht rückgängig gemacht werden." />
     <string id="SmithingSuite_Overview_ReasonUnknown" text="Kein Grund verfügbar" />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Veredeln (Details nicht verfügbar)" />
-    <string id="SmithingSuite_Overview_MenuOption" text="Schmieden planen ..." />
     <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nichts zu tun: In deiner Gruppe ist kein Schmied." />
     <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nichts einzuschmelzen: In deinem Inventar liegt keine Waffe, die eingeschmolzen werden kann." />
     <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nichts einzuschmelzen: Jeder Waffenstapel ({COUNT}) ist geschützt - siehe Geschützt." />
     <string id="SmithingSuite_Overview_Gap_AllLeftOut" text="Nichts einzuschmelzen: Du hast jeden Waffenstapel ausgelassen." />
-    <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nichts einzuschmelzen: Der Einschmelz-Anteil ist 0 % (änderbar unter Mod-Optionen &gt; Smithing Suite &gt; Produktion)." />
+    <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nichts einzuschmelzen: Einschmelzen ist auf 0 % gestellt - verschiebe 'Zuerst einschmelzen' oben (gleiche Einstellung wie in den Mod-Optionen)." />
     <string id="SmithingSuite_Overview_Gap_Charcoal" text="Nichts einzuschmelzen: Einschmelzen braucht {NEED} {CHARCOAL} pro Waffe. Du hast {HAVE}; {CHARCOAL} wird aus {WOOD_NEED} {WOOD} hergestellt (du hast {WOOD_HAVE})." />
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nichts einzuschmelzen: Einschmelzen braucht {NEED} {CHARCOAL} pro Waffe. Du hast {HAVE}, und kein Schmied kann mehr herstellen." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nichts einzuschmelzen: Einschmelzen darf {SHARE} % der Ausdauer jedes Schmieds verbrauchen; der Schmied, dem am wenigsten fehlt, hat davon {BUDGET}, ein Einschmelzen braucht {NEEDED}." />
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nichts zu veredeln: Kein Schmied hat genug Ausdauer - der beste Schmied hat {STAMINA}, das billigste Veredeln kostet {COST}." />
+    <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nichts zu veredeln: Der beste Schmied hat {STAMINA} Ausdauer, das billigste Veredeln braucht {COST} samt der Holzkohle dafür." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nichts zu veredeln: {RECIPE} braucht {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (du hast {HAVE})" />
     <string id="SmithingSuite_Overview_Gap_ShortMade" text="{COUNT} {NAME} (hergestellt aus {WOOD_NEED} {WOOD}, du hast {WOOD_HAVE})" />
     <string id="SmithingSuite_Overview_Gap_And" text="{A} und {B}" />
-    <string id="SmithingSuite_Overview_Gap_None" text="Kein Grund gefunden - siehe Protokoll" />
+    <string id="SmithingSuite_Overview_Gap_None" text="Kein eindeutiger Grund gefunden." />
   </strings>
 </base>

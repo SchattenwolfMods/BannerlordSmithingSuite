@@ -17,6 +17,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
+using TaleWorlds.Library;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ObjectSystem;
@@ -29,9 +30,8 @@ namespace SmithingSuite.Scenarios
     /// <summary>
     /// SM-7 (SPEC-SLICE8-UI.md AC14, AC15, gate G0): opens the vanilla crafting screen the way the
     /// game does (<c>CraftingHelper.OpenCrafting</c>), waits for the advisor mixin, opens the advisor
-    /// popup with the command the trigger button runs, checks it shows real piece names and
-    /// "difficulty D / skill S", screenshots it (G0), then presses Apply (the command the Apply button
-    /// runs) and checks the design equals the suggestion and nothing was spent, screenshots that, and
+    /// popup by clicking the trigger button (real widget click, T-0627), checks it shows real piece names and
+    /// "difficulty D / skill S", screenshots it (G0), then clicks Apply and checks the design equals the suggestion and nothing was spent, screenshots that, and
     /// finally that ONE vanilla Undo brings the previous design back. Setup: the main hero as the
     /// smith with crafting skill 250 (restored afterwards), the sword template with whatever pieces the
     /// save has unlocked (the interface has no public unlock call) - the checks adapt to that set.
@@ -41,6 +41,7 @@ namespace SmithingSuite.Scenarios
         private const string TemplateId = "OneHandedSword";
         private const int SetupSkill = 250;
         private const int WaitTicks = 180;
+        private const int CleanupLoopCap = 5;
 
         public string Id => "smithing.advisor-apply";
 
@@ -128,21 +129,60 @@ namespace SmithingSuite.Scenarios
                     yield break;
                 }
 
-                // Open the popup with the trigger button's command.
-                mixin.ExecuteOpenAdvisorPopup();
+                // Open the popup by clicking the trigger button (real widget click, never the VM method).
+                var opened = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "SmithingSuiteAdvisorButton", true, opened))
+                {
+                    yield return step;
+                }
+                for (int tick = 0; tick < WaitTicks && !mixin.AdvisorIsPopupOpen; tick++)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                }
+
                 yield return ScenarioStep.Ticks(3);
+                ctx.Check("popup.trigger-click", opened.Clicked, "trigger button SmithingSuiteAdvisorButton found visible and clicked", opened.Note);
                 Widget popup = root.FindChild("SmithingSuiteAdvisorPopup", true);
                 Widget applyButton = root.FindChild("AdvisorApplyButton", true);
                 ctx.Check("popup.present", mixin.AdvisorIsPopupOpen && popup != null && popup.IsVisible,
-                    "popup widget exists and is visible after ExecuteOpenAdvisorPopup",
+                    "popup widget exists and is visible after clicking the trigger button",
                     "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
                 ctx.Check("popup.apply-disabled-without-suggestion", applyButton != null && !applyButton.IsEnabled && mixin.ApplyState == ApplyAvailability.NoSuggestion,
                     "Apply button exists and is disabled before any suggestion",
                     "button " + (applyButton == null ? "missing" : applyButton.IsEnabled.ToString()) + ", state " + mixin.ApplyState);
 
-                // The suggestion: runs the optimizer on the real engine, may take a moment.
-                mixin.ExecuteSuggestBest();
+                // The mounted/foot toggle: a real click flips the context, a second one flips it back.
+                bool mountedBefore = mixin.AdvisorIsMounted;
+                var toggled = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorContextButton", true, toggled))
+                {
+                    yield return step;
+                }
                 yield return ScenarioStep.Ticks(3);
+                bool mountedFlipped = mixin.AdvisorIsMounted != mountedBefore;
+                var toggledBack = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorContextButton", true, toggledBack))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("toggle.click-flips-context", toggled.Clicked && mountedFlipped && toggledBack.Clicked && mixin.AdvisorIsMounted == mountedBefore,
+                    "clicking AdvisorContextButton flips the mounted context, a second click restores it",
+                    "before " + mountedBefore + ", flipped " + mountedFlipped + ", after " + mixin.AdvisorIsMounted + "; " + toggled.Note + " / " + toggledBack.Note);
+
+                // The suggestion: runs the optimizer on the real engine, may take a moment.
+                var suggested = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, suggested))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("suggest.click", suggested.Clicked, "AdvisorSuggestButton found, enabled and clicked", suggested.Note);
+                for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                }
+
                 DesignCandidate suggestion = mixin.LastSuggestion;
                 ctx.Check("suggest.legal", suggestion != null && suggestion.Pieces.Count > 0, "Suggest Best produced a legal suggestion",
                     suggestion == null ? "none: " + mixin.AdvisorExplanationText : suggestion.Pieces.Count + " pieces");
@@ -234,8 +274,13 @@ namespace SmithingSuite.Scenarios
                     designBefore == expected ? "identical: " + designBefore : "before " + designBefore + " / suggestion " + expected);
 
                 string axesBefore = AxesOf(mixin);
-                mixin.ExecuteApplySuggestion();
+                var applied = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", true, applied))
+                {
+                    yield return step;
+                }
                 yield return ScenarioStep.Ticks(3);
+                ctx.Check("apply.click", applied.Clicked, "Apply button AdvisorApplyButton found, enabled and clicked", applied.Note);
                 string designAfter = DesignOf(crafting);
                 string axesAfter = AxesOf(mixin);
                 // W4: a scale-only change is invisible to the cheap refresh check, so Apply must force it.
@@ -270,14 +315,33 @@ namespace SmithingSuite.Scenarios
 
                 // Apply, Apply, Undo: the second Apply is a no-op (AlreadyCurrent) and ONE Undo
                 // still restores the design from before the first Apply.
-                mixin.ExecuteApplySuggestion();
+                var appliedFirst = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", true, appliedFirst))
+                {
+                    yield return step;
+                }
                 yield return ScenarioStep.Ticks(3);
+                ctx.Check("apply.twice-first-click", appliedFirst.Clicked, "the first Apply click went through", appliedFirst.Note);
                 string designFirst = DesignOf(crafting);
+                Widget applyAfterFirst = root.FindChild("AdvisorApplyButton", true);
+                ctx.Check("apply.twice-button-disabled", applyAfterFirst != null && !applyAfterFirst.IsEnabled,
+                    "AdvisorApplyButton is disabled after the first Apply (the design equals the suggestion)",
+                    applyAfterFirst == null ? "missing" : applyAfterFirst.IsEnabled.ToString());
+
+                // A disabled button is not clickable: the press is recorded as such, nothing is asserted on its result.
+                var appliedSecond = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", false, appliedSecond))
+                {
+                    yield return step;
+                }
+                ctx.Log("second Apply press while disabled (not clickable): " + appliedSecond.Note);
+
+                // The VM guard (Apply while AlreadyCurrent is a no-op), exercised once by a direct call: the button cannot reach it.
                 mixin.ExecuteApplySuggestion();
                 yield return ScenarioStep.Ticks(3);
                 string designSecond = DesignOf(crafting);
                 ctx.Check("apply.twice-second-is-noop", designFirst == expected && designSecond == designFirst && mixin.ApplyState == ApplyAvailability.AlreadyCurrent,
-                    "first Apply sets the suggestion, the second changes nothing and the state is AlreadyCurrent",
+                    "first Apply sets the suggestion, the second (VM guard, button disabled, direct call) changes nothing and the state is AlreadyCurrent",
                     "first " + designFirst + " / second " + designSecond + " / state " + mixin.ApplyState);
                 design.ExecuteUndo();
                 yield return ScenarioStep.Ticks(3);
@@ -300,8 +364,18 @@ namespace SmithingSuite.Scenarios
                     int unlocked = UnlockExtraParts(behavior, other, unlockedParts, createdLists);
                     design.SelectPrimaryWeaponClass(other);
                     yield return ScenarioStep.Ticks(3);
-                    mixin.ExecuteSuggestBest();
+                    var classSuggested = new ClickResult();
+                    foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, classSuggested))
+                    {
+                        yield return step;
+                    }
                     yield return ScenarioStep.Ticks(3);
+                    ctx.Check("apply.class-suggest-click", classSuggested.Clicked, "AdvisorSuggestButton clicked after the class change", classSuggested.Note);
+                    for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
+                    {
+                        yield return ScenarioStep.Ticks(1);
+                    }
+
                     if (mixin.LastSuggestion != null && mixin.LastSuggestion.Pieces.Count > 0 && mixin.LastSuggestion.TemplateId == other.StringId)
                     {
                         newCrafting = state.CraftingLogic;
@@ -326,8 +400,13 @@ namespace SmithingSuite.Scenarios
                         yield return ScenarioStep.Ticks(2);
                     }
 
-                    mixin.ExecuteApplySuggestion();
+                    var classApplied = new ClickResult();
+                    foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", true, classApplied))
+                    {
+                        yield return step;
+                    }
                     yield return ScenarioStep.Ticks(3);
+                    ctx.Check("apply.class-apply-click", classApplied.Clicked, "AdvisorApplyButton clicked after the class change", classApplied.Note);
                     string classExpected = ExpectedDesign(classSuggestion);
                     string classActual = DesignOf(newCrafting);
                     ctx.Check("apply.after-class-change", classActual == classExpected, "after a class change Apply sets the suggestion on the NEW Crafting",
@@ -337,9 +416,13 @@ namespace SmithingSuite.Scenarios
                 }
 
                 // Close the popup and the screen; the map must have focus again.
-                mixin.ExecuteCloseAdvisorPopup();
+                var closed = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorCloseButton", true, closed))
+                {
+                    yield return step;
+                }
                 yield return ScenarioStep.Ticks(2);
-                ctx.Check("close.popup", !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible, "popup hidden after ExecuteCloseAdvisorPopup",
+                ctx.Check("close.popup", closed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible, "popup hidden after clicking AdvisorCloseButton",
                     "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
                 craftingVm.ExecuteCancel();
                 for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is MapState); tick++)
@@ -366,10 +449,12 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 // Leave no crafting state behind, whatever failed above.
-                while (Game.Current.GameStateManager.ActiveState is CraftingState)
+                for (int pops = 0; pops < CleanupLoopCap && Game.Current.GameStateManager.ActiveState is CraftingState; pops++)
                 {
                     Game.Current.GameStateManager.PopState();
                 }
+
+                InformationManager.HideInquiry();
 
                 TownFixture.LeaveTownNow();
                 SmeltScenarioSupport.RestoreStep(ctx, "unlocked-parts", () => RelockParts(behavior, unlockedParts, createdLists));
@@ -476,6 +561,12 @@ namespace SmithingSuite.Scenarios
 
             FieldInfo field = screen.GetType().GetField("_dataSource", BindingFlags.Instance | BindingFlags.NonPublic);
             return field == null ? null : field.GetValue(screen) as CraftingVM;
+        }
+
+        // The shared helper (CraftingEntry.Press): bounded wait, then a real click.
+        private static IEnumerable<ScenarioStep> PressButton(Widget root, string id, bool requireEnabled, ClickResult result)
+        {
+            return CraftingEntry.Press(root, id, requireEnabled, result);
         }
 
         private static Widget FindRoot(ScreenBase screen)

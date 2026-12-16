@@ -387,10 +387,10 @@ namespace SmithingSuite.Integration
             return true;
         }
 
-        // Positive uses vanilla's own "good outcome" green (verified by decompiling vanilla's own
-        // completion messages); Neutral leaves InformationMessage's own default (Color.White),
-        // matching how vanilla reports the overwhelming majority of its messages.
-        private static readonly Color PositiveColor = new Color(0f, 1f, 0f);
+        // Positive uses vanilla's positive status green (#61BF55FF, the same as the overview's materials table);
+        // Neutral leaves InformationMessage's own default (Color.White), matching how vanilla reports
+        // the overwhelming majority of its messages.
+        private static readonly Color PositiveColor = Color.ConvertStringToColor("#61BF55FF");
 
         public void Report(string message, ReportTone tone = ReportTone.Neutral)
         {

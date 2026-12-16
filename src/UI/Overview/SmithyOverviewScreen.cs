@@ -24,16 +24,23 @@ namespace SmithingSuite.UI.Overview
         private SmithyOverviewVM _dataSource;
         private bool _initFailed;
         private bool _layerAdded;
+        private readonly Action<bool> _onClosed;
 
-        private SmithyOverviewScreen(ISmithingConnector connector, ISmithingTrace trace, string settlementName)
+        private SmithyOverviewScreen(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action<bool> onClosed)
         {
             _connector = connector;
             _trace = trace;
             _settlementName = settlementName;
+            _onClosed = onClosed;
         }
 
-        /// <summary>Open the overview, unless it is already on top.</summary>
-        public static void Open(ISmithingConnector connector, ISmithingTrace trace, string settlementName)
+        /// <summary>
+        /// Open the overview, unless it is already on top. <paramref name="onClosed"/> runs when the window is
+        /// closed by the player (Close button, Esc), after the screen below has its focus back, with whether a run
+        /// happened in the window - never when the
+        /// engine pops the screen (load game, state change) and never from OnFinalize (SPEC-SLICE10 R-W1).
+        /// </summary>
+        public static void Open(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action<bool> onClosed = null)
         {
             if (Campaign.Current == null || ScreenManager.TopScreen is SmithyOverviewScreen)
             {
@@ -41,7 +48,7 @@ namespace SmithingSuite.UI.Overview
             }
 
             SmithingLog.Line("SmithyOverviewScreen: opening");
-            var screen = new SmithyOverviewScreen(connector, trace, settlementName);
+            var screen = new SmithyOverviewScreen(connector, trace, settlementName, onClosed);
             try
             {
                 ScreenManager.PushScreen(screen);
@@ -65,8 +72,14 @@ namespace SmithingSuite.UI.Overview
         {
             if (ScreenManager.TopScreen is SmithyOverviewScreen)
             {
-                ScreenManager.PopScreen();
+                PopAndRestoreFocus();
             }
+        }
+
+        private static void PopAndRestoreFocus()
+        {
+            ScreenManager.PopScreen();
+            RestoreFocusBelow();
         }
 
         protected override void OnInitialize()
@@ -142,9 +155,53 @@ namespace SmithingSuite.UI.Overview
 
         private void Close()
         {
-            if (ScreenManager.TopScreen == this)
+            if (ScreenManager.TopScreen != this)
             {
-                ScreenManager.PopScreen();
+                return;
+            }
+
+            // Read before the pop: the engine may finalize the screen (and the data source) during it.
+            bool ranAny = _dataSource != null && _dataSource.RunCount > 0;
+            PopAndRestoreFocus();
+
+            if (_onClosed == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _onClosed(ranAny);
+            }
+            catch (Exception ex)
+            {
+                // The window is already gone; a failing follow-up (the crafting screen refresh) must not escape
+                // into the click handler or the frame tick.
+                SmithingLog.Error("SmithyOverviewScreen.Close: the on-closed action failed - " + ex);
+            }
+        }
+
+        // PushScreen deactivated the screen below (its layers lost focus) and PopScreen does not give focus back
+        // for a screen without an OnActivate of its own (GauntletCraftingScreen). Same rule as MapScreen.OnActivate:
+        // the last active focus layer of the new top screen takes it (SPEC-SLICE10 R-C1).
+        private static void RestoreFocusBelow()
+        {
+            try
+            {
+                ScreenBase top = ScreenManager.TopScreen;
+                for (int i = top == null ? -1 : top.Layers.Count - 1; i >= 0; i--)
+                {
+                    ScreenLayer layer = top.Layers[i];
+                    if (layer.IsActive && layer.IsFocusLayer)
+                    {
+                        ScreenManager.TrySetFocus(layer);
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                SmithingLog.Error("SmithyOverviewScreen.RestoreFocusBelow: could not restore focus - " + ex);
             }
         }
     }

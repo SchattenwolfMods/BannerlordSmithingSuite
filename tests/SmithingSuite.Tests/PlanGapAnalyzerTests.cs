@@ -74,6 +74,23 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void AllOpenStacksLeftOut_IgnoresProtectedStacks_AndNeedsEveryOpenOneLeftOut()
+        {
+            var preview = Plan(new[] { Smith("a", 110) }, new[] { Stack("sword"), Stack("mace"), Stack("axe", locked: true) },
+                TestStock.AmpleCharcoal(), share: 0);
+            Assert.True(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string> { "sword", "mace" }));
+            Assert.False(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string> { "sword" }));
+            Assert.False(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string>()));
+        }
+
+        [Fact]
+        public void AllOpenStacksLeftOut_IsFalse_WhenEveryStackIsProtected()
+        {
+            var preview = Plan(new[] { Smith("a", 110) }, new[] { Stack("axe", locked: true) }, TestStock.AmpleCharcoal(), share: 0);
+            Assert.False(PlanGapAnalyzer.AllOpenStacksLeftOut(preview, new HashSet<string> { "axe" }));
+        }
+
+        [Fact]
         public void ShareZero_IsReported()
         {
             var preview = Plan(new[] { Smith("a", 110) }, new[] { Stack("sword") }, TestStock.AmpleCharcoal(), share: 0);
@@ -271,6 +288,38 @@ namespace SmithingSuite.Tests
             Assert.Contains("REFINE", log[1]);
             Assert.Contains("a stamina 110/110", log[0]);
             Assert.Contains("candidates 1", log[0]);
+        }
+
+        [Fact]
+        public void Fallback_IsNotAdded_WhileThePlanHasAnyAction()
+        {
+            // Smelting is planned; refining is empty (no recipe known) and no rule explains it - the plan is not empty, so no fallback line.
+            var preview = Plan(new[] { Smith("a", 110, formulas: new RefineFormulaSnapshot[0]) }, new[] { Stack("sword") }, TestStock.AmpleCharcoal());
+            Assert.NotEmpty(preview.Smelt.Actions);
+            Assert.Empty(preview.Refine.Actions);
+            var log = new List<string>();
+            Assert.DoesNotContain(PlanGapKind.NoReasonFound, Kinds(PlanGapAnalyzer.Analyze(preview, null, log.Add)));
+            Assert.Single(log); // still logged
+        }
+
+        [Fact]
+        public void RefineStamina_CharcoalFirst_NamesTheTotalIncludingTheCharcoalRefines()
+        {
+            // Ore 2, no charcoal, Hardwood 28, stamina 8, refine 6: the only iron recipe needs one charcoal refine first = 12 > 8.
+            var preview = Plan(new[] { Smith("a", 8) }, new SmeltCandidate[0],
+                TestStock.Of((TestStock.IronOre, 2), (TestStock.Wood, 28)));
+            Assert.Empty(preview.Refine.Actions);
+            IReadOnlyList<PlanGapReason> reasons = PlanGapAnalyzer.Analyze(preview);
+            PlanGapReason refine = Assert.Single(reasons, r => r.Kind == PlanGapKind.NoStaminaForRefine);
+            Assert.Equal((8, 12, true), (refine.Available, refine.Needed, refine.IncludesCharcoal));
+            Assert.DoesNotContain(PlanGapKind.NoReasonFound, Kinds(reasons));
+        }
+
+        [Fact]
+        public void RefineStamina_OneRefine_DoesNotClaimCharcoal()
+        {
+            var preview = Plan(new[] { Smith("a", 3) }, new SmeltCandidate[0], TestStock.Of((TestStock.IronOre, 5), (TestStock.Charcoal, 5)));
+            Assert.False(PlanGapAnalyzer.Analyze(preview).Single(r => r.Kind == PlanGapKind.NoStaminaForRefine).IncludesCharcoal);
         }
 
         [Fact]

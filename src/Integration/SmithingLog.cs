@@ -80,6 +80,19 @@ namespace SmithingSuite.Integration
             }
         }
 
+        /// <summary>
+        /// Appends one already formatted line regardless of VerboseLogging (the session-start line) and flushes it
+        /// unless a run block is open.
+        /// </summary>
+        public static void Always(string line)
+        {
+            AppendLine(line);
+            if (!_runInProgress)
+            {
+                Flush();
+            }
+        }
+
         /// <summary>Appends a visually separated header so one run's phases are easy to scan.</summary>
         public static void Section(string title)
         {

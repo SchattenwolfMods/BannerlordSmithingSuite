@@ -137,7 +137,8 @@ Unit (engine-free, `tests/SmithingSuite.Tests`):
 - [x] AC3 Every new or changed text is in the EN and DE XML; `LocalizationPlaceholderTests` green.
 
 In-game (rig, screenshots viewed):
-- [x] AC4 Town menu shows exactly one Smithing Suite entry, `smithingsuite_overview`, directly after
+- [x] AC4 (superseded by Slice 10: the overview now opens from a button on the crafting screen; the town menu keeps
+      only `smithingsuite_auto`, "Smelt and refine automatically") Town menu shows exactly one Smithing Suite entry, `smithingsuite_overview`, directly after
       "Enter smithy" - screenshot `town-menu` before (job `20261215-125935-8deb`) and after; check
       `menu.smithing-options` tightened to exactly that; `HealthScenario` green.
 - [x] AC5 Owner's empty state (stamina full, Hardwood 1, no weapons): reasons block names the concrete

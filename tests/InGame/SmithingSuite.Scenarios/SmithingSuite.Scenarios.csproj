@@ -88,6 +88,10 @@
       <HintPath>$(BannerlordBinPath)\TaleWorlds.Engine.GauntletUI.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="TaleWorlds.TwoDimension">
+      <HintPath>$(BannerlordBinPath)\TaleWorlds.TwoDimension.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.ScreenSystem">
       <HintPath>$(BannerlordBinPath)\TaleWorlds.ScreenSystem.dll</HintPath>
       <Private>False</Private>
@@ -119,7 +123,10 @@
     <Compile Include="SmeltGuardsScenario.cs" />
     <Compile Include="SmeltScenarioSupport.cs" />
     <Compile Include="OverviewScenarioSupport.cs" />
+    <Compile Include="CraftingEntry.cs" />
     <Compile Include="OverviewWindowScenario.cs" />
+    <Compile Include="OverviewWindowScenario.Crafting.cs" />
+    <Compile Include="AutoRunScenario.cs" />
     <Compile Include="OverviewStaleScenario.cs" />
     <Compile Include="AdvisorApplyScenario.cs" />
   </ItemGroup>

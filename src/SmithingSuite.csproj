@@ -124,6 +124,7 @@
     <Compile Include="Logic\ItemQualityLevel.cs" />
     <Compile Include="Logic\SmeltCandidate.cs" />
     <Compile Include="Logic\SmeltGuard.cs" />
+    <Compile Include="Logic\ExcludedStackPruner.cs" />
     <Compile Include="Logic\SmeltPlan.cs" />
     <Compile Include="Logic\SmeltPlanner.cs" />
     <Compile Include="Logic\SmeltRoutingReason.cs" />
@@ -141,6 +142,8 @@
     <Compile Include="Logic\RunFingerprint.cs" />
     <Compile Include="Logic\RunPreview.cs" />
     <Compile Include="Logic\RunOutcome.cs" />
+    <Compile Include="Logic\SmithyAccess.cs" />
+    <Compile Include="Logic\UiExtenderNotice.cs" />
     <Compile Include="Logic\OverviewPresentation.cs" />
     <Compile Include="Logic\OverviewFormat.cs" />
     <Compile Include="Logic\PlanGapAnalyzer.cs" />
@@ -165,6 +168,7 @@
     <Compile Include="Integration\SmithingConnector.cs" />
     <Compile Include="Integration\SmithingBehavior.cs" />
     <Compile Include="Integration\SmithingLog.cs" />
+    <Compile Include="Integration\SmithingSession.cs" />
     <Compile Include="Integration\SmithingLogTrace.cs" />
     <Compile Include="Integration\TravelStaminaBehavior.cs" />
     <Compile Include="SmithingSuiteSubModule.cs" />
@@ -172,6 +176,7 @@
     <Compile Include="SmithingSuiteMcmSettings.cs" />
     <Compile Include="UI\AdvisorPrefabExtensions.cs" />
     <Compile Include="UI\AdvisorTextRenderer.cs" />
+    <Compile Include="UI\CraftingOverviewMixin.cs" />
     <Compile Include="UI\UiExtensionBridge.cs" />
     <Compile Include="UI\WeaponDesignAdvisorMixin.cs" />
     <Compile Include="UI\Overview\SmithyOverviewScreen.cs" />
@@ -188,6 +193,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="UI\Prefabs\AdvisorTriggerButton.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="UI\Prefabs\SmithingSuiteOverviewButton.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="UI\Prefabs\AdvisorPopup.xml">
@@ -210,7 +218,7 @@
     <!-- SmithingSuiteOverview.xml is the standalone movie the overview screen loads by name (LoadMovie).
          The advisor's XML fragments - PrefabExtensionFileName (AdvisorPrefabExtensions.cs) searches
          this module's GUI folder recursively at runtime, so they must be deployed alongside the DLL. -->
-    <Copy SourceFiles="$(ProjectDir)UI\Prefabs\AdvisorTriggerButton.xml;$(ProjectDir)UI\Prefabs\AdvisorPopup.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverview.xml" DestinationFolder="$(ModOutputPath)\GUI\Prefabs" />
+    <Copy SourceFiles="$(ProjectDir)UI\Prefabs\AdvisorTriggerButton.xml;$(ProjectDir)UI\Prefabs\AdvisorPopup.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverviewButton.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverview.xml" DestinationFolder="$(ModOutputPath)\GUI\Prefabs" />
     <!-- Language files (language_data.xml + std_smithingsuite_strings.xml) - loaded by the game's
          localisation manager from ModuleData\Languages at startup, no SubModule.xml <Xmls> entry
          needed. Recursive copy mirrors AutoTrader's own CopyToBannerlord target. -->

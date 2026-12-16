@@ -5,7 +5,7 @@ that takes the tedium out of smithing **without taking the game out of it**.
 
 ## What it does
 
-**Production automation.** From the one town menu entry, *Plan smithing...*, the mod smelts and refines
+**Production automation.** From the town menu entry *Smelt and refine automatically* (or the overview window), the mod smelts and refines
 across every smith in your party — cycling through them the way you would by hand, routing work by their perks, and stopping
 when their crafting stamina runs out. Each smelt costs one charcoal, as in the vanilla smithy: the
 run first refines hardwood into charcoal (by the smith with the best charcoal yield) and never smelts
@@ -14,22 +14,32 @@ more than the charcoal allows. Stamina left after refining goes into a second sm
 It never smelts a stack you locked in the inventory, a weapon you smithed yourself, or anything of
 Fine quality or better. An optional value limit protects more expensive weapons as well.
 
-**A smithy overview.** The town has one Smithing Suite entry, *Plan smithing...*, directly after *Enter
-smithy*. It opens a window that shows the whole run before anything happens, and says what it does:
+**One click.** The town menu has one Smithing Suite entry, *Smelt and refine automatically*, directly after
+*Enter smithy*. It runs the same plan the overview shows, with the weapon stacks you left out there kept,
+and reports one line per smith.
+
+**A smithy overview.** The crafting screen (*Enter smithy*) has a *Smithy overview* button. It opens a window that shows the whole run before anything happens, and says what it does:
 the plan is made automatically from your party's inventory and each smith's stamina. It lists every
 smith's stamina now and after, each planned smelt and refine with the reason it was chosen, the nine
 materials before and after, and the stacks that are protected and why. When a phase has nothing to
 do, up to three lines say why with the real numbers (for example the Hardwood a missing charcoal
 would take). Untick a weapon stack to keep it: the plan is rebuilt without it, the freed stamina goes
-to other work, and the stack is listed under *Left out* until you tick it again. This lasts only while
-the window is open; lock a stack in the inventory to protect it permanently. *Refresh* reads the
+to other work, and the stack is listed under *Left out* until you tick it again. This lasts until you
+load or start a campaign and also applies to *Smelt and refine automatically*; lock a stack in the
+inventory to protect it permanently. A slider sets the share of stamina spent on smelting first (the
+same setting as in the mod options). *Refresh* reads the
 inventory and stamina again; *Smelt and refine now* asks once (smelting cannot be undone) and then
 runs exactly that plan. If the inventory changed in the meantime, nothing runs and the window shows
 the new plan.
 
 **A crafting advisor.** Weapon crafting stays a deliberate manual act, but the vanilla crafting
 screen gets an inline panel that scores the current design on named, explained axes and can suggest
-a better combination of pieces and part scales for the weapon form you already chose.
+a better combination of pieces and part scales for the weapon form you already chose. Its buttons
+(Suggest, Apply, close, context) work again; they had been dead since the advisor slice because the
+command methods lacked `[DataSourceMethod]`.
+
+The overview button and the advisor need UIExtenderEx; without it the mod says so once in the chat
+and the town option keeps working.
 
 ## The design principle
 

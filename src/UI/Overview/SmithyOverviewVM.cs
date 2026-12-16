@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MCM.Abstractions;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.Core;
@@ -26,8 +27,8 @@ namespace SmithingSuite.UI.Overview
         private string _selectedHeroId;
         private string _shownHeroId;
 
-        // Stack keys the player left out; lives only while the window is open (nothing is saved).
-        private readonly HashSet<string> _excluded = new HashSet<string>();
+        // Stack keys the player left out: the session store, shared with the one-click town option (nothing is saved).
+        private readonly HashSet<string> _excluded = SmithingSession.ExcludedStacks;
         private string _firstReason = string.Empty;
 
         private MBBindingList<SmithRowVM> _smiths = new MBBindingList<SmithRowVM>();
@@ -43,8 +44,18 @@ namespace SmithingSuite.UI.Overview
         private bool _hasStatus;
         private bool _hasNoActions;
         private bool _hasNoBlocked;
-        private bool _blockedExpanded = true;
+        // Collapsed by default (SPEC-SLICE10 L2): the count in the header is always visible.
+        private bool _blockedExpanded;
+        private int _smeltSharePercent;
+        private int _smeltShareSaved;
+        private string _smeltShareText = string.Empty;
+        private string _blockedToggleText = string.Empty;
+        private string _planTitleText = string.Empty;
+        private string _planStaminaText = string.Empty;
         private bool _canExecute;
+
+        /// <summary>How many runs were started in this window, partial ones included (the crafting screen refreshes its hero data only after a run).</summary>
+        public int RunCount { get; private set; }
 
         public SmithyOverviewVM(ISmithingConnector connector, ISmithingTrace trace, string settlementName, Action onClose)
         {
@@ -56,7 +67,8 @@ namespace SmithingSuite.UI.Overview
             TitleText = OverviewTextRenderer.Title;
             ExplainText = OverviewTextRenderer.Explain;
             SmithsSectionText = OverviewTextRenderer.SectionSmiths;
-            ActionsSectionText = OverviewTextRenderer.SectionActions;
+            PlanSubtitleText = OverviewTextRenderer.PlanSubtitle;
+            WholePartyText = OverviewTextRenderer.WholeParty;
             MaterialsSectionText = OverviewTextRenderer.SectionMaterials;
             ColMaterialText = OverviewTextRenderer.ColMaterial;
             ColBeforeText = OverviewTextRenderer.ColBefore;
@@ -65,12 +77,24 @@ namespace SmithingSuite.UI.Overview
             ExecuteText = OverviewTextRenderer.ExecuteButton;
             ReplanText = OverviewTextRenderer.ReplanButton;
             CloseText = OverviewTextRenderer.CloseButton;
-            HeaderHint = new BasicTooltipViewModel(() => OverviewTextRenderer.HeaderHint);
+            SmeltShareHint = new BasicTooltipViewModel(() => OverviewTextRenderer.SmeltShareHint(_smeltSharePercent));
+            PlanHint = new BasicTooltipViewModel(() => OverviewTextRenderer.PlanHint);
+            PlanStaminaHint = new BasicTooltipViewModel(() => OverviewTextRenderer.PlanStaminaHint);
+            WholePartyHint = new BasicTooltipViewModel(() => OverviewTextRenderer.WholePartyHint);
+            BlockedToggleHint = new BasicTooltipViewModel(() => OverviewTextRenderer.BlockedToggleHint);
             BlockedHint = new BasicTooltipViewModel(() => OverviewTextRenderer.BlockedHint);
             ExecuteHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ExecuteHint);
             ExecuteDisabledHint = new BasicTooltipViewModel(() => _firstReason.Length > 0 ? _firstReason : OverviewTextRenderer.ExecuteDisabledHint);
             ReplanHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ReplanHint);
             CloseHint = new BasicTooltipViewModel(() => OverviewTextRenderer.CloseHint);
+
+            BlockedToggleText = OverviewTextRenderer.BlockedShow;
+
+            // The slider starts at the effective setting (MCM page if registered, else the session config).
+            SmithingSuiteMcmSettings.Apply();
+            _smeltSharePercent = ClampPercent(SmithingSuiteConfig.SmeltStaminaSharePercent);
+            _smeltShareSaved = _smeltSharePercent;
+            _smeltShareText = OverviewTextRenderer.SmeltShare(_smeltSharePercent);
 
             Replan(string.Empty);
         }
@@ -80,7 +104,8 @@ namespace SmithingSuite.UI.Overview
         /// <summary>The line under the title: what the window does.</summary>
         [DataSourceProperty] public string ExplainText { get; }
         [DataSourceProperty] public string SmithsSectionText { get; }
-        [DataSourceProperty] public string ActionsSectionText { get; }
+        [DataSourceProperty] public string PlanSubtitleText { get; }
+        [DataSourceProperty] public string WholePartyText { get; }
         [DataSourceProperty] public string MaterialsSectionText { get; }
         [DataSourceProperty] public string ColMaterialText { get; }
         [DataSourceProperty] public string ColBeforeText { get; }
@@ -89,7 +114,13 @@ namespace SmithingSuite.UI.Overview
         [DataSourceProperty] public string ExecuteText { get; }
         [DataSourceProperty] public string ReplanText { get; }
         [DataSourceProperty] public string CloseText { get; }
-        [DataSourceProperty] public BasicTooltipViewModel HeaderHint { get; }
+
+        /// <summary>The slider's hint: what the smelting share does (SPEC-SLICE10 S4).</summary>
+        [DataSourceProperty] public BasicTooltipViewModel SmeltShareHint { get; }
+        [DataSourceProperty] public BasicTooltipViewModel PlanHint { get; }
+        [DataSourceProperty] public BasicTooltipViewModel PlanStaminaHint { get; }
+        [DataSourceProperty] public BasicTooltipViewModel WholePartyHint { get; }
+        [DataSourceProperty] public BasicTooltipViewModel BlockedToggleHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel BlockedHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel ExecuteHint { get; }
 
@@ -134,6 +165,7 @@ namespace SmithingSuite.UI.Overview
             set { Set(ref _reasons, value, "Reasons"); }
         }
 
+        /// <summary>The context line under the title: the settlement name.</summary>
         [DataSourceProperty]
         public string HeaderText
         {
@@ -179,6 +211,60 @@ namespace SmithingSuite.UI.Overview
         {
             get { return _blockedHeaderText; }
             set { Set(ref _blockedHeaderText, value, "BlockedHeaderText"); }
+        }
+
+        [DataSourceProperty]
+        public string BlockedToggleText
+        {
+            get { return _blockedToggleText; }
+            set { Set(ref _blockedToggleText, value, "BlockedToggleText"); }
+        }
+
+        /// <summary>"Plan for {smith}", the header of the plan panel.</summary>
+        [DataSourceProperty]
+        public string PlanTitleText
+        {
+            get { return _planTitleText; }
+            set { Set(ref _planTitleText, value, "PlanTitleText"); }
+        }
+
+        /// <summary>The stamina the selected smith's plan uses, in the plan panel's header.</summary>
+        [DataSourceProperty]
+        public string PlanStaminaText
+        {
+            get { return _planStaminaText; }
+            set { Set(ref _planStaminaText, value, "PlanStaminaText"); }
+        }
+
+        /// <summary>"Smelting first: N% of stamina", shown next to the slider.</summary>
+        [DataSourceProperty]
+        public string SmeltShareText
+        {
+            get { return _smeltShareText; }
+            set { Set(ref _smeltShareText, value, "SmeltShareText"); }
+        }
+
+        /// <summary>
+        /// The smelting share of each smith's stamina, 0-100 (the slider, two-way). A change writes the same setting as MCM's
+        /// "Smelt Stamina Share" and plans again at once; the exclusions stay (SPEC-SLICE10 S2/S3). Saving happens when the window closes.
+        /// </summary>
+        [DataSourceProperty]
+        public int SmeltSharePercent
+        {
+            get { return _smeltSharePercent; }
+            set
+            {
+                int share = ClampPercent(value);
+                if (share == _smeltSharePercent)
+                {
+                    return;
+                }
+
+                _smeltSharePercent = share;
+                OnPropertyChangedWithValue(share, "SmeltSharePercent");
+                SmeltShareText = OverviewTextRenderer.SmeltShare(share);
+                ApplySmeltShare(share);
+            }
         }
 
         [DataSourceProperty]
@@ -240,7 +326,70 @@ namespace SmithingSuite.UI.Overview
 
         public void ExecuteClose()
         {
+            SaveSmeltShareIfChanged();
             _onClose();
+        }
+
+        /// <summary>Rig seam: moves the slider the way a drag does, through the bound property's setter.</summary>
+        public void SetSmeltShare(int percent)
+        {
+            SmeltSharePercent = percent;
+        }
+
+        public override void OnFinalize()
+        {
+            // The Esc path and an engine pop never reach ExecuteClose.
+            SaveSmeltShareIfChanged();
+            base.OnFinalize();
+        }
+
+        private static int ClampPercent(int value)
+        {
+            return Math.Max(0, Math.Min(100, value));
+        }
+
+        private void ApplySmeltShare(int share)
+        {
+            SmithingSuiteConfig.SmeltStaminaSharePercent = share;
+            SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
+            if (mcm != null)
+            {
+                mcm.SmeltStaminaSharePercent = share;
+            }
+            else
+            {
+                SmithingLog.Line("SmithyOverviewVM: MCM settings not registered - the smelting share " + share + "% applies to this session only");
+            }
+
+            Replan(string.Empty);
+        }
+
+        /// <summary>Persists the MCM page (json2 file, MCM raises its save event) once, if the slider moved since the window opened or since the last save.</summary>
+        private void SaveSmeltShareIfChanged()
+        {
+            if (_smeltSharePercent == _smeltShareSaved)
+            {
+                return;
+            }
+
+            _smeltShareSaved = _smeltSharePercent;
+            try
+            {
+                SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
+                if (mcm != null && BaseSettingsProvider.Instance != null)
+                {
+                    BaseSettingsProvider.Instance.SaveSettings(mcm);
+                    SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% saved to the mod options");
+                }
+                else
+                {
+                    SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% not persisted - MCM settings or provider unavailable");
+                }
+            }
+            catch (Exception ex)
+            {
+                SmithingLog.Error("SmithyOverviewVM: could not save the smelting share - " + ex);
+            }
         }
 
         public void ExecuteReplan()
@@ -251,10 +400,7 @@ namespace SmithingSuite.UI.Overview
         public void ExecuteToggleBlocked()
         {
             BlockedExpanded = !BlockedExpanded;
-            if (_presentation != null)
-            {
-                BlockedHeaderText = OverviewTextRenderer.SectionBlocked(_presentation.Blocked.Count, BlockedExpanded);
-            }
+            BlockedToggleText = BlockedExpanded ? OverviewTextRenderer.BlockedHide : OverviewTextRenderer.BlockedShow;
         }
 
         /// <summary>
@@ -299,6 +445,8 @@ namespace SmithingSuite.UI.Overview
             {
                 SmithingSuiteMcmSettings.Apply();
                 SmithingLog.BeginRun(_settlementName);
+                // Counted before Execute: a run that throws half-way has still changed the party.
+                RunCount++;
                 RunOutcome outcome = SmithingRun.Execute(_connector, _preview, SmithingBehavior.CreateRunOptions(), _trace);
                 if (outcome.IsStale)
                 {
@@ -306,10 +454,7 @@ namespace SmithingSuite.UI.Overview
                 }
                 else
                 {
-                    foreach (RunReportEntry entry in outcome.Report.Entries)
-                    {
-                        _connector.Report(SmithingBehavior.HeroSummaryMessage(entry), ReportTone.Positive);
-                    }
+                    SmithingBehavior.ReportHeroSummaries(_connector, outcome.Report);
 
                     status = outcome.Refused > 0 ? OverviewTextRenderer.StatusRefused(outcome.Refused) : OverviewTextRenderer.StatusDone;
                 }
@@ -335,7 +480,7 @@ namespace SmithingSuite.UI.Overview
                 SmithingLog.BeginRun(_settlementName);
                 _preview = SmithingRun.Preview(_connector, SmithingBehavior.CreateRunOptions(), _trace, _excluded);
                 // A stack that is gone (smelted, sold) cannot stay left out: forget its key.
-                _excluded.RemoveWhere(key => _preview.Before.Candidates.All(c => c.StackKey != key));
+                SmithingSession.PruneExcluded(_preview.Before.Candidates);
                 _presentation = OverviewPresentation.From(_preview);
                 Rebuild(status);
             }
@@ -362,8 +507,10 @@ namespace SmithingSuite.UI.Overview
             Reasons = new MBBindingList<ReasonLineVM>();
             _firstReason = string.Empty;
             _shownHeroId = null;
-            HeaderText = string.Empty;
+            HeaderText = _settlementName;
             BlockedHeaderText = string.Empty;
+            PlanTitleText = string.Empty;
+            PlanStaminaText = string.Empty;
             HasNoActions = false;
             HasNoBlocked = false;
             CanExecute = false;
@@ -373,7 +520,7 @@ namespace SmithingSuite.UI.Overview
         private void Rebuild(string status)
         {
             OverviewPresentation p = _presentation;
-            HeaderText = OverviewTextRenderer.Header(_settlementName, p.SmeltSharePercent);
+            HeaderText = _settlementName;
 
             var smiths = new MBBindingList<SmithRowVM>();
             foreach (OverviewSmith smith in p.Smiths)
@@ -383,6 +530,7 @@ namespace SmithingSuite.UI.Overview
                     OverviewTextRenderer.Stamina(smith.StaminaNow, smith.StaminaMax, smith.StaminaAfter),
                     OverviewTextRenderer.Counts(smelts, smith.Actions.Count - smelts),
                     OverviewTextRenderer.StaminaHint(smith.StaminaNow, smith.StaminaMax, smith.StaminaAfter, smelts, smith.Actions.Count - smelts),
+                    Ratio(smith.StaminaNow, smith.StaminaMax), Ratio(smith.StaminaAfter, smith.StaminaMax),
                     OnSmithSelected));
             }
 
@@ -400,7 +548,7 @@ namespace SmithingSuite.UI.Overview
             foreach (OverviewMaterial m in p.Materials)
             {
                 materials.Add(new MaterialRowVM(OverviewTextRenderer.MaterialName(m.Ordinal), m.Before.ToString(), m.After.ToString(),
-                    OverviewFormat.SignedDelta(m.After - m.Before), OverviewTextRenderer.MaterialHint));
+                    OverviewFormat.SignedDelta(m.After - m.Before), m.After - m.Before, OverviewTextRenderer.MaterialHint));
             }
 
             Materials = materials;
@@ -412,7 +560,7 @@ namespace SmithingSuite.UI.Overview
             }
 
             BlockedStacks = blocked;
-            BlockedHeaderText = OverviewTextRenderer.SectionBlocked(p.Blocked.Count, BlockedExpanded);
+            BlockedHeaderText = OverviewTextRenderer.SectionBlocked(p.Blocked.Count);
             EmptyBlockedText = OverviewTextRenderer.NoBlocked;
             HasNoBlocked = p.Blocked.Count == 0;
 
@@ -439,6 +587,11 @@ namespace SmithingSuite.UI.Overview
             Replan(string.Empty);
         }
 
+        private static float Ratio(int value, int max)
+        {
+            return max <= 0 ? 0f : Math.Max(0f, Math.Min(1f, (float)value / max));
+        }
+
         private void OnSmithSelected(SmithRowVM row)
         {
             _selectedHeroId = row.HeroId;
@@ -460,9 +613,12 @@ namespace SmithingSuite.UI.Overview
             var rows = new List<ActionRowVM>();
             OverviewSmith smith = _presentation.Smiths.FirstOrDefault(s => s.HeroId == heroId);
             bool leftOutAdded = false;
+            // Which smith got a step is only worth saying when there is a choice of smiths.
+            bool hideAssignmentReasons = _presentation.Smiths.Count == 1;
             if (smith != null)
             {
                 OverviewPhase? phase = null;
+                int phaseNumber = 0;
                 foreach (OverviewActionGroup group in OverviewFormat.Group(smith.Actions))
                 {
                     if (phase != group.Action.Phase)
@@ -475,11 +631,17 @@ namespace SmithingSuite.UI.Overview
                         }
 
                         phase = group.Action.Phase;
-                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase), string.Empty, string.Empty, OnToggleStack));
+                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase, ++phaseNumber), string.Empty, string.Empty, OnToggleStack));
                     }
 
-                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group), OverviewTextRenderer.Reason(group.Action.ReasonKey),
+                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group),
+                        hideAssignmentReasons && OverviewPresentation.IsAssignmentOnlyReason(group.Action.ReasonKey) ? string.Empty : OverviewTextRenderer.Reason(group.Action.ReasonKey),
                         OverviewTextRenderer.Cost(group.TotalStaminaCost), OnToggleStack);
+                    if (group.Action.ReasonKey == OverviewPresentation.CharcoalForSmeltingKey)
+                    {
+                        // The charcoal refine that only feeds the smelts of this group: a subordinate step (SPEC-SLICE10 L7).
+                        row.AsPreparation();
+                    }
                     if (group.Action.StackKey != null)
                     {
                         row.WithToggle(group.Action.StackKey, true, OverviewTextRenderer.ToggleHint);
@@ -495,6 +657,8 @@ namespace SmithingSuite.UI.Overview
             }
 
             ReplaceActions(rows, heroId);
+            PlanTitleText = smith == null ? string.Empty : OverviewTextRenderer.PlanTitle(smith.Name);
+            PlanStaminaText = smith == null ? string.Empty : OverviewTextRenderer.PlanStamina(Math.Max(0, smith.StaminaNow - smith.StaminaAfter), smith.StaminaNow);
             HasNoActions = rows.Count == 0;
             EmptyActionsText = _presentation.Smiths.Count == 0 ? OverviewTextRenderer.NoSmiths : OverviewTextRenderer.NoActionsForSmith;
         }

@@ -52,7 +52,7 @@
                       <Children>
                         <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight">
                           <Children>
-                            <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="24" VerticalAlignment="Center" Text="@SmeltShareText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Left" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="340" MarginRight="16" VerticalAlignment="Center" Text="@SmeltShareText" Brush="Popup.Description.Text" Brush.TextHorizontalAlignment="Left" />
                             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="42" VerticalAlignment="Center">
                               <Children>
                                 <SliderWidget Id="SmeltShareSlider" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="338" HorizontalAlignment="Center" VerticalAlignment="Center" Filler="Filler" Handle="SliderHandle" MaxValueInt="100" MinValueInt="0" ValueInt="@SmeltSharePercent" IsDiscrete="true" DiscreteIncrementInterval="5" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" DoNotUpdateHandleSize="true">

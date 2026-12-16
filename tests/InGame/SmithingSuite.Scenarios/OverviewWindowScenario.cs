@@ -910,6 +910,8 @@ namespace SmithingSuite.Scenarios
             }
 
             int original = vm.SmeltSharePercent;
+            float? firstLeft = null;
+            float maxShift = 0f;
             try
             {
                 foreach (KeyValuePair<string, int> position in new[] { new KeyValuePair<string, int>("min", 0), new KeyValuePair<string, int>("mid", 50), new KeyValuePair<string, int>("max", 100) })
@@ -918,6 +920,8 @@ namespace SmithingSuite.Scenarios
                     yield return ScenarioStep.Ticks(3);
                     float ratio = position.Value / 100f;
                     float sliderLeft = slider.GlobalPosition.X;
+                    firstLeft = firstLeft ?? sliderLeft;
+                    maxShift = Math.Max(maxShift, Math.Abs(sliderLeft - firstLeft.Value));
                     float width = slider.Size.X;
                     float trackLeft = track.GlobalPosition.X;
                     float trackRight = trackLeft + track.Size.X;
@@ -941,6 +945,9 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
                 }
+
+                // The label is fixed-width: the slider must not move sideways when the value (and so the label text) changes.
+                ctx.Check(prefix + ".stays-put", maxShift <= 1.5f, "the slider keeps its x position at 0, 50 and 100 %", "max shift " + maxShift.ToString("0.0") + " px");
             }
             finally
             {

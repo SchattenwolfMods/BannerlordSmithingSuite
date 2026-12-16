@@ -374,7 +374,7 @@ namespace SmithingSuite.Scenarios
         }
 
         /// <summary>What O3 says must be unchanged by a window that is opened from a town menu option and closed again.</summary>
-        private sealed class OpenState
+        internal sealed class OpenState
         {
             public string MenuId;
             public CampaignTimeControlMode TimeMode;
@@ -425,7 +425,7 @@ namespace SmithingSuite.Scenarios
             CheckCraftingAfterClose(ctx, prefix);
         }
 
-        private sealed class ScreenRef
+        internal sealed class ScreenRef
         {
             public SmithyOverviewScreen Screen;
             public OpenState State;

@@ -129,6 +129,7 @@ namespace SmithingSuite.Scenarios
 
             int shareBefore = settings.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
+            var refinePin = new RefinePolicyPin(settings);
             var stamina = new SoloSmithStamina(crafting, smiths);
             var stash = new SmithingInputStash(roster, SmeltScenarioSupport.GetCraftingMaterials(smithingModel));
             try
@@ -142,6 +143,7 @@ namespace SmithingSuite.Scenarios
 
                 settings.SmeltStaminaSharePercent = SmeltSharePercent;
                 settings.MaxSmeltValue = 0;
+                refinePin.Pin();
                 SmithingSuiteMcmSettings.Apply();
 
                 // --- (a) no wood, no charcoal ------------------------------------------------
@@ -243,6 +245,7 @@ namespace SmithingSuite.Scenarios
                 {
                     settings.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
+                    refinePin.Restore();
                     SmithingSuiteMcmSettings.Apply();
                 });
             }

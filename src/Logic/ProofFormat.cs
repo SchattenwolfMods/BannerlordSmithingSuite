@@ -70,9 +70,9 @@ namespace SmithingSuite.Logic
             return value ? "on" : "off";
         }
 
-        /// <summary>"RUN source=menu-auto settlement=Epicrotea share=50 smiths="Arya 80/100, Bo 12/90" leftout=2".</summary>
+        /// <summary>"RUN source=menu-auto settlement=Epicrotea share=50 smiths="Arya 80/100, Bo 12/90" leftout=2 goal=balanced target=10 reserve=5".</summary>
         public static string RunStart(string timestamp, string source, string settlement, int sharePercent,
-            IEnumerable<SmithSnapshot> smiths, int leftOutStacks)
+            IEnumerable<SmithSnapshot> smiths, int leftOutStacks, RefinePolicy policy = null)
         {
             var list = new List<string>();
             foreach (SmithSnapshot smith in smiths ?? new SmithSnapshot[0])
@@ -80,18 +80,44 @@ namespace SmithingSuite.Logic
                 list.Add(smith.Name + " " + Int(smith.Stamina) + "/" + Int(smith.MaxStamina));
             }
 
-            return Line(timestamp, "RUN", "source", source, "settlement", settlement,
+            var kv = new List<string>
+            {
+                "source", source, "settlement", settlement,
                 "share", Int(sharePercent),
                 "smiths", string.Join(", ", list),
-                "leftout", Int(leftOutStacks));
+                "leftout", Int(leftOutStacks),
+            };
+
+            if (policy != null)
+            {
+                kv.Add("goal");
+                kv.Add(policy.Goal == RefineGoal.Balanced ? "balanced" : "highest");
+                kv.Add("target");
+                kv.Add(Int(policy.TargetPerTier));
+                kv.Add("reserve");
+                kv.Add(Int(policy.CharcoalReserve));
+            }
+
+            return Line(timestamp, "RUN", kv.ToArray());
         }
 
         /// <summary>One grouped action line: "SMELT hero=Arya item="Iron Sword" x=3 stamina=80-&gt;65" (tag SMELT or REFINE).</summary>
-        public static string ActionGroup(string timestamp, string tag, string hero, string what, int count, int staminaBefore, int staminaAfter)
+        public static string ActionGroup(string timestamp, string tag, string hero, string what, int count, int staminaBefore, int staminaAfter,
+            RefineWhy why = null)
         {
-            return Line(timestamp, tag, "hero", hero, tag == "SMELT" ? "item" : "recipe", what,
+            var kv = new List<string>
+            {
+                "hero", hero, tag == "SMELT" ? "item" : "recipe", what,
                 "x", Int(count),
-                "stamina", Int(staminaBefore) + "->" + Int(staminaAfter));
+                "stamina", Int(staminaBefore) + "->" + Int(staminaAfter),
+            };
+
+            if (why != null)
+            {
+                why.AppendTo(kv);
+            }
+
+            return Line(timestamp, tag, kv.ToArray());
         }
 
         /// <summary>

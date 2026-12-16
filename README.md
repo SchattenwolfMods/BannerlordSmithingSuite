@@ -78,11 +78,23 @@ There is no Workshop or Nexus release yet — build from source until the first 
 ## Settings
 
 Configured via MCM, in four groups: **General** switches the proof log (default on) and the verbose developer log on or off. **Production**
-controls how a smith's crafting stamina is split between smelting and refining, and an optional
-value limit above which weapons are never smelted (0 = off). **Travel** toggles
+controls how a smith's crafting stamina is split between smelting and refining, an optional
+value limit above which weapons are never smelted (0 = off), and how refining is balanced
+(see the table below). **Travel** toggles
 optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
 exposes the axis weights (speed vs reach vs damage vs value) and the search budget the optimizer
 uses — these weights are a labelled opinion, not engine truth.
+
+| Production setting | Default | Range | Effect |
+| --- | --- | --- | --- |
+| Smelt Stamina Share | 50 | 0-100 | Share of each smith's stamina spent on smelting first; 0 turns smelting off. |
+| Max Smelt Value | 0 | 0-100000 | Weapons worth this much or more are never smelted; 0 = off. |
+| Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then refine the surplus upward. Off: highest tier first. |
+| Target Bars per Tier | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) Balanced Refining aims for; no step takes a tier below it. |
+| Charcoal Reserve | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |
+
+By design, Balanced Refining does not raise a tier whose input tier sits exactly at its target when there is no ore (or other
+raw material) to raise that input tier from: taking the input below its target would just move the shortage.
 
 ## Logs
 
@@ -96,8 +108,8 @@ rotated to `.old`). Errors (`[ERROR]`) and a session header are always written, 
 ```
 
 With **Proof log** on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
-what worked: `RUN` (start of a run: source, settlement, share, smiths with stamina, left-out stacks), `SMELT` /
-`REFINE` (per smith and item or recipe, `x=N`, stamina before->after), `RUN-END` (counts, stamina spent,
+what worked: `RUN` (start of a run: source, settlement, share, smiths with stamina, left-out stacks, refine goal, target and reserve), `SMELT` /
+`REFINE` (per smith and item or recipe, `x=N`, stamina before->after, and `why=` the planner chose it), `RUN-END` (counts, stamina spent,
 changed materials, a stable `reason=` code - `stale`, `nothing`, `left-out`, `refused`, `failed`, `aborted` - and
 the text the player saw; a run that threw says `aborted=yes` with the actions done before the failure and the
 measured material change), `UI`, `SLIDER`, `ADVISOR` (clicks and results; a button line says `result=clicked`,

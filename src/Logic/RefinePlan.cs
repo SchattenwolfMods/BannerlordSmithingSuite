@@ -18,11 +18,15 @@ namespace SmithingSuite.Logic
         /// </summary>
         public RefineRoutingReason Reason { get; }
 
-        public RefineAction(string heroId, int formulaIndex, RefineRoutingReason reason)
+        /// <summary>Why the planner chose this step (SPEC-SLICE15 AC4); null when the caller gave none.</summary>
+        public RefineWhy Why { get; }
+
+        public RefineAction(string heroId, int formulaIndex, RefineRoutingReason reason, RefineWhy why = null)
         {
             HeroId = heroId;
             FormulaIndex = formulaIndex;
             Reason = reason;
+            Why = why;
         }
     }
 

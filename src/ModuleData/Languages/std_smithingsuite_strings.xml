@@ -105,6 +105,12 @@
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="The share of each smith's crafting stamina spent on smelting first; the remainder goes to refining, and stamina left after refining is used for more smelting. 0 turns smelting off." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Max Smelt Value" />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Locked items, items you made yourself and items of Fine quality or better are never smelted. This adds a value cap: items worth this much or more are kept too. 0 turns the cap off." />
+    <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Balanced Refining" />
+    <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. Off: refining always makes the highest tier it can first." />
+    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Target Bars per Tier" />
+    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. Once every tier has this many, the surplus is refined upward, never taking a tier below the target." />
+    <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Charcoal Reserve" />
+    <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Charcoal that automatic smelting and refining always leave in stock, so you can still craft. Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it." />
 
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Recover Stamina While Travelling" />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="When enabled, heroes in your own party also recover crafting stamina while travelling between settlements, not just inside one. Never affects AI-controlled parties." />
@@ -222,6 +228,7 @@
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nothing to smelt: smelting may use {SHARE}% of each smith&#x27;s stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}." />
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}." />
     <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nothing to refine: the best smith has {STAMINA} stamina, the cheapest refine needs {COST} including the charcoal for it." />
+    <string id="SmithingSuite_Overview_Gap_ReserveNote" text="{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options)." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nothing to refine: {RECIPE} needs {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (you have {HAVE})" />

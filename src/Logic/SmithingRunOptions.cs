@@ -19,10 +19,17 @@ namespace SmithingSuite.Logic
         /// <summary>Guard rules for both smelt phases. Never null.</summary>
         public SmeltGuardRules GuardRules { get; }
 
-        public SmithingRunOptions(int smeltSharePercent, SmeltGuardRules guardRules)
+        /// <summary>
+        /// Refine goal, per-tier target and charcoal reserve (SPEC-SLICE15). Never null; defaults to
+        /// <see cref="RefinePolicy.HighestTier"/>, the behaviour before Slice 15.
+        /// </summary>
+        public RefinePolicy Refine { get; }
+
+        public SmithingRunOptions(int smeltSharePercent, SmeltGuardRules guardRules, RefinePolicy refine = null)
         {
             SmeltSharePercent = smeltSharePercent;
             GuardRules = guardRules ?? SmeltGuardRules.Default;
+            Refine = refine ?? RefinePolicy.HighestTier;
         }
     }
 }

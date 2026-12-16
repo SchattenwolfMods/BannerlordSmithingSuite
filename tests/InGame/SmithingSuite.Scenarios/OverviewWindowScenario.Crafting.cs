@@ -47,7 +47,7 @@ namespace SmithingSuite.Scenarios
         }
 
         // The footer Close button (or, when cornerClose, the corner one); executes nothing.
-        private static IEnumerable<ScenarioStep> CloseByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen, bool cornerClose)
+        internal static IEnumerable<ScenarioStep> CloseByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen, bool cornerClose)
         {
             return PressOverview(ctx, prefix + ".click-close", screen, cornerClose ? "CornerCloseButton" : "CloseButton", true);
         }
@@ -132,7 +132,7 @@ namespace SmithingSuite.Scenarios
         /// polls for the overview screen with its data source and layer. Throws when the button is missing or unusable: there
         /// is no fallback to SmithyOverviewScreen.Open.
         /// </summary>
-        private static IEnumerable<ScenarioStep> OpenOverviewByClick(IScenarioContext ctx, string prefix, ScreenRef holder)
+        internal static IEnumerable<ScenarioStep> OpenOverviewByClick(IScenarioContext ctx, string prefix, ScreenRef holder)
         {
             holder.Screen = null;
             var crafting = new CraftingRef();

@@ -142,6 +142,8 @@
     <Compile Include="Logic\SmeltPlanner.cs" />
     <Compile Include="Logic\SmeltRoutingReason.cs" />
     <Compile Include="Logic\RefinePlan.cs" />
+    <Compile Include="Logic\RefinePolicy.cs" />
+    <Compile Include="Logic\RefineWhy.cs" />
     <Compile Include="Logic\RefinePlanner.cs" />
     <Compile Include="Logic\RefineRouting.cs" />
     <Compile Include="Logic\RefineRoutingReason.cs" />

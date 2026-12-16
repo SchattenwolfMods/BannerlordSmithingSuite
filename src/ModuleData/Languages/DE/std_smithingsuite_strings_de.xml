@@ -90,6 +90,12 @@
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. Bereich 0-100 %. 0 schaltet das Einschmelzen ab." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Maximaler Einschmelzwert" />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Gesperrte Gegenstände, selbst hergestellte Gegenstände und Gegenstände mit feiner Qualität oder besser werden nie eingeschmolzen. Dies fügt eine Wertgrenze hinzu: Gegenstände ab diesem Wert bleiben ebenfalls erhalten. 0 schaltet die Grenze ab." />
+    <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Ausgewogenes Veredeln" />
+    <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="An: Das Veredeln hebt zuerst die niedrigste Eisenstufe unter ihrem Ziel an, sodass jede Stufe für das Schmieden vorrätig ist. Aus: Das Veredeln stellt immer zuerst die höchste mögliche Stufe her." />
+    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Zielbarren pro Stufe" />
+    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="Bei ausgewogenem Veredeln: Wie viele Barren jeder Eisenstufe (Rohes Eisen bis Thamaskene-Stahl) das Veredeln anstrebt. Haben alle Stufen so viele, wird der Überschuss weiter nach oben veredelt, ohne eine Stufe unter das Ziel zu drücken." />
+    <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Holzkohle-Reserve" />
+    <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Holzkohle, die automatisches Einschmelzen und Veredeln immer im Bestand lassen, damit du weiter schmieden kannst. Hartholz wird zuerst bis zu dieser Menge zu Holzkohle veredelt. 0 stellt Holzkohle nur her, wenn ein Schritt sie braucht." />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Ausdauer beim Reisen erholen" />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="Wenn aktiv, erholen Helden in deiner eigenen Gruppe auch beim Reisen zwischen Siedlungen Schmiedeausdauer, nicht nur innerhalb einer Siedlung. Betrifft nie KI-gesteuerte Gruppen." />
     <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Erholungsrate beim Reisen" />
@@ -203,6 +209,7 @@
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nichts einzuschmelzen: Einschmelzen darf {SHARE} % der Ausdauer jedes Schmieds verbrauchen; der Schmied, dem am wenigsten fehlt, hat davon {BUDGET}, ein Einschmelzen braucht {NEEDED}." />
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nichts zu veredeln: Kein Schmied hat genug Ausdauer - der beste Schmied hat {STAMINA}, das billigste Veredeln kostet {COST}." />
     <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nichts zu veredeln: Der beste Schmied hat {STAMINA} Ausdauer, das billigste Veredeln braucht {COST} samt der Holzkohle dafür." />
+    <string id="SmithingSuite_Overview_Gap_ReserveNote" text="{RESERVE} {CHARCOAL} bleiben als Reserve erhalten (siehe Mod-Optionen)." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nichts zu veredeln: {RECIPE} braucht {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (du hast {HAVE})" />

@@ -93,6 +93,7 @@ namespace SmithingSuite.Scenarios
             ItemRoster roster = MobileParty.MainParty.ItemRoster;
             int shareBefore = settings.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
+            var refinePin = new RefinePolicyPin(settings);
             var stash = new SmithingInputStash(roster, SmeltScenarioSupport.GetCraftingMaterials(smithingModel));
             try
             {
@@ -115,6 +116,7 @@ namespace SmithingSuite.Scenarios
 
                 settings.SmeltStaminaSharePercent = SmeltSharePercent;
                 settings.MaxSmeltValue = 0;
+                refinePin.Pin();
                 SmithingSuiteMcmSettings.Apply();
 
                 int smeltablesBefore = SmeltScenarioSupport.CountSmeltables(roster);
@@ -210,6 +212,7 @@ namespace SmithingSuite.Scenarios
                 {
                     settings.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
+                    refinePin.Restore();
                     SmithingSuiteMcmSettings.Apply();
                 });
             }

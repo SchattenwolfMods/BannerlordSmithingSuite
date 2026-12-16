@@ -20,6 +20,9 @@ namespace SmithingSuite.Logic
             public int Count;
             public int StaminaBefore;
             public int StaminaAfter;
+
+            /// <summary>Why the refines of this group were made; null for smelts or when unknown.</summary>
+            public RefineWhy Why;
         }
 
         private readonly Dictionary<string, int> _stamina = new Dictionary<string, int>();
@@ -64,7 +67,7 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>Records one performed action of <paramref name="smith"/> (the snapshot it was planned with).</summary>
-        public void Add(SmithSnapshot smith, bool isSmelt, string what)
+        public void Add(SmithSnapshot smith, bool isSmelt, string what, RefineWhy why = null)
         {
             int before;
             if (!_stamina.TryGetValue(smith.HeroId, out before))
@@ -76,16 +79,21 @@ namespace SmithingSuite.Logic
             _stamina[smith.HeroId] = after;
 
             Group last;
-            if (_last.TryGetValue(smith.HeroId, out last) && last.IsSmelt == isSmelt && last.What == what)
+            if (_last.TryGetValue(smith.HeroId, out last) && last.IsSmelt == isSmelt && last.What == what && SameWhy(last.Why, why))
             {
                 last.Count++;
                 last.StaminaAfter = after;
                 return;
             }
 
-            last = new Group { IsSmelt = isSmelt, HeroName = smith.Name, What = what, Count = 1, StaminaBefore = before, StaminaAfter = after };
+            last = new Group { IsSmelt = isSmelt, HeroName = smith.Name, What = what, Count = 1, StaminaBefore = before, StaminaAfter = after, Why = why };
             _last[smith.HeroId] = last;
             _groups.Add(last);
+        }
+
+        private static bool SameWhy(RefineWhy a, RefineWhy b)
+        {
+            return a == null || b == null ? a == b : a.FoldKey == b.FoldKey;
         }
 
         public IEnumerable<string> Format(string timestamp)
@@ -93,7 +101,7 @@ namespace SmithingSuite.Logic
             foreach (Group group in _groups)
             {
                 yield return ProofFormat.ActionGroup(timestamp, group.IsSmelt ? "SMELT" : "REFINE",
-                    group.HeroName, group.What, group.Count, group.StaminaBefore, group.StaminaAfter);
+                    group.HeroName, group.What, group.Count, group.StaminaBefore, group.StaminaAfter, group.Why);
             }
         }
     }

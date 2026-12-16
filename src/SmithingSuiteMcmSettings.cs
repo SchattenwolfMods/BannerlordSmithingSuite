@@ -76,6 +76,24 @@ namespace SmithingSuite
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int MaxSmeltValue { get; set; } = 0;
 
+        [SettingPropertyBool("{=SmithingSuite_Mcm_RefineBalanced_Name}Balanced Refining", Order = 2, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_RefineBalanced_Hint}On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. " +
+                "Off: refining always makes the highest tier it can first.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public bool RefineBalanced { get; set; } = true;
+
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_TargetBarsPerTier_Name}Target Bars per Tier", 0, 100, "0", Order = 3, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_TargetBarsPerTier_Hint}With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. " +
+                "Once every tier has this many, the surplus is refined upward, never taking a tier below the target.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int TargetBarsPerTier { get; set; } = 10;
+
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_CharcoalReserve_Name}Charcoal Reserve", 0, 50, "0", Order = 4, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_CharcoalReserve_Hint}Charcoal that automatic smelting and refining always leave in stock, so you can still craft. " +
+                "Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int CharcoalReserve { get; set; } = 5;
+
         // --- Travel -------------------------------------------------------
 
         [SettingPropertyBool("{=SmithingSuite_Mcm_TravelStaminaEnabled_Name}Recover Stamina While Travelling", Order = 0, RequireRestart = false,
@@ -164,6 +182,9 @@ namespace SmithingSuite
 
             SmithingSuiteConfig.SmeltStaminaSharePercent = s.SmeltStaminaSharePercent;
             SmithingSuiteConfig.MaxSmeltValue = s.MaxSmeltValue;
+            SmithingSuiteConfig.RefineBalanced = s.RefineBalanced;
+            SmithingSuiteConfig.TargetBarsPerTier = s.TargetBarsPerTier;
+            SmithingSuiteConfig.CharcoalReserve = s.CharcoalReserve;
 
             SmithingSuiteConfig.TravelStaminaEnabled = s.TravelStaminaEnabled;
             SmithingSuiteConfig.TravelStaminaMultiplier = s.TravelStaminaMultiplier;

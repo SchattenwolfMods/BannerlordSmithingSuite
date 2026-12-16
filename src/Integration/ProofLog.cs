@@ -129,6 +129,9 @@ namespace SmithingSuite.Integration
                     "log_to_screen", ProofFormat.OnOff(SmithingSuiteConfig.LogToScreen),
                     "smelt_share", Int(SmithingSuiteConfig.SmeltStaminaSharePercent),
                     "max_smelt_value", Int(SmithingSuiteConfig.MaxSmeltValue),
+                    "refine_goal", SmithingSuiteConfig.RefineBalanced ? "balanced" : "highest",
+                    "refine_target", Int(SmithingSuiteConfig.TargetBarsPerTier),
+                    "charcoal_reserve", Int(SmithingSuiteConfig.CharcoalReserve),
                     "travel_stamina", ProofFormat.OnOff(SmithingSuiteConfig.TravelStaminaEnabled),
                     "travel_rate", ProofFormat.Number(SmithingSuiteConfig.TravelStaminaMultiplier),
                     "adv_eval_budget", Int(SmithingSuiteConfig.AdvisorEvaluationBudget),
@@ -163,7 +166,7 @@ namespace SmithingSuite.Integration
                     _runRefines = 0;
                     _runSpent = 0;
                     SmithingLog.Buffer(ProofFormat.RunStart(Now, source, settlement, preview.SmeltSharePercent,
-                        preview.Before.Smiths, CountLeftOut(preview)));
+                        preview.Before.Smiths, CountLeftOut(preview), preview.Options.Refine));
                 }
             }
             catch (Exception ex)

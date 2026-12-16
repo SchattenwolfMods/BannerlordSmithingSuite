@@ -154,7 +154,7 @@ namespace SmithingSuite.UI
                     return;
                 }
 
-                ProofLog.Event("UI", "button", "SmithingSuiteOverviewButton", "result", "opened");
+                ProofLog.Event("UI", "button", "SmithingSuiteOverviewButton", "result", "clicked");
                 behavior.OpenOverview(ranAny => RefreshCraftingScreen(ranAny));
                 SmithingLog.Line("CraftingOverviewMixin: open attempt - OpenOverview returned");
             }

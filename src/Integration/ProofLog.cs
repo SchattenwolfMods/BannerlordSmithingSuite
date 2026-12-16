@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using SmithingSuite.Advisor;
 using SmithingSuite.Logic;
+using TaleWorlds.CampaignSystem;
 
 namespace SmithingSuite.Integration
 {
@@ -19,7 +21,46 @@ namespace SmithingSuite.Integration
     {
         private static readonly DayAccumulator Day = new DayAccumulator();
 
-        public static bool Enabled => SmithingSuiteConfig.ProofLog;
+        // The run in progress: what an aborted run (Execute threw) still needs for its RUN-END line.
+        private static MaterialStock _runStockBefore;
+        private static int _runSmelts;
+        private static int _runRefines;
+        private static int _runSpent;
+
+        // One error line per session for a failing proof line, so a broken ProofLog is visible but cannot flood.
+        private static bool _failureReported;
+
+        /// <summary>
+        /// The live MCM value when the settings exist (the Apply() bridge is not always run before a UI line),
+        /// else the static config (tests, rig). Decision: <see cref="ProofGate"/>.
+        /// </summary>
+        public static bool Enabled
+        {
+            get
+            {
+                SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
+                return ProofGate.ShouldWrite(mcm == null ? (bool?)null : mcm.ProofLog, SmithingSuiteConfig.ProofLog, false);
+            }
+        }
+
+        // A diagnostics line must never break the campaign, but a dropped line must not be silent either.
+        private static void Failed(string where, Exception ex)
+        {
+            try
+            {
+                if (_failureReported)
+                {
+                    return;
+                }
+
+                _failureReported = true;
+                SmithingLog.Error("ProofLog: " + where + " failed: " + ex.GetType().Name + " " + ex.Message);
+            }
+            catch
+            {
+                // SmithingLog.Error does not throw; this only guards the flag handling.
+            }
+        }
 
         private static string Now => DateTime.Now.ToString("HH:mm:ss.fff");
 
@@ -36,9 +77,9 @@ namespace SmithingSuite.Integration
                     SmithingLog.Always(ProofFormat.Line(Now, tag, keyValues));
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // A diagnostics line must never break the campaign.
+                Failed("Event " + tag, ex);
             }
         }
 
@@ -52,6 +93,7 @@ namespace SmithingSuite.Integration
             {
                 SmithingSuiteMcmSettings.Apply();
                 Day.Reset();
+                _failureReported = false;
 
                 string version;
                 string commit;
@@ -64,6 +106,7 @@ namespace SmithingSuite.Integration
                     hasSettings ? SmithingSuiteConfig.ProofLog : (bool?)null,
                     hasSettings ? SmithingSuiteConfig.VerboseLogging : (bool?)null,
                     uiExtenderOk));
+                // Header and CONFIG are exempt from the switch (ProofGate: isHeaderOrError), so no gate call here.
                 SmithingLog.Always(ProofFormat.Line(Now, "CONFIG",
                     "proof", ProofFormat.OnOff(SmithingSuiteConfig.ProofLog),
                     "verbose", ProofFormat.OnOff(SmithingSuiteConfig.VerboseLogging),
@@ -83,9 +126,9 @@ namespace SmithingSuite.Integration
                     "mount_reach", ProofFormat.Number(ScoreWeights.MountedReachWeight),
                     "mount_handling", ProofFormat.Number(ScoreWeights.MountedHandlingWeight)));
             }
-            catch
+            catch (Exception ex)
             {
-                // A diagnostics line must never break the campaign.
+                Failed("SessionStart", ex);
             }
         }
 
@@ -99,12 +142,17 @@ namespace SmithingSuite.Integration
             {
                 if (Enabled && preview != null)
                 {
+                    _runStockBefore = preview.Before.Stock;
+                    _runSmelts = 0;
+                    _runRefines = 0;
+                    _runSpent = 0;
                     SmithingLog.Buffer(ProofFormat.RunStart(Now, source, settlement, preview.SmeltSharePercent,
-                        preview.Before.Smiths, preview.ExcludedStacks.Count));
+                        preview.Before.Smiths, CountLeftOut(preview)));
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Failed("RunStart", ex);
             }
         }
 
@@ -122,17 +170,46 @@ namespace SmithingSuite.Integration
                 {
                     SmithingLog.Buffer(line);
                 }
+
+                _runSmelts += actions.SmeltCount;
+                _runRefines += actions.RefineCount;
+                _runSpent += actions.StaminaSpent;
             }
-            catch
+            catch (Exception ex)
             {
+                Failed("RunActions", ex);
             }
         }
 
+        // Only left-out keys that name a stack of this run; a stale key (the stack is gone) matches nothing and is not counted.
+        private static int CountLeftOut(RunPreview preview)
+        {
+            var present = new HashSet<string>();
+            foreach (SmeltCandidate candidate in preview.Before.Candidates)
+            {
+                present.Add(candidate.StackKey);
+            }
+
+            int count = 0;
+            foreach (string key in preview.ExcludedStacks)
+            {
+                if (present.Contains(key))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         /// <summary>
-        /// RUN-END line and the day's totals. <paramref name="outcome"/> is null when the run threw.
-        /// <paramref name="note"/> is the text the player saw when nothing ran, stale, or the run failed (null otherwise).
+        /// RUN-END line and the day's totals. <paramref name="outcome"/> is null when the run threw while executing: the
+        /// line then says aborted, carries the actions performed before the failure and the material change measured
+        /// through <paramref name="connector"/> (guarded). <paramref name="reason"/> is the stable code
+        /// (<see cref="ProofFormat.RunEndReason"/>), <paramref name="note"/> the text the player saw when nothing ran,
+        /// stale, or the run failed (null otherwise).
         /// </summary>
-        public static void RunEnd(RunOutcome outcome, string note)
+        public static void RunEnd(RunOutcome outcome, string reason, string note, ISmithingConnector connector)
         {
             try
             {
@@ -141,10 +218,16 @@ namespace SmithingSuite.Integration
                     return;
                 }
 
+                if (outcome == null)
+                {
+                    RunEndAborted(note, connector);
+                    return;
+                }
+
                 int smelted = 0;
                 int refined = 0;
                 int spent = 0;
-                if (outcome != null && outcome.Report != null)
+                if (outcome.Report != null)
                 {
                     foreach (RunReportEntry entry in outcome.Report.Entries)
                     {
@@ -154,27 +237,52 @@ namespace SmithingSuite.Integration
                     }
                 }
 
-                bool ran = outcome != null && !outcome.IsStale;
+                bool ran = !outcome.IsStale;
                 SmithingLog.Buffer(ProofFormat.RunEnd(Now, smelted, refined, spent,
                     ran ? outcome.Planned : 0, ran ? outcome.Refused : 0,
                     ran ? outcome.MaterialsBefore : null, ran ? outcome.MaterialsAfter : null,
-                    note));
+                    reason, note));
                 if (ran)
                 {
                     Day.AddRun(smelted, refined, spent, outcome.MaterialsBefore, outcome.MaterialsAfter);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Failed("RunEnd", ex);
             }
+        }
+
+        private static void RunEndAborted(string note, ISmithingConnector connector)
+        {
+            MaterialStock after = null;
+            try
+            {
+                after = connector == null ? null : connector.GetMaterialStock();
+            }
+            catch (Exception ex)
+            {
+                // The change stays unmeasured; the line still says the run was aborted.
+                Failed("RunEnd stock read", ex);
+            }
+
+            SmithingLog.Buffer(ProofFormat.RunEndAborted(Now, _runSmelts, _runRefines, _runSpent, _runStockBefore, after, note));
+            Day.AddRun(_runSmelts, _runRefines, _runSpent, _runStockBefore, after);
         }
 
         /// <summary>Stamina one hero recovered while travelling this hour; shows up in the DAY line.</summary>
         public static void TravelRecovered(string heroId, int gain)
         {
-            if (Enabled)
+            try
             {
-                Day.AddTravel(heroId, gain);
+                if (Enabled)
+                {
+                    Day.AddTravel(heroId, gain);
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("TravelRecovered", ex);
             }
         }
 
@@ -183,14 +291,35 @@ namespace SmithingSuite.Integration
         {
             try
             {
-                string line = Day.Format(Now);
+                string line = Day.Format(Now, ClosedDay());
                 if (line != null && Enabled)
                 {
                     SmithingLog.Always(line);
                 }
             }
+            catch (Exception ex)
+            {
+                Failed("WriteDay", ex);
+            }
+        }
+
+        // The campaign day the daily tick closes: the tick fires when the new day begins, so the hour before it is
+        // the last hour of the closed day ("Y1084-S2-D5" = year, season index, day of season). "?" outside a campaign.
+        private static string ClosedDay()
+        {
+            try
+            {
+                if (Campaign.Current == null)
+                {
+                    return "?";
+                }
+
+                CampaignTime closed = CampaignTime.Now - CampaignTime.Hours(1f);
+                return "Y" + Int(closed.GetYear) + "-S" + Int((int)closed.GetSeasonOfYear) + "-D" + Int(closed.GetDayOfSeason + 1);
+            }
             catch
             {
+                return "?";
             }
         }
 

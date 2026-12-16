@@ -110,45 +110,60 @@ namespace SmithingSuite.Scenarios
         // process (between its start and now); across midnight any time is accepted.
         private static void CheckSessionStartLine(IScenarioContext ctx)
         {
-            string log = ReadFrom(0) ?? string.Empty;
-            const string Marker = " commit=";
-            int at = log.LastIndexOf(Marker, StringComparison.Ordinal);
-            string line = null;
-            bool fresh = false;
-            if (at >= 0)
-            {
-                int lineStart = log.LastIndexOf('\n', at) + 1;
-                int lineEnd = log.IndexOf('\n', at);
-                line = (lineEnd < 0 ? log.Substring(lineStart) : log.Substring(lineStart, lineEnd - lineStart)).Trim();
-                TimeSpan written;
-                if (line.Length > 13 && line[0] == '[' && TimeSpan.TryParse(line.Substring(1, 12), out written))
-                {
-                    TimeSpan processStart = System.Diagnostics.Process.GetCurrentProcess().StartTime.TimeOfDay - TimeSpan.FromSeconds(1);
-                    TimeSpan now = DateTime.Now.TimeOfDay + TimeSpan.FromSeconds(1);
-                    fresh = processStart <= now ? written >= processStart && written <= now : true;
-                }
-            }
+            string line;
+            int lineEnd;
+            bool fresh = LastSessionHeader(ReadFrom(0) ?? string.Empty, out line, out lineEnd);
 
             ctx.Check("log.session-start-line", line != null && line.Contains("SmithingSuite ") && line.Contains(" proof=") && line.Contains(" verbose=")
                     && line.Contains(" UIExtenderEx=") && !line.Contains(LogMarkers.ErrorTag) && fresh,
                 "the log holds a 'SmithingSuite <version> commit=... proof=... verbose=... UIExtenderEx=...' header line written by this game process", line ?? "no such line");
         }
 
-        // AC1: the CONFIG line follows the session header; with the default config the proof log is on.
+        // The last session header line of the log (the one with " commit="), its end offset, and whether its time of day
+        // is from this game process (between its start and now; across midnight any time is accepted).
+        private static bool LastSessionHeader(string log, out string line, out int lineEnd)
+        {
+            const string Marker = " commit=";
+            line = null;
+            lineEnd = -1;
+            int at = log.LastIndexOf(Marker, StringComparison.Ordinal);
+            if (at < 0)
+            {
+                return false;
+            }
+
+            int lineStart = log.LastIndexOf('\n', at) + 1;
+            lineEnd = log.IndexOf('\n', at);
+            line = (lineEnd < 0 ? log.Substring(lineStart) : log.Substring(lineStart, lineEnd - lineStart)).Trim();
+            TimeSpan written;
+            if (line.Length > 13 && line[0] == '[' && TimeSpan.TryParse(line.Substring(1, 12), out written))
+            {
+                TimeSpan processStart = System.Diagnostics.Process.GetCurrentProcess().StartTime.TimeOfDay - TimeSpan.FromSeconds(1);
+                TimeSpan now = DateTime.Now.TimeOfDay + TimeSpan.FromSeconds(1);
+                return processStart <= now ? written >= processStart && written <= now : true;
+            }
+
+            return false;
+        }
+
+        // AC1: the CONFIG line directly follows this process's session header (same freshness rule as the header
+        // check); with the default config the proof log is on.
         private static void CheckConfigLine(IScenarioContext ctx)
         {
             string log = ReadFrom(0) ?? string.Empty;
-            string line = null;
-            foreach (string candidate in log.Split('\n'))
+            string header;
+            int headerEnd;
+            bool fresh = LastSessionHeader(log, out header, out headerEnd);
+            string next = null;
+            if (fresh && headerEnd >= 0 && headerEnd + 1 < log.Length)
             {
-                if (candidate.Contains("[PROOF] CONFIG "))
-                {
-                    line = candidate.Trim();
-                }
+                int nextEnd = log.IndexOf('\n', headerEnd + 1);
+                next = (nextEnd < 0 ? log.Substring(headerEnd + 1) : log.Substring(headerEnd + 1, nextEnd - headerEnd - 1)).Trim();
             }
 
-            ctx.Check("log.config-line", line != null && line.Contains(" proof=on"),
-                "the log holds a '[PROOF] CONFIG ... proof=on ...' line (default config: proof log on)", line ?? "no CONFIG line");
+            ctx.Check("log.config-line", next != null && next.Contains("[PROOF] CONFIG ") && next.Contains(" proof=on"),
+                "the line right after this process's session header is '[PROOF] CONFIG ... proof=on ...' (default config: proof log on)",
+                next ?? (fresh ? "no line after the header" : "no fresh session header"));
         }
 
         // AC5: with the switch off a proof event appends nothing. Both the static config and the MCM instance value are set
@@ -174,7 +189,13 @@ namespace SmithingSuite.Scenarios
                 afterOff = GetLogLength();
 
                 // Control: the same call with the switch on does append, so "nothing appended" is not an unreadable log.
+                // Both switches on: the gate reads the live MCM value first, the config as fallback.
                 SmithingSuiteConfig.ProofLog = true;
+                if (mcm != null)
+                {
+                    mcm.ProofLog = true;
+                }
+
                 ProofLog.Event("UI", "button", "rig-gate-probe", "result", "control line");
                 afterOn = GetLogLength();
             }

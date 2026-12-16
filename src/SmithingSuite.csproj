@@ -121,6 +121,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Logic\LogMarkers.cs" />
     <Compile Include="Logic\MaterialNames.cs" />
+    <Compile Include="Logic\ProofGate.cs" />
     <Compile Include="Logic\ProofFormat.cs" />
     <Compile Include="Logic\ProofActionLog.cs" />
     <Compile Include="Logic\DayAccumulator.cs" />
@@ -215,16 +216,22 @@
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Embeds the short git commit as AssemblyInformationalVersion ("1.0.0+abc1234") so the session header of the
-       log names the exact build. Without git, outside a repository or on any failure it is "1.0.0+unknown";
-       the build never fails because of it. -->
+       log names the exact build; "+abc1234-dirty" when tracked files differ from HEAD (untracked files are
+       ignored), so a log from a build with uncommitted edits cannot pass for the commit. Without git, outside a
+       repository or on any failure it is "1.0.0+unknown"; the build never fails because of it. -->
   <Target Name="GenerateCommitVersion" BeforeTargets="CoreCompile">
-    <Exec Command="git rev-parse --short HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" ContinueOnError="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+    <Exec Command="git rev-parse --short HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" ContinueOnError="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_GitShortHash" />
       <Output TaskParameter="ExitCode" PropertyName="_GitExitCode" />
+    </Exec>
+    <Exec Command="git status --porcelain --untracked-files=no" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" ContinueOnError="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_GitStatusLine" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitStatusExitCode" />
     </Exec>
     <PropertyGroup>
       <_CommitHash>unknown</_CommitHash>
       <_CommitHash Condition="'$(_GitExitCode)' == '0' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitShortHash)', '^[0-9a-f]{4,40}$'))">$(_GitShortHash)</_CommitHash>
+      <_CommitHash Condition="'$(_CommitHash)' != 'unknown' And '$(_GitStatusExitCode)' == '0' And @(_GitStatusLine->Count()) &gt; 0">$(_CommitHash)-dirty</_CommitHash>
       <_CommitVersionFile>$(IntermediateOutputPath)SmithingSuite.CommitVersion.g.cs</_CommitVersionFile>
     </PropertyGroup>
     <MakeDir Directories="$(IntermediateOutputPath)" />

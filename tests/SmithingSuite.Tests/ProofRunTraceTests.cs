@@ -66,5 +66,30 @@ namespace SmithingSuite.Tests
             Assert.Null(outcome.MaterialsAfter);
             Assert.True(outcome.Report.NothingHappened);
         }
+
+        [Fact]
+        public void Execute_that_throws_mid_run_still_hands_out_the_actions_performed_before_the_failure()
+        {
+            var smith = new SmithSnapshot("hero-1", "Arya", 100, 100, 10, 0, null);
+            var connector = new SmithingRunTests.FakeSmithingConnector(
+                new[] { smith },
+                new[] { new SmeltCandidate("sword", "Iron Sword", 3, false) },
+                TestStock.AmpleCharcoal(),
+                smeltShouldSucceed: (hero, stack, call) =>
+                {
+                    if (call == 3)
+                    {
+                        throw new System.InvalidOperationException("engine failure");
+                    }
+
+                    return true;
+                });
+            var trace = new CapturingTrace();
+            RunPreview preview = SmithingRun.Preview(connector, new SmithingRunOptions(100, SmeltGuardRules.Default), trace);
+
+            Assert.Throws<System.InvalidOperationException>(() => SmithingRun.Execute(connector, preview, trace));
+
+            Assert.Equal(new[] { "[00:00:00.000] [PROOF] SMELT hero=Arya item=\"Iron Sword\" x=2 stamina=100->80" }, trace.Lines.ToArray());
+        }
     }
 }

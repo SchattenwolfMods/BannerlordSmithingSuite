@@ -202,9 +202,19 @@ namespace SmithingSuite.Logic
 
             trace.Section("EXECUTE");
             var names = new ActionNames(preview.Before);
-            ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
-            MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions, execution.Actions, names));
-            ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
+            try
+            {
+                ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
+                MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions, execution.Actions, names));
+                ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
+            }
+            catch
+            {
+                // The party already changed by the actions performed so far: hand them to the trace (the proof log's
+                // SMELT/REFINE lines) before the failure propagates, so the log shows what really happened.
+                trace.ActionsPerformed(execution.Actions);
+                throw;
+            }
 
             execution.Executed = SumValues(execution.Smelted) + SumValues(execution.Refined);
             return execution;

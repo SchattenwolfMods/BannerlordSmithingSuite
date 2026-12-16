@@ -475,6 +475,7 @@ namespace SmithingSuite.UI.Overview
             string status = string.Empty;
             RunOutcome outcome = null;
             RunPreview proofPreview = _preview;
+            bool failed = false;
             try
             {
                 SmithingSuiteMcmSettings.Apply();
@@ -497,13 +498,15 @@ namespace SmithingSuite.UI.Overview
             catch (Exception ex)
             {
                 SmithingLog.Error("SmithyOverviewVM.ExecuteRun: run failed with an unexpected exception - " + ex);
+                failed = true;
                 status = OverviewTextRenderer.StatusFailed;
             }
             finally
             {
                 // The status line is the text the player sees; kept as the note only when nothing ran or the run failed.
                 bool ranSomething = outcome != null && !outcome.IsStale && !outcome.Report.NothingHappened;
-                ProofLog.RunEnd(outcome, ranSomething ? null : status);
+                // A null outcome means Execute threw: RUN-END says aborted and measures the party's stock.
+                ProofLog.RunEnd(outcome, ProofFormat.RunEndReason(outcome, failed, false), ranSomething ? null : status, _connector);
                 SmithingLog.EndRun();
             }
 

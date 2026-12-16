@@ -82,7 +82,7 @@ namespace SmithingSuite.Tests
             MaterialStock before = TestStock.Of((2, 10), (8, 4), (7, 5));
             MaterialStock after = TestStock.Of((2, 12), (8, 3), (7, 5));
 
-            string line = ProofFormat.RunEnd(Ts, 3, 2, 40, 5, 0, before, after, null);
+            string line = ProofFormat.RunEnd(Ts, 3, 2, 40, 5, 0, before, after, null, null);
 
             Assert.Equal("[08:00:00.000] [PROOF] RUN-END smelted=3 refined=2 spent=40 planned=5 refused=0 mats=Iron2:10->12,Charcoal:4->3", line);
         }
@@ -90,9 +90,108 @@ namespace SmithingSuite.Tests
         [Fact]
         public void RunEnd_without_a_run_carries_the_reason_the_player_saw_and_no_materials()
         {
-            string line = ProofFormat.RunEnd(Ts, 0, 0, 0, 0, 0, null, null, "Nothing to do this time.");
+            string line = ProofFormat.RunEnd(Ts, 0, 0, 0, 0, 0, null, null, "nothing", "Nothing to do this time.");
 
-            Assert.Equal("[08:00:00.000] [PROOF] RUN-END smelted=0 refined=0 spent=0 planned=0 refused=0 note=\"Nothing to do this time.\"", line);
+            Assert.Equal("[08:00:00.000] [PROOF] RUN-END smelted=0 refined=0 spent=0 planned=0 refused=0 reason=nothing note=\"Nothing to do this time.\"", line);
+        }
+
+        [Fact]
+        public void RunEndAborted_says_aborted_with_the_performed_actions_and_the_measured_material_change()
+        {
+            string line = ProofFormat.RunEndAborted(Ts, 2, 1, 25, TestStock.Of((2, 10), (8, 4)), TestStock.Of((2, 12), (8, 3)), "The run failed.");
+
+            Assert.Equal("[08:00:00.000] [PROOF] RUN-END aborted=yes smelted=2 refined=1 spent=25 mats=Iron2:10->12,Charcoal:4->3 reason=aborted note=\"The run failed.\"", line);
+        }
+
+        [Fact]
+        public void RunEndAborted_without_a_measurable_stock_has_no_mats()
+        {
+            string line = ProofFormat.RunEndAborted(Ts, 0, 0, 0, TestStock.Of((2, 10)), null, "x");
+
+            Assert.DoesNotContain("mats=", line);
+            Assert.Contains("aborted=yes", line);
+        }
+
+        private static RunOutcome Ran(int smelted, int refused, bool nothing)
+        {
+            var smith = new SmithSnapshot("h1", "Arya", 100, 100, 10, 0, null);
+            var connector = new SmithingRunTests.FakeSmithingConnector(
+                new[] { smith }, nothing ? new SmeltCandidate[0] : new[] { new SmeltCandidate("sword", "Iron Sword", 1, false) }, TestStock.AmpleCharcoal());
+            RunOutcome outcome = SmithingRun.Execute(
+                connector, SmithingRun.Preview(connector, new SmithingRunOptions(100, SmeltGuardRules.Default), new SmithingRunTests.NoOpTrace()),
+                new SmithingRunTests.NoOpTrace());
+            return outcome;
+        }
+
+        [Fact]
+        public void RunEndReason_maps_every_ending_to_a_stable_code()
+        {
+            RunOutcome done = Ran(1, 0, false);
+            RunOutcome nothing = Ran(0, 0, true);
+
+            Assert.Equal("aborted", ProofFormat.RunEndReason(null, false, false));
+            Assert.Equal("stale", ProofFormat.RunEndReason(RunOutcome.Stale, false, false));
+            Assert.Equal("failed", ProofFormat.RunEndReason(done, true, false));
+            Assert.Null(ProofFormat.RunEndReason(done, false, false));
+            Assert.Equal("nothing", ProofFormat.RunEndReason(nothing, false, false));
+            Assert.Equal("left-out", ProofFormat.RunEndReason(nothing, false, true));
+        }
+
+        [Fact]
+        public void RunEndReason_names_refused_when_the_game_refused_planned_actions()
+        {
+            var smith = new SmithSnapshot("h1", "Arya", 100, 100, 10, 0, null);
+            RunReport report = RunReport.From(new[] { smith }, new SmithSnapshot[0], new System.Collections.Generic.Dictionary<string, int>(), new System.Collections.Generic.Dictionary<string, int>())
+                .WithActionCounts(2, 2);
+            RunOutcome outcome = RunOutcome.Done(report, 2, 0);
+
+            Assert.Equal("refused", ProofFormat.RunEndReason(outcome, false, true));
+        }
+
+        [Fact]
+        public void Formatting_ignores_the_current_culture_for_counts_and_stocks()
+        {
+            var previous = System.Threading.Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                // A culture with a non-ASCII minus sign: negative numbers must still render with '-'.
+                var culture = (System.Globalization.CultureInfo)new System.Globalization.CultureInfo("de-DE").Clone();
+                culture.NumberFormat.NegativeSign = "\u2212";
+                System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+
+                Assert.Equal("[08:00:00.000] [PROOF] SMELT hero=Arya item=Axe x=1 stamina=-5->-15",
+                    ProofFormat.ActionGroup(Ts, "SMELT", "Arya", "Axe", 1, -5, -15));
+                Assert.Equal("Iron2:-1->-2", ProofFormat.MaterialChanges(TestStock.Of((2, -1)), TestStock.Of((2, -2))));
+            }
+            finally
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = previous;
+            }
+        }
+
+        [Theory]
+        [InlineData(false, false, false, false)]
+        [InlineData(true, false, false, true)]
+        public void Gate_follows_the_live_mcm_value_over_the_config(bool mcm, bool config, bool header, bool expected)
+        {
+            Assert.Equal(expected, ProofGate.ShouldWrite(mcm, config, header));
+        }
+
+        [Fact]
+        public void Gate_off_writes_only_header_config_and_errors()
+        {
+            Assert.False(ProofGate.ShouldWrite(false, true, false));
+            Assert.False(ProofGate.ShouldWrite(null, false, false));
+            Assert.True(ProofGate.ShouldWrite(false, false, true));
+            Assert.True(ProofGate.ShouldWrite(null, false, true));
+        }
+
+        [Fact]
+        public void Gate_falls_back_to_the_config_without_mcm_settings_and_a_live_value_wins()
+        {
+            Assert.True(ProofGate.ShouldWrite(null, true, false));
+            Assert.False(ProofGate.ShouldWrite(false, true, false));
+            Assert.True(ProofGate.ShouldWrite(true, false, false));
         }
 
         [Fact]
@@ -158,6 +257,15 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void Day_names_the_campaign_day_it_closes_first()
+        {
+            var day = new DayAccumulator();
+            day.AddTravel("h1", 6);
+
+            Assert.Equal("[08:00:00.000] [PROOF] DAY day=Y1084-S2-D5 travel_heroes=1 travel_stamina=6", day.Format(Ts, "Y1084-S2-D5"));
+        }
+
+        [Fact]
         public void Day_ignores_runs_that_did_nothing_and_writes_travel_alone()
         {
             var day = new DayAccumulator();
@@ -175,7 +283,8 @@ namespace SmithingSuite.Tests
                 LogMarkers.FormatSessionStart(Ts, "1.0.0", "abc1234", true, false, true),
                 ProofFormat.RunStart(Ts, "window", "Epicrotea", 50, new[] { Smith("h1", "Arya", 80) }, 0),
                 ProofFormat.ActionGroup(Ts, "SMELT", "Arya", "Iron Sword", 1, 80, 70),
-                ProofFormat.RunEnd(Ts, 1, 0, 10, 1, 0, TestStock.Of((2, 1)), TestStock.Of((2, 2)), null),
+                ProofFormat.RunEnd(Ts, 1, 0, 10, 1, 0, TestStock.Of((2, 1)), TestStock.Of((2, 2)), null, null),
+                ProofFormat.RunEndAborted(Ts, 1, 0, 10, TestStock.Of((2, 1)), TestStock.Of((2, 2)), "failed"),
             };
 
             foreach (string line in lines)

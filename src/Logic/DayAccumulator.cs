@@ -54,10 +54,16 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>
-        /// "DAY runs=2 smelts=14 refines=6 spent=120 travel_heroes=3 travel_stamina=85 mats=Iron2:+4,Charcoal:-1", then resets.
+        /// "DAY day=Y1084-S2-D5 runs=2 smelts=14 refines=6 spent=120 travel_heroes=3 travel_stamina=85 mats=Iron2:+4,Charcoal:-1", then resets.
         /// Keys without activity are left out. Null (and nothing reset needed) when nothing happened.
         /// </summary>
         public string Format(string timestamp)
+        {
+            return Format(timestamp, null);
+        }
+
+        /// <summary><paramref name="day"/> is the campaign date the tick closes (written first when given).</summary>
+        public string Format(string timestamp, string day)
         {
             if (!HasActivity)
             {
@@ -66,6 +72,12 @@ namespace SmithingSuite.Logic
             }
 
             var kv = new List<string>();
+            if (!string.IsNullOrEmpty(day))
+            {
+                kv.Add("day");
+                kv.Add(day);
+            }
+
             if (_runs > 0)
             {
                 Add(kv, "runs", _runs);

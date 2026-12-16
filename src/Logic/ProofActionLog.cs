@@ -28,6 +28,41 @@ namespace SmithingSuite.Logic
 
         public IReadOnlyList<Group> Groups => _groups;
 
+        /// <summary>Smelts recorded so far.</summary>
+        public int SmeltCount => Sum(true);
+
+        /// <summary>Refines recorded so far.</summary>
+        public int RefineCount => Sum(false);
+
+        /// <summary>Stamina the recorded actions cost (the sum of the groups' before minus after, as in the SMELT/REFINE lines).</summary>
+        public int StaminaSpent
+        {
+            get
+            {
+                int total = 0;
+                foreach (Group group in _groups)
+                {
+                    total += group.StaminaBefore - group.StaminaAfter;
+                }
+
+                return total;
+            }
+        }
+
+        private int Sum(bool smelts)
+        {
+            int total = 0;
+            foreach (Group group in _groups)
+            {
+                if (group.IsSmelt == smelts)
+                {
+                    total += group.Count;
+                }
+            }
+
+            return total;
+        }
+
         /// <summary>Records one performed action of <paramref name="smith"/> (the snapshot it was planned with).</summary>
         public void Add(SmithSnapshot smith, bool isSmelt, string what)
         {

@@ -92,8 +92,12 @@ rotated to `.old`). Errors (`[ERROR]`) and a session header are always written, 
 With **Proof log** on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
 what worked: `RUN` (start of a run: source, settlement, share, smiths with stamina, left-out stacks), `SMELT` /
 `REFINE` (per smith and item or recipe, `x=N`, stamina before->after), `RUN-END` (counts, stamina spent,
-changed materials, or why nothing ran), `UI`, `SLIDER`, `ADVISOR` (clicks and results) and `DAY` (once per
-in-game day with activity: runs, smelts, refines, stamina, travel recovery, material change). Only game
+changed materials, a stable `reason=` code - `stale`, `nothing`, `left-out`, `refused`, `failed`, `aborted` - and
+the text the player saw; a run that threw says `aborted=yes` with the actions done before the failure and the
+measured material change), `UI`, `SLIDER`, `ADVISOR` (clicks and results; a button line says `result=clicked`,
+the window's own `opened` line proves it opened) and `DAY` (once per in-game day with activity: the campaign
+date it closes as `day=Y<year>-S<season>-D<day>`, runs, smelts, refines, stamina, travel recovery, material
+change). A build with uncommitted edits shows `commit=<hash>-dirty` in the session header. Only game
 data appears in it - no file paths and no user or machine names. **Verbose Logging** adds the developer trace.
 Please attach the log to a bug report.
 

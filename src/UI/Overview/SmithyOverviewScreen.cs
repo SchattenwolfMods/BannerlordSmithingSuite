@@ -65,6 +65,10 @@ namespace SmithingSuite.UI.Overview
             {
                 CloseIfOpen();
             }
+            else
+            {
+                ProofLog.Event("UI", "window", "overview", "result", "opened", "from", "crafting-button");
+            }
         }
 
         /// <summary>Pops the overview if it is the top screen; never leaves a half-built one on the stack.</summary>
@@ -88,7 +92,7 @@ namespace SmithingSuite.UI.Overview
 
             try
             {
-                _dataSource = new SmithyOverviewVM(_connector, _trace, _settlementName, Close);
+                _dataSource = new SmithyOverviewVM(_connector, _trace, _settlementName, CloseBy);
 
                 _layer = new GauntletLayer("GauntletLayer", 4000, false);
                 _layer.LoadMovie("SmithingSuiteOverview", _dataSource);
@@ -153,7 +157,14 @@ namespace SmithingSuite.UI.Overview
             _layer = null;
         }
 
+        // The Esc path (frame tick); the rig calls it by name through reflection.
         private void Close()
+        {
+            CloseBy("esc");
+        }
+
+        // How is the closing button's prefab id (CloseButton, CornerCloseButton) or "esc", for the proof log.
+        private void CloseBy(string how)
         {
             if (ScreenManager.TopScreen != this)
             {
@@ -162,6 +173,7 @@ namespace SmithingSuite.UI.Overview
 
             // Read before the pop: the engine may finalize the screen (and the data source) during it.
             bool ranAny = _dataSource != null && _dataSource.RunCount > 0;
+            ProofLog.Event("UI", "window", "overview", "result", "closed", how == "esc" ? "via" : "button", how, "ran", ranAny ? "yes" : "no");
             PopAndRestoreFocus();
 
             if (_onClosed == null)

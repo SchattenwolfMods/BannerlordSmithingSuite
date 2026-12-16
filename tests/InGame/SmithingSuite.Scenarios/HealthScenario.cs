@@ -67,6 +67,8 @@ namespace SmithingSuite.Scenarios
                 _logLengthAtStart = GetLogLength();
                 ctx.Log("mod log length at start: " + _logLengthAtStart + " bytes (" + LogFilePath + ")");
                 CheckSessionStartLine(ctx);
+                CheckConfigLine(ctx);
+                CheckProofGate(ctx);
                 return;
             }
 
@@ -130,6 +132,64 @@ namespace SmithingSuite.Scenarios
             ctx.Check("log.session-start-line", line != null && line.Contains("SmithingSuite ") && line.Contains(" proof=") && line.Contains(" verbose=")
                     && line.Contains(" UIExtenderEx=") && !line.Contains(LogMarkers.ErrorTag) && fresh,
                 "the log holds a 'SmithingSuite <version> commit=... proof=... verbose=... UIExtenderEx=...' header line written by this game process", line ?? "no such line");
+        }
+
+        // AC1: the CONFIG line follows the session header; with the default config the proof log is on.
+        private static void CheckConfigLine(IScenarioContext ctx)
+        {
+            string log = ReadFrom(0) ?? string.Empty;
+            string line = null;
+            foreach (string candidate in log.Split('\n'))
+            {
+                if (candidate.Contains("[PROOF] CONFIG "))
+                {
+                    line = candidate.Trim();
+                }
+            }
+
+            ctx.Check("log.config-line", line != null && line.Contains(" proof=on"),
+                "the log holds a '[PROOF] CONFIG ... proof=on ...' line (default config: proof log on)", line ?? "no CONFIG line");
+        }
+
+        // AC5: with the switch off a proof event appends nothing. Both the static config and the MCM instance value are set
+        // (whichever the gate reads) and restored in finally.
+        private static void CheckProofGate(IScenarioContext ctx)
+        {
+            bool configBefore = SmithingSuiteConfig.ProofLog;
+            SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
+            bool mcmBefore = mcm != null && mcm.ProofLog;
+            long before;
+            long afterOff;
+            long afterOn;
+            try
+            {
+                SmithingSuiteConfig.ProofLog = false;
+                if (mcm != null)
+                {
+                    mcm.ProofLog = false;
+                }
+
+                before = GetLogLength();
+                ProofLog.Event("UI", "button", "rig-gate-probe", "result", "must not appear");
+                afterOff = GetLogLength();
+
+                // Control: the same call with the switch on does append, so "nothing appended" is not an unreadable log.
+                SmithingSuiteConfig.ProofLog = true;
+                ProofLog.Event("UI", "button", "rig-gate-probe", "result", "control line");
+                afterOn = GetLogLength();
+            }
+            finally
+            {
+                SmithingSuiteConfig.ProofLog = configBefore;
+                if (mcm != null)
+                {
+                    mcm.ProofLog = mcmBefore;
+                }
+            }
+
+            ctx.Check("log.proof-gate-off", afterOff == before && afterOn > afterOff,
+                "with ProofLog=false a proof event appends 0 bytes, with it on (control) it appends",
+                "off: " + (afterOff - before) + " bytes, on: " + (afterOn - afterOff) + " bytes");
         }
 
         private static long GetLogLength()

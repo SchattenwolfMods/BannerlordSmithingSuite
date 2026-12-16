@@ -65,6 +65,9 @@ namespace SmithingSuite.Scenarios
             // hero's progress inside the level - so the XP is saved and written back afterwards.
             float skillXpBefore = hero.HeroDeveloper.GetSkillXp(DefaultSkills.Crafting);
             Hero activeBefore = behavior.GetActiveCraftingHero();
+            // Proof log: only what this scenario writes counts (CheckProofLog after the popup closed).
+            ModLogTail logTail = ModLogTail.Begin();
+            int clickStart = CraftingEntry.Clicks.Count;
             try
             {
                 // The crafting view model reads the current settlement's crafting orders, so vanilla
@@ -424,6 +427,7 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(2);
                 ctx.Check("close.popup", closed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible, "popup hidden after clicking AdvisorCloseButton",
                     "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
+                CheckProofLog(ctx, logTail, CraftingEntry.Clicks.Skip(clickStart).ToList());
                 craftingVm.ExecuteCancel();
                 for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is MapState); tick++)
                 {
@@ -561,6 +565,47 @@ namespace SmithingSuite.Scenarios
 
             FieldInfo field = screen.GetType().GetField("_dataSource", BindingFlags.Instance | BindingFlags.NonPublic);
             return field == null ? null : field.GetValue(screen) as CraftingVM;
+        }
+
+        private static readonly string[] ProofButtonIds =
+        {
+            "SmithingSuiteAdvisorButton", "AdvisorSuggestButton", "AdvisorApplyButton", "AdvisorContextButton", "AdvisorCloseButton"
+        };
+
+        // Proof log (SPEC-SLICE11 AC3): every real click left an ADVISOR line with its button id, and the open, suggest and
+        // apply lines carry their result. The advisor has no Undo of its own (vanilla's Undo is called directly), so no line.
+        private static void CheckProofLog(IScenarioContext ctx, ModLogTail tail, List<string> clicks)
+        {
+            List<ProofLine> all = tail.ProofLines();
+            List<ProofLine> advisor = all.Where(l => l.Tag == "ADVISOR").ToList();
+            string summary;
+            string diff = ModLogTail.ClickDiff(all, "ADVISOR", clicks, ProofButtonIds, out summary);
+            ctx.Check("proof.advisor-click-lines", diff == null && summary != "no click of the known buttons",
+                "every real click of an advisor button has an ADVISOR line with button=<widget id>", diff ?? summary);
+
+            ProofLine open = advisor.FirstOrDefault(l => l.Has("action", "open"));
+            ctx.Check("proof.advisor-open", open != null && open.Field("axes") != null && open.Field("axes") != "0", "ADVISOR action=open with the axes count",
+                open == null ? "no open line (" + advisor.Count + " ADVISOR lines)" : open.Raw);
+
+            List<ProofLine> suggests = advisor.Where(l => l.Has("action", "suggest")).ToList();
+            ProofLine found = suggests.FirstOrDefault(l => l.Has("best_found", "yes"));
+            float score;
+            int evals;
+            bool numbers = found != null && float.TryParse(found.Field("score"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out score)
+                && int.TryParse(found.Field("evals"), out evals) && evals > 0 && (found.Field("budget_exhausted") == "yes" || found.Field("budget_exhausted") == "no");
+            ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest best_found=yes with score, evals > 0 and budget_exhausted",
+                found == null ? "no best_found=yes line (" + suggests.Count + " suggest lines)" : found.Raw);
+
+            ProofLine applied = advisor.FirstOrDefault(l => l.Has("action", "apply") && l.Has("result", "ok"));
+            int pieces;
+            bool piecesOk = applied != null && int.TryParse(applied.Field("pieces"), out pieces) && pieces > 0;
+            int failed = advisor.Count(l => l.Has("action", "apply") && l.Has("result", "failed"));
+            ctx.Check("proof.advisor-apply", piecesOk && failed == 0, "ADVISOR action=apply result=ok pieces>0 and no result=failed line",
+                (applied == null ? "no ok line" : applied.Raw) + "; failed lines " + failed);
+
+            List<ProofLine> contexts = advisor.Where(l => l.Has("action", "context")).ToList();
+            ctx.Check("proof.advisor-context", contexts.Count >= 2 && contexts[0].Field("context") != contexts[1].Field("context"),
+                "the two context toggles logged two different contexts (mounted / on-foot)", string.Join(" | ", contexts.Select(l => l.Raw)));
         }
 
         // The shared helper (CraftingEntry.Press): bounded wait, then a real click.

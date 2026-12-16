@@ -6,6 +6,7 @@ using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using SmithingSuite.Advisor;
 using SmithingSuite.Integration;
+using SmithingSuite.Logic;
 using static SmithingSuite.Advisor.AdvisorPresentation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -506,6 +507,7 @@ namespace SmithingSuite.UI
             try
             {
                 AdvisorIsPopupOpen = true;
+                ProofLog.Event("ADVISOR", "action", "open", "button", "SmithingSuiteAdvisorButton", "axes", AdvisorAxes.Count.ToString());
 
                 if (!_hasLoggedPopupOpened)
                 {
@@ -528,6 +530,7 @@ namespace SmithingSuite.UI
         public void ExecuteCloseAdvisorPopup()
         {
             AdvisorIsPopupOpen = false;
+            ProofLog.Event("ADVISOR", "action", "close", "button", "AdvisorCloseButton");
         }
 
         [DataSourceMethod]
@@ -537,6 +540,7 @@ namespace SmithingSuite.UI
             {
                 AdvisorIsMounted = !AdvisorIsMounted;
                 AdvisorContextButtonText = AdvisorTextRenderer.ContextButtonLabel(CurrentContext());
+                ProofLog.Event("ADVISOR", "action", "context", "button", "AdvisorContextButton", "context", AdvisorIsMounted ? "mounted" : "on-foot");
                 // Context flips ScoreWeights.ForContext's axis weights - force a rescore even though
                 // the design key itself has not changed, so the toggle takes visible effect
                 // immediately instead of waiting for the next incidental RefreshItem tick. Still just
@@ -602,6 +606,7 @@ namespace SmithingSuite.UI
                 if (string.IsNullOrEmpty(templateId))
                 {
                     SetBaseExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
+                    ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no crafting");
                     return;
                 }
 
@@ -609,6 +614,7 @@ namespace SmithingSuite.UI
                 if (catalogue.AvailablePieces.Count == 0)
                 {
                     SetBaseExplanation(AdvisorTextRenderer.NoUnlockedPieces);
+                    ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no unlocked pieces");
                     return;
                 }
 
@@ -643,6 +649,12 @@ namespace SmithingSuite.UI
                 // Only a verified, legal design may ever be applied (FINDING 1): a refusal clears it.
                 _lastSuggestion = described.Key == AdvisorSuggestionKey.Suggestion ? result.Best : null;
                 _lastSuggestionSmithId = CurrentSmithId();
+                ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton",
+                    "best_found", _lastSuggestion != null ? "yes" : "no",
+                    "score", _lastSuggestion != null ? ProofFormat.Number(result.Score.CombatTotal) : "-",
+                    "evals", result.EvaluationsUsed.ToString(),
+                    "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
+                    "context", context == MountedContext.Mounted ? "mounted" : "on-foot");
                 UpdateApplyState();
             }
             catch (Exception ex)
@@ -684,6 +696,7 @@ namespace SmithingSuite.UI
                     // A click can arrive on a stale enabled button (e.g. the smith changed): say why
                     // nothing happens instead of ignoring it silently.
                     SetBaseExplanation(AdvisorTextRenderer.ApplyHint(plan.Availability));
+                    ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "denied", "reason", plan.Availability.ToString());
                     return;
                 }
 
@@ -745,6 +758,7 @@ namespace SmithingSuite.UI
                 }
 
                 // The design IS applied from here on: a failure below must never claim otherwise.
+                ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "ok", "pieces", steps.Count.ToString());
                 try
                 {
                     // Scale-only changes are invisible to the cheap identity check behind OnRefresh (the
@@ -930,6 +944,7 @@ namespace SmithingSuite.UI
         {
             SmithingLog.Error("WeaponDesignAdvisorMixin: Apply failed, design " + (designRestored ? "left unchanged" : "NOT restored") + " - " + reason
                 + (ex == null ? string.Empty : " (" + ex.GetType().Name + ": " + ex.Message + ")"));
+            ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "failed", "restored", designRestored ? "yes" : "no", "reason", reason);
             try
             {
                 SetBaseExplanation(designRestored ? AdvisorTextRenderer.ApplyFailed

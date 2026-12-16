@@ -1,4 +1,5 @@
 using System;
+using SmithingSuite.Integration;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 
@@ -60,6 +61,7 @@ namespace SmithingSuite.UI.Overview
 
         public void ExecuteSelect()
         {
+            ProofLog.Event("UI", "button", "SmithRow", "smith", NameText, "result", "selected");
             _onSelected(this);
         }
     }

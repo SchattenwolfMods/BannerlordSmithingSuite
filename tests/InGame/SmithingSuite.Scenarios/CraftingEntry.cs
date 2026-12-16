@@ -158,8 +158,20 @@ namespace SmithingSuite.Scenarios
             }
 
             handle.Invoke(button, null);
+            // A disabled button does nothing (HandleClick returns first), so it is no click the mod could log.
+            if (!button.IsDisabled)
+            {
+                Clicks.Add(button.Id);
+            }
+
             return true;
         }
+
+        /// <summary>
+        /// Widget id of every real click this process made through <see cref="Click"/>, in order. The proof-log checks
+        /// compare a scenario's slice of it with the UI/ADVISOR lines the mod wrote (<see cref="ModLogTail"/>).
+        /// </summary>
+        public static readonly List<string> Clicks = new List<string>();
 
         /// <summary>Ticks a button may take to become visible (and enabled) before <see cref="Press(Func{Widget}, string, bool, ClickResult)"/> gives up.</summary>
         public const int ButtonWaitTicks = 60;

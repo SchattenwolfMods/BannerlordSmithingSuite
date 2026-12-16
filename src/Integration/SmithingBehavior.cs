@@ -147,6 +147,8 @@ namespace SmithingSuite.Integration
             RunPreview preview = null;
             RunOutcome outcome = null;
             string proofNote = null;
+            // The click itself; the RUN line that follows carries the content.
+            ProofLog.Event("UI", "button", "smithingsuite_auto");
             try
             {
                 // Bridged on each use rather than cached: a value the player changes in MCM

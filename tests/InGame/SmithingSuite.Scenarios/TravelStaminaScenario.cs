@@ -94,6 +94,8 @@ namespace SmithingSuite.Scenarios
             var hourlyGain = new Dictionary<Hero, int>();
             var hours = new HourCounter(heroes);
             bool sampled = false;
+            // Proof log: only what this scenario writes counts (the DAY check below).
+            ModLogTail logTail = ModLogTail.Begin();
             try
             {
                 // Only the instance; the mod's hourly tick bridges it into SmithingSuiteConfig.
@@ -143,6 +145,27 @@ namespace SmithingSuite.Scenarios
                     ctx.Check("stamina." + hero.StringId, actual == expected,
                         expected + " (" + StartStamina + " + " + hours.Count + " h x " + hourlyGain[hero] + ")", actual.ToString());
                 }
+
+                // AC4: the recovery is folded into the DAY line. The daily tick of Days(1) may already have written it, so the
+                // day is closed here too (a no-op when nothing is pending) and every DAY line of this scenario is summed.
+                ProofLog.WriteDay();
+                int expectedTotal = heroes.Sum(h => hours.Count * hourlyGain[h]);
+                List<ProofLine> proof = logTail.ProofLines();
+                List<ProofLine> days = proof.Where(l => l.Tag == "DAY").ToList();
+                int travelStamina = 0;
+                int travelHeroes = 0;
+                foreach (ProofLine day in days)
+                {
+                    int value;
+                    travelStamina += int.TryParse(day.Field("travel_stamina"), out value) ? value : 0;
+                    travelHeroes = System.Math.Max(travelHeroes, int.TryParse(day.Field("travel_heroes"), out value) ? value : 0);
+                }
+
+                ctx.Check("proof.day-line", days.Count >= 1 && travelHeroes >= 1 && travelStamina > 0 && travelStamina >= expectedTotal,
+                    "DAY line(s) with travel_heroes >= 1 and travel_stamina >= the " + expectedTotal + " the heroes really recovered",
+                    days.Count + " DAY lines, travel_heroes " + travelHeroes + ", travel_stamina " + travelStamina + (days.Count > 0 ? " | " + days[0].Raw : string.Empty));
+                int hourly = proof.Count(l => l.Tag == "TRAVEL");
+                ctx.Check("proof.no-hourly-travel-line", hourly == 0, "no hourly TRAVEL line over " + hours.Count + " hourly ticks", hourly + " TRAVEL lines");
 
                 sampled = true;
                 RestoreStamina(crafting, staminaBefore);

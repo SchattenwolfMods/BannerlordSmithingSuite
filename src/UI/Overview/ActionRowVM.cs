@@ -1,4 +1,5 @@
 using System;
+using SmithingSuite.Integration;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 
@@ -121,6 +122,7 @@ namespace SmithingSuite.UI.Overview
         {
             if (_onToggle != null && _stackKey != null)
             {
+                ProofLog.Event("UI", "button", "StackToggle", "stack", _stackKey, "result", _isIncluded ? "left out" : "included");
                 _onToggle(_stackKey);
             }
         }

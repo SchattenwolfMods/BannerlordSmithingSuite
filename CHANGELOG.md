@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Advisor polish
+
+- The Crafting Advisor popup has a Close button at the bottom (the corner X stays).
+- Advisor values read at a glance: whole numbers without ".0", the sale value as whole gold with its unit
+  ("625 gold"), numbers formatted for the game language.
+
 ### Slice 11 - proof log
 
 - **Proof log** (new MCM switch in General, default on): short `[PROOF]` lines show from the log alone what the mod

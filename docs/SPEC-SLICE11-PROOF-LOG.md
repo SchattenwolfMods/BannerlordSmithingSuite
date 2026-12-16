@@ -36,18 +36,25 @@ nachzuvollziehen."
 
 ## Acceptance criteria
 
-- [ ] AC1 Session header with version, commit hash and all MCM values at every campaign start (unit test for
+- [x] AC1 Session header with version, commit hash and all MCM values at every campaign start (unit test for
   the formatter, rig: health check reads it from this process).
-- [ ] AC2 One-click run and window run each log RUN, per-action SMELT/REFINE with stamina before->after, and
+- [x] AC2 One-click run and window run each log RUN, per-action SMELT/REFINE with stamina before->after, and
   RUN-END with material before->after (rig: auto-run and overview scenarios check the lines against the
   executed preview).
-- [ ] AC3 Every overview and advisor button click a scenario performs appears as a `UI`/`ADVISOR` line with the
+- [x] AC3 Every overview and advisor button click a scenario performs appears as a `UI`/`ADVISOR` line with the
   button id and result (rig).
-- [ ] AC4 `DAY` line after a daily tick with travel recovery folded in; no hourly travel lines (rig:
+- [x] AC4 `DAY` line after a daily tick with travel recovery folded in; no hourly travel lines (rig:
   travel-stamina scenario).
-- [ ] AC5 Proof log default on; switching it off leaves only header + errors (unit test on the gate);
+- [x] AC5 Proof log default on; switching it off leaves only header + errors (unit test on the gate);
   no personal data (unit test: no line contains `Environment.UserName` or a drive path).
-- [ ] AC6 SM suite green, unit tests green, log size of the suite run reported.
+- [x] AC6 SM suite green, unit tests green, log size of the suite run reported.
+
+Evidence: rig job 20261216-010048-83d3 (commit 9115af8 = this slice plus the advisor polish), 10/10 scenarios,
+429 checks passed, 0 failed, 20 screenshots. Checks: log.session-start-line, log.config-line (AC1);
+auto.proof-run-line/-actions/-run-end-counts/-run-end-mats, proof.window-run (AC2); proof.ui-lines,
+proof.advisor-click-lines, auto.proof-ui-line (AC3); proof.day-line, proof.no-hourly-travel-line (AC4);
+log.proof-gate-off plus ProofLogFormatTests (AC5). Unit tests 327 green. The whole suite run wrote
+smithingsuite.log of 10,258 bytes (109 lines, five game processes) (AC6).
 
 ## Out of scope
 

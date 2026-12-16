@@ -19,6 +19,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Proof log: `RUN source=design-missing need=Iron2:2 ... reserve=5`, `REFINE ... why=design need=Iron2:2`,
   `RUN-END`, and one `UI button=smithingsuite_refine_missing` line per click.
 
+### Slice 16 - Shift / Ctrl on the smelt and refine button
+
+- On the vanilla smithing screen's **Smelt** and **Refine** tabs the main action button now repeats with a modifier:
+  **Shift** = up to 5 times, **Ctrl** = as many as possible. A plain click is exactly vanilla (one action). The Smithing
+  (forging) tab is not affected. Every repetition goes through the same vanilla path as a single click and is checked
+  first (stamina, materials, items left); the first impossible step ends the run. A tooltip on the button says so (EN/DE).
+- Bulk smelting repeats the selected item kind only, never touches a locked item, and asks once per game session
+  ("Smelt 7 items: 3x ..., 4x ...? Locked items are skipped.") before the first Shift/Ctrl smelt. Refining asks nothing.
+- Bulk steps keep the **charcoal reserve** (MCM "Charcoal reserve"): a Shift/Ctrl smelt or charcoal-consuming refine stops
+  (`stop=reserve`) instead of taking charcoal below it. A plain click stays exactly vanilla and may use the last charcoal.
+- The proof log gets one `BULK` line per bulk action (`action`, `mode`, `asked`, `done`, `stop`, `stamina`).
+- Implemented with a UIExtenderEx mixin and prefab patches on `CraftingVM`; no Harmony.
+
 ### Slice 15 - balanced refining and a charcoal reserve
 
 - **Balanced refining** (new MCM switch in Production, default on): automatic refining first raises the lowest

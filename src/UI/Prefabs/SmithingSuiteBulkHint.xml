@@ -1,0 +1,12 @@
+<!--
+  Smithing Suite bulk-action tooltip for the vanilla main action button (Slice 16, D4).
+
+  UIExtenderEx Prefabs2 insertion FRAGMENT (same rules as SmithingSuiteOverviewButton.xml): the document element is inserted
+  as it is, so there is no <Prefab>/<Window> wrapper. Inserted by BulkHintPrefab (AdvisorPrefabExtensions.cs) as the last
+  child of Crafting.xml's "MainActionButtonWidget" (DataSource CraftingVM; BulkActionHint is served by BulkActionMixin).
+
+  Same hint pattern as the overview button: the HintWidget sits inside the button with DoNotAcceptEvents, so it never
+  swallows the click, and stretches over the button's fixed 355x50 parent (not a CoverChildren row, so no layout blow-up).
+  The mixin's tooltip returns an empty text on the Forging tab, which shows no tooltip.
+-->
+<HintWidget Id="SmithingSuiteBulkHint" DataSource="{BulkActionHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />

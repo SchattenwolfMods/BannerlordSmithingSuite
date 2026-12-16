@@ -1,3 +1,4 @@
+using SmithingSuite.Logic;
 using SmithingSuite.Integration;
 using SmithingSuite.UI;
 using TaleWorlds.CampaignSystem;
@@ -23,6 +24,9 @@ namespace SmithingSuite
             // SLICE4-5.md Slice 5, TODO 11) - guarded internally so a missing/incompatible
             // UIExtenderEx cannot stop the rest of the mod from loading (AC15).
             UiExtensionBridge.Register();
+
+            // Shift / Ctrl on the smelt and refine button (Slice 16): the real key reader; scenarios override it.
+            ModifierKeys.Source = new EngineModifierKeys();
         }
 
         protected override void InitializeGameStarter(Game game, IGameStarter gameStarterObject)

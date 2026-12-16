@@ -267,6 +267,11 @@ namespace SmithingSuite.Scenarios
                     }
                 }
 
+                if (mode.Key == "forge")
+                {
+                    GeometryChecks.CheckInside(ctx, "geometry.overview-button-inside", wrapper == null ? null : wrapper.ParentWidget, wrapper);
+                }
+
                 ctx.Check(prefix + ".draw-order", ordered, "button index in the screen widget's children is lower than CraftingHeroPopup's", orderDetail);
 
                 List<string> offenders = wrapper == null ? new List<string> { "no wrapper" } : CraftingEntry.OverlappingWidgets(root, wrapper);

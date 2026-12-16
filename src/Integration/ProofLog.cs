@@ -83,6 +83,22 @@ namespace SmithingSuite.Integration
             }
         }
 
+        /// <summary>One BULK line (Slice 16, D6) for a finished Shift / Ctrl smelt or refine. No-op when the proof log is off.</summary>
+        public static void Bulk(string action, string what, BulkModifier modifier, BulkResult result, int staminaBefore, int staminaAfter)
+        {
+            try
+            {
+                if (Enabled)
+                {
+                    SmithingLog.Always(ProofFormat.Bulk(Now, action, what, modifier, result.Done, result.Stop, staminaBefore, staminaAfter));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("Bulk", ex);
+            }
+        }
+
         /// <summary>
         /// Session header (always) and the CONFIG line with every MCM value (always), once per campaign start.
         /// Applies the MCM settings first so the values are the effective ones.

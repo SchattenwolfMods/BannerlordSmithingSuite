@@ -18,6 +18,13 @@ namespace SmithingSuite.Integration
         /// <summary>True once the player confirmed spending reserve charcoal on a design (asked once per session, SPEC-SLICE17 D3).</summary>
         public static bool DesignReserveConfirmed { get; set; }
 
+        /// <summary>
+        /// True once the player confirmed a bulk smelt (Shift / Ctrl on the Smelt tab) in this game session, so later ones run
+        /// without asking again (Slice 16, D3/D7). In memory only; deliberately not cleared by <see cref="Reset"/> (a campaign
+        /// load does not make a new session).
+        /// </summary>
+        public static bool BulkSmeltConfirmed { get; set; }
+
         /// <summary>A stack that is gone (smelted, sold) cannot stay left out: forget the keys no candidate has any more.</summary>
         public static void PruneExcluded(IEnumerable<SmeltCandidate> candidates)
         {

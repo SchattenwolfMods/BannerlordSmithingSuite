@@ -15,6 +15,9 @@ namespace SmithingSuite.Integration
         /// <summary>True once the crafting-screen button's "attached" line was logged in this session.</summary>
         public static bool OverviewButtonLogged { get; set; }
 
+        /// <summary>True once the player confirmed spending reserve charcoal on a design (asked once per session, SPEC-SLICE17 D3).</summary>
+        public static bool DesignReserveConfirmed { get; set; }
+
         /// <summary>
         /// True once the player confirmed a bulk smelt (Shift / Ctrl on the Smelt tab) in this game session, so later ones run
         /// without asking again (Slice 16, D3/D7). In memory only; deliberately not cleared by <see cref="Reset"/> (a campaign
@@ -32,6 +35,7 @@ namespace SmithingSuite.Integration
         {
             ExcludedStacks.Clear();
             OverviewButtonLogged = false;
+            DesignReserveConfirmed = false;
         }
     }
 }

@@ -1,0 +1,45 @@
+<!--
+  Smithing Suite "Missing for this design" line and "Refine missing" button (SPEC-SLICE17 D1/D2/D7).
+
+  UIExtenderEx Prefabs2 insertion FRAGMENT (same rules as SmithingSuiteOverviewButton.xml): inserted by
+  DesignMissingPanelPrefab (AdvisorPrefabExtensions.cs) as the next sibling of Crafting.xml's "CharacterSelection"
+  list, i.e. a child of CraftingScreenWidget (DataSource CraftingVM; bindings served by DesignMissingMixin).
+  Drawn before the vanilla popups, so they stay on top.
+
+  Position: anchored to the vanilla material bar, never to a screen edge. The bar is a CoverChildren list of nine
+  95 x 96 items with HorizontalAlignment Center, VerticalAlignment Bottom and MarginRight 675 (Crafting.xml, first
+  child), so this panel keeps the bar's RIGHT edge and the same MarginRight, and it sits above the bar's items and
+  above the red "-n" change numbers (20 above the items): MarginBottom 124 = 96 + 28.
+  Width 700 with MarginLeft 155 instead of the bar's full 855: Gauntlet scales every size and margin by one factor
+  (UIContext.UpdateScale: height / 1080, reduced by aspect / (16:9 * 0.98) below that aspect; CustomScale also by the UI scale
+  option), so the layer is never narrower than ~1882 reference units at UI scale 1 (16:10, 4:3) and 1920 at 16:9, narrower
+  only with a UI scale above 1. The smith card (CharacterSelection) spans x 60..190 and reaches up to 216, so it shares
+  the panel's height range. The panel's left edge is W/2 - 260 for W reference units wide (centered between the margins:
+  (155 + W - 675) / 2 - 350): 331 at 16:10 / 4:3, 350 at 16:9, and 508 at UI scale 1.25, always right of the card (190)
+  and of the overview button (right edge 320). The full 855 width would start at (W - 675) / 2 - 427.5 = 176 at 16:10, 14 inside the card.
+  Height 100 holds four lines of the 20 px brush (a long German list can wrap), so the text never spills onto the red
+  numbers below. Fixed sizes throughout (no StretchToParent child in a CoverChildren parent); the hint overlays stretch
+  inside fixed parents only. The panel is shown on the forging tab only and only while the design misses something.
+-->
+<Widget Id="SmithingSuiteDesignMissingPanel" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="100" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginLeft="155" MarginRight="675" MarginBottom="124" IsVisible="@IsDesignMissingVisible">
+  <Children>
+
+    <TextWidget Id="SmithingSuiteDesignMissingText" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="420" SuggestedHeight="100" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="Popup.Description.Text" Text="@DesignMissingText" />
+
+    <Widget Id="SmithingSuiteRefineMissingWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="48" HorizontalAlignment="Right" VerticalAlignment="Center">
+      <Children>
+
+        <ButtonWidget Id="SmithingSuiteRefineMissingButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Cancel.Button.NineGrid" IsEnabled="@CanRefineMissing" Command.Click="ExecuteRefineMissing">
+          <Children>
+            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" VerticalAlignment="Center" MarginLeft="20" MarginRight="20" Text="@RefineMissingText" Brush="Popup.Button.Text" />
+            <HintWidget DataSource="{RefineMissingHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+          </Children>
+        </ButtonWidget>
+
+        <HintWidget DataSource="{RefineMissingDisabledHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+
+      </Children>
+    </Widget>
+
+  </Children>
+</Widget>

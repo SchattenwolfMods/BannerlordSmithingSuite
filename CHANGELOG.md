@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 17 - what this design is missing, and "Refine missing"
+
+- On the forging tab, a line above the material bar names what the current design needs beyond your stock
+  (*Missing for this design: 2 Wrought Iron, 1 Charcoal*, English and German). It is hidden when nothing is
+  missing and updates with the design and the stock. When refining cannot cover it, the line says why in a short
+  clause (*needs 2 more Hardwood*, *no smith has stamina left*).
+- New **Refine missing** button next to it: plans and runs exactly the refine steps that cover the missing
+  materials (Crude Iron to Wrought Iron, charcoal from Hardwood, recursively) with your smiths, by the same
+  routing as the automatic run; it refines nothing beyond the need. It keeps the charcoal reserve while Hardwood
+  and stamina can cover the need and uses it only for the rest: the tooltip says how much, and the first such click per session asks once. Disabled, with the reason, when it cannot be covered.
+- Proof log: `RUN source=design-missing need=Iron2:2 ... reserve=5`, `REFINE ... why=design need=Iron2:2`,
+  `RUN-END`, and one `UI button=smithingsuite_refine_missing` line per click.
+
 ### Slice 16 - Shift / Ctrl on the smelt and refine button
 
 - On the vanilla smithing screen's **Smelt** and **Refine** tabs the main action button now repeats with a modifier:

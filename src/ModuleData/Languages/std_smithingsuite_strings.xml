@@ -236,5 +236,20 @@
     <string id="SmithingSuite_Overview_Gap_ShortMade" text="{COUNT} {NAME} (made from {WOOD_NEED} {WOOD}, you have {WOOD_HAVE})" />
     <string id="SmithingSuite_Overview_Gap_And" text="{A} and {B}" />
     <string id="SmithingSuite_Overview_Gap_None" text="No single reason found." />
+    <string id="SmithingSuite_DesignMissing_Line" text="Missing for this design: {LIST}" />
+    <string id="SmithingSuite_DesignMissing_LineWhy" text="Missing for this design: {LIST} - {WHY}" />
+    <string id="SmithingSuite_DesignMissing_Join" text="{A}, {B}" />
+    <string id="SmithingSuite_DesignMissing_WhyMaterial" text="needs {COUNT} more {NAME}" />
+    <string id="SmithingSuite_DesignMissing_WhyStamina" text="no smith has stamina left" />
+    <string id="SmithingSuite_DesignMissing_WhyRecipe" text="no smith knows the recipe" />
+    <string id="SmithingSuite_DesignMissing_WhyAlsoStamina" text="{WHY}; not enough stamina for all steps" />
+    <string id="SmithingSuite_DesignMissing_NotConfirmed" text="Nothing refined: this would use reserve charcoal, which was not confirmed." />
+    <string id="SmithingSuite_DesignMissing_Button" text="Refine missing" />
+    <string id="SmithingSuite_DesignMissing_Hint" text="Refines exactly what this design is missing, using your smiths' stamina." />
+    <string id="SmithingSuite_DesignMissing_HintReserve" text="Uses {USED} of your {RESERVE} reserve charcoal." />
+    <string id="SmithingSuite_DesignMissing_DisabledHint" text="Cannot refine the missing materials: {WHY}." />
+    <string id="SmithingSuite_DesignMissing_ReserveTitle" text="Use reserve charcoal?" />
+    <string id="SmithingSuite_DesignMissing_ReserveText" text="Refining what this design is missing uses {USED} of your {RESERVE} reserve charcoal (you have {HAVE}). Continue?" />
+    <string id="SmithingSuite_DesignMissing_Done" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?} for this design." />
   </strings>
 </base>

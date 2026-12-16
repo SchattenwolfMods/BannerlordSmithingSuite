@@ -65,6 +65,15 @@ Modules\SmithingSuite\
         std_smithingsuite_strings.xml
 ```
 
+The PDB ships so that error logs carry file and line numbers. The csproj maps the source folder to
+`SmithingSuite` (`PathMap`), so no build PC path ends up in it. Before a release, check the shipped files:
+
+```
+powershell -NoProfile -File tests\Check-NoUserPaths.ps1 -Path src\bin\x64\Release
+```
+
+Exit code 0 means no `C:\Users\...` path was found; 1 means one was found (do not ship).
+
 ## Running the tests
 
 The engine-free logic layers (`src/Logic`, `src/Advisor`) are unit-tested with xUnit on the host

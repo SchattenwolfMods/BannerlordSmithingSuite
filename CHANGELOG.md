@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Privacy
+
+- Error stack traces in the log no longer contain the build PC's folder paths: the shipped DLL and PDB map the
+  source folder to `SmithingSuite` (checked by `tests/Check-NoUserPaths.ps1`).
+
 ### Advisor polish
 
 - The Crafting Advisor popup has a Close button at the bottom (the corner X stays).

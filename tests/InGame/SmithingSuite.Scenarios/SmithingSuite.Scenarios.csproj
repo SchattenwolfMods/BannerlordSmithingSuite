@@ -137,7 +137,7 @@
     <Compile Include="AdvisorApplyScenario.cs" />
     <Compile Include="AdvisorDeScenario.cs" />
     <Compile Include="BalancedRefineScenario.cs" />
-    <Compile Include="GeometryChecks.cs" />
+    <Compile Include="GeometryChecks.cs" />
     <Compile Include="BulkScenarioSupport.cs" />
     <Compile Include="BulkRefineScenario.cs" />
     <Compile Include="BulkSmeltScenario.cs" />

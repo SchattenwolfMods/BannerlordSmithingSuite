@@ -11,6 +11,9 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
+    <!-- The PDB ships with the mod, so stack traces in a player's log show its source paths. Map the build folder to a
+         neutral name so no developer path (with the Windows user name) ends up in the PDB or a published log (T-0654). -->
+    <PathMap>$(MSBuildProjectDirectory)=SmithingSuite</PathMap>
     <!-- Keep in step with AssemblyInfo.cs and SubModule.xml. The commit hash is appended at build time (GenerateCommitVersion). -->
     <ModVersion>1.0.0</ModVersion>
   </PropertyGroup>

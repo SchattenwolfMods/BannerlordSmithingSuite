@@ -189,43 +189,45 @@ Every new text is EN + DE (`LocalizationPlaceholderTests`).
 - [x] AC-E1 Town menu holds exactly one `smithingsuite_` option, `smithingsuite_auto`, shown, directly after
   `town_smithy`; `smithingsuite_overview` and `smithingsuite_town` absent (HealthScenario + live-menu check);
   screenshot `town-menu` (before: rig job 20261215-144001-92dc).
-  Done: HealthScenario `menu.*` + live-menu checks green (rig job 20261215-221451-8185); screenshot `smithing.auto-run__town-menu` (the overview scenario takes no menu shot since the rig copies at most 20 shots).
+  Done: HealthScenario `menu.*` + live-menu checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); screenshot `smithing.auto-run__town-menu` (the overview scenario takes no menu shot since the rig copies at most 20 shots).
 - [x] AC-A1 One click on `smithingsuite_auto` (through `RunMenuOptionConsequence` after the condition holds and
   the option is enabled) runs the plan: the party roster changes as the preview predicted, a summary chat line
   is shown (captured), screenshot `auto-run`. A stack excluded in the window beforehand is still in the roster.
-  Done: `smithing.auto-run` green (rig job 20261215-221451-8185), checks `auto.stock-as-predicted`, left-out stack kept; screenshot `auto-run`.
+  Done: `smithing.auto-run` green (rig jobs 20261215-221451-8185, 20261216-003823-53c0), checks `auto.stock-as-predicted`, left-out stack kept; screenshot `auto-run`.
 - [x] AC-E2 Crafting screen shows the button in all three modes without covering vanilla controls - widget-tree
   check (button found, visible) per mode, screenshots `crafting-smelting`, `crafting-forge`, `crafting-refine`.
-  Done: widget-tree checks per mode green (rig job 20261215-221451-8185); screenshots `crafting-smelting/forge/refine`.
+  Done: widget-tree checks per mode green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); screenshots `crafting-smelting/forge/refine`.
 - [x] AC-E3 A real widget click (`ButtonWidget.HandleClick` on `SmithingSuiteOverviewButton`, which fires the
   bound `Command.Click`) opens the overview on top of the crafting screen; screenshot `overview-from-crafting`.
-  Done: real click via `CraftingEntry.Press` green (rig job 20261215-221451-8185); the identical shot `overview-from-crafting` was dropped for the 20-shot cap, `overview-filled` shows the same moment.
+  Done: real click via `CraftingEntry.Press` green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); the identical shot `overview-from-crafting` was dropped for the 20-shot cap, `overview-filled` shows the same moment.
 - [x] AC-E4 Esc and Close close only the overview: afterwards the top screen is the crafting screen and the game
   state is still `CraftingState`.
-  Done: `e4-*` checks green (rig job 20261215-221451-8185); focus may sit on the crafting SceneLayer, a normal vanilla state.
+  Done: `e4-*` checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); focus may sit on the crafting SceneLayer, a normal vanilla state.
 - [x] AC-E5 After "Smelt and refine now" and close, the crafting VM shows the new stock and stamina: every
   `PlayerCurrentMaterials` amount equals the party roster count and every hero entry's stamina equals the
   campaign value; the smelting list no longer holds the smelted stack; at least one value changed.
-  Done: `refresh.*` checks green (rig job 20261215-221451-8185), incl. `refresh.stack-gone` with a fully smelted 3-item stack.
+  Done: `refresh.*` checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0), incl. `refresh.stack-gone` with a fully smelted 3-item stack.
 - [x] AC-E6 Craft gate: unit test for the gate helper's three outcomes (allowed, denied with text, no settlement).
   Done: `SmithyAccessTests` (allowed, denied with text, hidden, no settlement).
 - [x] AC-E7 No UIExtenderEx: the widened log line exists in code and the chat-line path is covered by a unit
   test of the message selection (the rig always has UIExtenderEx).
   Done: `UiExtenderNotice.Select` tests + string-file equality test.
-- [ ] AC-L1 Layout per the chosen variant; screenshots `overview-filled`, `overview-left-out`, `overview-empty`
+- [x] AC-L1 Layout per the chosen variant; screenshots `overview-filled`, `overview-left-out`, `overview-empty`
   (and a German run once, principle 7); `design-reviewer` PASS against PRINZIPIEN.md.
+  Done: layout B shots in rig job 20261216-003823-53c0 (EN + DE); design-reviewer FAIL in pass 1 (F1-F5 fixed in
+  cb1fc80/13b9209), PASS in pass 2 for the overview. The advisor popup findings N1/N2 predate this slice (polish pass).
 - [x] AC-L2 Protected stacks collapsed by default, count visible, Show/Hide inside its header (widget check).
-  Done: blocked-panel widget checks green (rig job 20261215-221451-8185).
+  Done: blocked-panel widget checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0).
 - [x] AC-L3 The charcoal preparation row in the Smelting group is indented and labelled (screenshot).
-  Done: `prep.flagged`, `prep.indented` green (rig job 20261215-221451-8185); screenshot `overview-filled`.
+  Done: `prep.flagged`, `prep.indented` green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); screenshot `overview-filled`.
 - [x] AC-S1 Moving the slider (setting the bound VM value) changes the plan (stamina/counts differ) and the MCM
   instance value; screenshot `overview-slider`. Unit test for the hint/label text.
-  Done: `slider.*` checks green (rig job 20261215-221451-8185); shots `slider-min/mid/max` (+ `-de`); geometry checks `slider.geometry-*` after the maintainer's -5 % finding (SliderWidget 338 px like vanilla); `SliderTextTests` (it caught a stale hint fallback).
+  Done: `slider.*` checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); shots `slider-min/mid/max` (+ `-de`); geometry checks `slider.geometry-*` after the maintainer's -5 % finding (SliderWidget 338 px like vanilla); `SliderTextTests` (it caught a stale hint fallback).
 - [x] AC-T1 Sprite/brush name test exists and is green on this machine; a deliberately wrong name fails it
   (shown once in the report).
   Done: `PrefabAssetNameTests` green; a deliberate `Popup.Cancel.Button.NineGridX` failed it with "not found" (2026-12-15), restored.
 - [x] AC-9 SM suite green (all scenarios), unit tests green.
-  Done: SM suite 10/10 (rig job 20261215-221451-8185), 274 unit tests green.
+  Done: SM suite 10/10 (rig jobs 20261215-221451-8185, 20261216-003823-53c0), 274 unit tests green.
 
 ## Implementation steps
 
@@ -247,4 +249,4 @@ Every new text is EN + DE (`LocalizationPlaceholderTests`).
 
 ## Status
 
-Draft 2026-12-15, revised with the owner's one-click entry, layout B and the slider. Implemented and rig-proven 2026-12-15 (rig job 20261215-221451-8185).
+Draft 2026-12-15, revised with the owner's one-click entry, layout B and the slider. Implemented and rig-proven 2026-12-15 (rig jobs 20261215-221451-8185, 20261216-003823-53c0).

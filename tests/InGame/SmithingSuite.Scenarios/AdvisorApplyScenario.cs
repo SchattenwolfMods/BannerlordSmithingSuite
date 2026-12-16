@@ -261,6 +261,48 @@ namespace SmithingSuite.Scenarios
                     }
                 }
 
+                // Footer Close (UI principle 2): inside the frame and clear of every action button.
+                Widget footerClose = root.FindChild("AdvisorFooterCloseButton", true);
+                var footerProblems = new List<string>();
+                if (footerClose == null || frame == null)
+                {
+                    footerProblems.Add("AdvisorFooterCloseButton or frame missing");
+                }
+                else
+                {
+                    float fTop = footerClose.GlobalPosition.Y;
+                    float fBottom = fTop + footerClose.Size.Y;
+                    if (fTop < frame.GlobalPosition.Y || fBottom > frame.GlobalPosition.Y + frame.Size.Y + 1f)
+                    {
+                        footerProblems.Add("outside frame: y " + (int)fTop + ".." + (int)fBottom);
+                    }
+
+                    foreach (string buttonId in new[] { "AdvisorSuggestButton", "AdvisorContextButton", "AdvisorApplyButton" })
+                    {
+                        Widget other = root.FindChild(buttonId, true);
+                        if (other != null && other.GlobalPosition.Y + other.Size.Y > fTop)
+                        {
+                            footerProblems.Add(buttonId + " bottom " + (int)(other.GlobalPosition.Y + other.Size.Y) + " > footer top " + (int)fTop);
+                        }
+                    }
+                }
+
+                ctx.Check("popup.footer-close-layout", footerProblems.Count == 0,
+                    "AdvisorFooterCloseButton lies inside the frame below Suggest, Context and Apply",
+                    footerProblems.Count == 0 ? "ok" : string.Join("; ", footerProblems));
+                bool valueTextsClean = mixin.AdvisorAxes.Count > 0 && mixin.AdvisorAxes.All(a => !string.IsNullOrEmpty(a.ValueText)
+                    && !a.ValueText.EndsWith(".0", StringComparison.Ordinal) && !a.ValueText.EndsWith(",0", StringComparison.Ordinal));
+                ctx.Check("popup.value-text-no-trailing-zero", valueTextsClean, "axis value texts are non-empty and carry no trailing .0",
+                    AxesOf(mixin));
+                // The sale-value row carries the localized unit ("gold" / "Gold"), derived from the same string the popup uses.
+                // WeaponScorer lists SaleValue as the last axis.
+                var unitText = new TaleWorlds.Localization.TextObject("{=SmithingSuite_Advisor_GoldAmount}{GOLD} gold", null);
+                unitText.SetTextVariable("GOLD", "0");
+                string saleUnit = unitText.ToString().Substring(1);
+                AdvisorAxisItemVM saleRow = mixin.AdvisorAxes.LastOrDefault();
+                ctx.Check("popup.sale-value-unit", saleRow != null && saleUnit.Trim().Length > 0 && saleRow.ValueText.EndsWith(saleUnit, StringComparison.Ordinal),
+                    "the last (sale-value) row text ends with the localized gold unit '" + saleUnit.Trim() + "'",
+                    saleRow == null ? "no axis rows" : "text '" + saleRow.ValueText + "'");
                 ctx.Check("popup.buttons-inside-frame", misplaced.Count == 0,
                     "Suggest, Context and Apply buttons lie inside the popup content frame",
                     misplaced.Count == 0 ? "ok" : string.Join("; ", misplaced));
@@ -427,6 +469,26 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(2);
                 ctx.Check("close.popup", closed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible, "popup hidden after clicking AdvisorCloseButton",
                     "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
+
+                // Reopen and close with the footer button: a real click, the popup must hide again.
+                var reopened = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "SmithingSuiteAdvisorButton", true, reopened))
+                {
+                    yield return step;
+                }
+                for (int tick = 0; tick < WaitTicks && !mixin.AdvisorIsPopupOpen; tick++)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                }
+                var footerClosed = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, "AdvisorFooterCloseButton", true, footerClosed))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(2);
+                ctx.Check("close.footer-button", reopened.Clicked && footerClosed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible,
+                    "popup hidden after reopening it and clicking AdvisorFooterCloseButton",
+                    "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
                 CheckProofLog(ctx, logTail, CraftingEntry.Clicks.Skip(clickStart).ToList());
                 craftingVm.ExecuteCancel();
                 for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is MapState); tick++)
@@ -569,7 +631,7 @@ namespace SmithingSuite.Scenarios
 
         private static readonly string[] ProofButtonIds =
         {
-            "SmithingSuiteAdvisorButton", "AdvisorSuggestButton", "AdvisorApplyButton", "AdvisorContextButton", "AdvisorCloseButton"
+            "SmithingSuiteAdvisorButton", "AdvisorSuggestButton", "AdvisorApplyButton", "AdvisorContextButton", "AdvisorCloseButton", "AdvisorFooterCloseButton"
         };
 
         // Proof log (SPEC-SLICE11 AC3): every real click left an ADVISOR line with its button id, and the open, suggest and

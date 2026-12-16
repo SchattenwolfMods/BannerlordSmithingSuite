@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using SmithingSuite.Advisor;
 using TaleWorlds.Localization;
@@ -94,6 +95,11 @@ namespace SmithingSuite.UI
                 return Localized("{=SmithingSuite_Advisor_CloseHint}Close the advisor and go back "
                     + "to the design.");
             }
+        }
+
+        public static string FooterCloseButton
+        {
+            get { return Localized("{=SmithingSuite_Advisor_Close}Close"); }
         }
 
         public static string ApplyButton
@@ -409,14 +415,39 @@ namespace SmithingSuite.UI
         // COUNT: every number here is a measurement (damage, speed, length, armour value, gold,
         // percentage), so none of them drives a plural form or any other numeric condition.
 
+        /// <summary>
+        /// The number culture of the GAME language (MBTextManager.ActiveTextLanguage, e.g. "English" or
+        /// "Deutsch"), not the OS culture, so numbers match the surrounding text. Languages without a
+        /// mapping, or any failure, fall back to the invariant culture.
+        /// </summary>
+        private static CultureInfo GameCulture()
+        {
+            try
+            {
+                switch (MBTextManager.ActiveTextLanguage)
+                {
+                    case "Deutsch":
+                        return CultureInfo.GetCultureInfo("de-DE");
+                    case "English":
+                        return CultureInfo.GetCultureInfo("en-US");
+                    default:
+                        return CultureInfo.InvariantCulture;
+                }
+            }
+            catch (System.Exception)
+            {
+                return CultureInfo.InvariantCulture;
+            }
+        }
+
         private static string Whole(float value)
         {
-            return value.ToString("F0");
+            return value.ToString("F0", GameCulture());
         }
 
         private static string Precise(float value)
         {
-            return value.ToString("F1");
+            return value.ToString("F1", GameCulture());
         }
 
         /// <summary>
@@ -425,7 +456,23 @@ namespace SmithingSuite.UI
         /// </summary>
         private static string Gold(float value)
         {
-            return value.ToString();
+            return AdvisorNumberFormat.Gold(value, GameCulture());
+        }
+
+        /// <summary>
+        /// The value column of one axis row: whole numbers without ".0", the sale value as whole gold with
+        /// its unit (UI principle 3). Plain text, because the advisor's TextWidget has no icon markup.
+        /// </summary>
+        public static string AxisValue(AdvisorAxisKind kind, float value)
+        {
+            if (kind == AdvisorAxisKind.SaleValue)
+            {
+                var text = new TextObject("{=SmithingSuite_Advisor_GoldAmount}{GOLD} gold", null);
+                text.SetTextVariable("GOLD", Gold(value));
+                return text.ToString();
+            }
+
+            return AdvisorNumberFormat.Stat(value, GameCulture());
         }
 
         /// <summary>

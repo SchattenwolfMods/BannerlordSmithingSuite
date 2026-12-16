@@ -139,6 +139,7 @@ namespace SmithingSuite.UI
         private ApplyAvailability _applyAvailability = ApplyAvailability.NoSuggestion;
         private bool _advisorIsApplyEnabled;
         private string _advisorApplyButtonText;
+        private string _advisorFooterCloseText;
         private BasicTooltipViewModel _advisorApplyHint;
         // The smith (active crafting hero id) the suggestion was computed for; null when unknown.
         private string _lastSuggestionSmithId;
@@ -180,6 +181,7 @@ namespace SmithingSuite.UI
             AdvisorContextHint = Hint(AdvisorTextRenderer.ContextHint);
             AdvisorCloseHint = Hint(AdvisorTextRenderer.CloseHint);
             AdvisorApplyButtonText = AdvisorTextRenderer.ApplyButton;
+            AdvisorFooterCloseText = AdvisorTextRenderer.FooterCloseButton;
             // Evaluated at hover time, so the one instance always explains the CURRENT state. The
             // popup shows it from an always-enabled wrapper (a disabled button gets no hover).
             AdvisorApplyHint = new BasicTooltipViewModel(() => AdvisorTextRenderer.ApplyHint(_applyAvailability));
@@ -314,6 +316,20 @@ namespace SmithingSuite.UI
                 if (value != _advisorIsApplyEnabled)
                 {
                     _advisorIsApplyEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorFooterCloseText
+        {
+            get { return _advisorFooterCloseText; }
+            set
+            {
+                if (value != _advisorFooterCloseText)
+                {
+                    _advisorFooterCloseText = value;
                     OnPropertyChanged();
                 }
             }
@@ -529,8 +545,20 @@ namespace SmithingSuite.UI
         [DataSourceMethod]
         public void ExecuteCloseAdvisorPopup()
         {
+            Close("AdvisorCloseButton");
+        }
+
+        // The footer Close button (UI principle 2) closes the same way; only the logged widget id differs.
+        [DataSourceMethod]
+        public void ExecuteCloseAdvisorFooter()
+        {
+            Close("AdvisorFooterCloseButton");
+        }
+
+        private void Close(string buttonId)
+        {
             AdvisorIsPopupOpen = false;
-            ProofLog.Event("ADVISOR", "action", "close", "button", "AdvisorCloseButton");
+            ProofLog.Event("ADVISOR", "action", "close", "button", buttonId);
         }
 
         [DataSourceMethod]
@@ -1266,7 +1294,7 @@ namespace SmithingSuite.UI
                 float fillRatio = FillRatioFor(axis.Kind, axis.Value, reachMax, speedMax, handlingMax);
                 AdvisorAxes.Add(new AdvisorAxisItemVM(
                     AdvisorTextRenderer.AxisName(axis.Kind),
-                    axis.Value,
+                    AdvisorTextRenderer.AxisValue(axis.Kind, axis.Value),
                     AdvisorTextRenderer.Reason(axis.Reason),
                     fillRatio,
                     ShowAxisReason,
@@ -1593,11 +1621,11 @@ namespace SmithingSuite.UI
         private string _reason;
         private float _fillRatio;
 
-        public AdvisorAxisItemVM(string name, float value, string reason, float fillRatio,
+        public AdvisorAxisItemVM(string name, string valueText, string reason, float fillRatio,
             Action<AdvisorAxisItemVM> onHoverBegin, Action onHoverEnd)
         {
             _name = name;
-            _valueText = value.ToString("F1");
+            _valueText = valueText;
             _reason = reason;
             _fillRatio = fillRatio;
             _onHoverBegin = onHoverBegin;

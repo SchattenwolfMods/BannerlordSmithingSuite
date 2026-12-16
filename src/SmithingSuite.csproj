@@ -156,6 +156,7 @@
     <Compile Include="Logic\PlanGapAnalyzer.cs" />
     <Compile Include="Advisor\AdvisorApplyPlanner.cs" />
     <Compile Include="Advisor\AdvisorAxisKind.cs" />
+    <Compile Include="Advisor\AdvisorNumberFormat.cs" />
     <Compile Include="Advisor\AdvisorPieceKind.cs" />
     <Compile Include="Advisor\AdvisorPresentation.cs" />
     <Compile Include="Advisor\AdvisorSearchPolicy.cs" />

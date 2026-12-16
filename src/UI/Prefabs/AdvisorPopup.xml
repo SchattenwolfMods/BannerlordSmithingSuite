@@ -25,7 +25,7 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.6" />
 
     <!--Popup container - CraftingHeroPopup.xml line 24.-->
-    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="640" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="720" VerticalAlignment="Center" HorizontalAlignment="Center">
       <Children>
 
         <!--Contents container, inset so the close button can overhang the corner - CraftingHeroPopup.xml line 27.-->
@@ -44,8 +44,8 @@
 
                 <!--
                 Scored axes. Each row is CraftingPropertyList.xml's stat row (lines 14-38): a 185
-                wide right-aligned label container, a 280x17 progress-bar frame at AlphaFactor 0.5,
-                and a 50 wide value column. The row lives inside a plain Widget so the hover catcher
+                wide right-aligned label container, a 240x17 progress-bar frame (280 in vanilla, narrowed so the value column fits six digits plus the unit) at AlphaFactor 0.5,
+                and a 150 wide right-aligned value column (vanilla: 50). The row lives inside a plain Widget so the hover catcher
                 below it can overlay the whole row instead of being laid out as another column - the
                 same wrapper-plus-overlay shape vanilla uses for its own hint overlays (Crafting.xml
                 lines 34-51).
@@ -76,7 +76,7 @@
                             filler geometry stays identical to the crafting row while the driving
                             logic stays one we can actually satisfy.
                             -->
-                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="280" SuggestedHeight="17" HorizontalAlignment="Right" VerticalAlignment="Center" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="17" HorizontalAlignment="Right" VerticalAlignment="Center" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
                               <Children>
                                 <FillBarWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" FillWidget="Filler" MaxAmountAsFloat="1" InitialAmountAsFloat="@FillRatio">
                                   <Children>
@@ -87,7 +87,7 @@
                             </Widget>
 
                             <!--Value - CraftingPropertyList.xml line 38.-->
-                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="50" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Property.Value.Text" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Brush.TextAlphaFactor="0.75" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="150" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Property.Value.Text" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
 
                           </Children>
                         </ListPanel>
@@ -186,6 +186,19 @@
 
               </Children>
             </ListPanel>
+
+            <!--
+            Footer Close (UI principle 2: the window closes with the footer button too). Same brush and
+            size as SmithingSuiteOverview.xml's CloseButton, bottom-centred and absolutely placed so it
+            never takes part in the body's flow and cannot move or cover the Suggest/Context/Apply rows
+            (layout arithmetic: content 685 high, button
+            occupies y 603..667, body ends at about y 562).
+            -->
+            <ButtonWidget Id="AdvisorFooterCloseButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="250" SuggestedHeight="64" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="18" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteCloseAdvisorFooter">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" VerticalAlignment="Center" MarginLeft="20" MarginRight="20" Text="@AdvisorFooterCloseText" Brush="Popup.Button.Text" />
+              </Children>
+            </ButtonWidget>
 
             <!--Frame last so it draws over the content edges - CraftingHistoryPopup.xml line 113.-->
             <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="-20" MarginTop="-20" MarginRight="-20" MarginBottom="-20" Sprite="frame_9" />

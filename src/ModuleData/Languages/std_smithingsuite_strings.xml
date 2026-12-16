@@ -29,6 +29,8 @@
     <string id="SmithingSuite_Advisor_SuggestHint" text="Search this template's unlocked pieces for the best-scoring design your smith can actually craft. Runs under a time budget and reports the best design found." />
     <string id="SmithingSuite_Advisor_ContextHint" text="Switch the scoring weights between fighting on foot and fighting from horseback." />
     <string id="SmithingSuite_Advisor_CloseHint" text="Close the advisor and go back to the design." />
+    <string id="SmithingSuite_Advisor_Close" text="Close" />
+    <string id="SmithingSuite_Advisor_GoldAmount" text="{GOLD} gold" />
     <string id="SmithingSuite_Advisor_Apply" text="Apply" />
     <string id="SmithingSuite_Advisor_ApplyHint" text="Set the suggested pieces and sizes on your design. Nothing is spent, and one Undo restores your previous design." />
     <string id="SmithingSuite_Advisor_ApplyHint_OtherTemplate" text="The suggestion was made for another weapon type. Press Suggest Best again." />

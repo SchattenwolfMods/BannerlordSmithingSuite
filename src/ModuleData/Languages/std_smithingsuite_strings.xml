@@ -23,6 +23,9 @@
     <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked items are skipped." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is locked." />
+    <string id="SmithingSuite_Hold_CraftTitle" text="Craft repeatedly" />
+    <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session?" />
+    <string id="SmithingSuite_Hold_Again" text="Hold Enter again to repeat." />
     <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
     <string id="SmithingSuite_Refined" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
 
@@ -101,6 +104,8 @@
     <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Writes a short log of what the mod decided and did (runs, results, clicks) to Documents. Attach it to a bug report." />
     <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Log to Screen" />
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Also posts short phase messages to the in-game message log, in addition to the summary shown after every use." />
+    <string id="SmithingSuite_Mcm_HoldEnter_Name" text="Hold Enter to repeat" />
+    <string id="SmithingSuite_Mcm_HoldEnter_Hint" text="On the smithing screen, holding Enter keeps smelting, refining or crafting (about 3 per second) until you let go or it is no longer possible. Crafting asks once per session. Off: Enter works as in the base game." />
 
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Smelt Stamina Share" />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="The share of each smith's crafting stamina spent on smelting first; the remainder goes to refining, and stamina left after refining is used for more smelting. 0 turns smelting off." />

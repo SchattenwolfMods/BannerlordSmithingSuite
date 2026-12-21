@@ -24,7 +24,16 @@ namespace SmithingSuite.Logic
         /// <summary>A step ran but changed nothing; stopping avoids an endless Ctrl loop.</summary>
         NoProgress,
         /// <summary>An exception ended the run; "done" is what had happened until then.</summary>
-        Error
+        Error,
+        /// <summary>Hold Enter (Slice 18): the player let go of the key.</summary>
+        Release,
+        /// <summary>Hold Enter (Slice 18), crafting in order mode: the order was completed, so the design changes.</summary>
+        Order,
+        /// <summary>
+        /// Hold Enter (Slice 18), crafting: vanilla would refuse for another reason (pieces not unlocked, order cannot be
+        /// completed, a result popup that cannot be confirmed, the tab changed).
+        /// </summary>
+        Blocked
     }
 
     /// <summary>One repeatable vanilla action. The loop asks <see cref="WhyBlocked"/> before every step.</summary>

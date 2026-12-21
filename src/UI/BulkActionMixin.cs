@@ -34,7 +34,8 @@ namespace SmithingSuite.UI
     public sealed class BulkActionMixin : BaseViewModelMixin<CraftingVM>
     {
         // Vanilla CraftingVM.HaveEnergy: the main action is enabled while stamina > 10.
-        private const int VanillaStaminaFloor = 10;
+        // Internal: the steppers and helpers below are shared with hold Enter (Slice 18, HoldEnterController).
+        internal const int VanillaStaminaFloor = 10;
 
         /// <summary>The command the patched main button binds; the prefab patch and this class share it (guarded by a test).</summary>
         public const string MainActionCommand = "ExecuteMainActionBulk";
@@ -167,7 +168,7 @@ namespace SmithingSuite.UI
             }
         }
 
-        private static void ShowReserveMessage()
+        internal static void ShowReserveMessage()
         {
             InformationManager.DisplayMessage(new InformationMessage(
                 new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve).", null)
@@ -185,25 +186,25 @@ namespace SmithingSuite.UI
                 (int)formula.Output2, formula.Output2Count);
         }
 
-        private static string Describe(Crafting.RefiningFormula formula)
+        internal static string Describe(Crafting.RefiningFormula formula)
         {
             return MaterialNames.Describe(Snapshot(formula));
         }
 
-        private static int CharcoalStock()
+        internal static int CharcoalStock()
         {
             ItemObject charcoal = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
             return charcoal == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(charcoal);
         }
 
         // The model's net charcoal change of one smelt of the item; a short output array means the vanilla -1.
-        private static int SmeltCharcoalDelta(ItemObject item)
+        internal static int SmeltCharcoalDelta(ItemObject item)
         {
             int[] output = Campaign.Current.Models.SmithingModel.GetSmeltingOutputForItem(item);
             return output != null && output.Length > CharcoalOrdinal ? output[CharcoalOrdinal] : SmeltCandidate.VanillaCharcoalDelta;
         }
 
-        private sealed class RefineStepper : IBulkStepper
+        internal sealed class RefineStepper : IBulkStepper
         {
             private readonly CraftingVM _vm;
             private readonly Hero _hero;
@@ -353,7 +354,7 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>The smelting list as bulk stacks. Locked = the vanilla lock flag the list itself shows.</summary>
-        private static List<BulkSmeltStack> SnapshotStacks(CraftingVM vm)
+        internal static List<BulkSmeltStack> SnapshotStacks(CraftingVM vm)
         {
             var stacks = new List<BulkSmeltStack>();
             foreach (SmeltingItemVM item in vm.Smelting.SmeltableItemList)
@@ -371,7 +372,7 @@ namespace SmithingSuite.UI
             return new BulkSmeltStack(key, element.Item.StringId, item.Name, item.NumOfItems, item.IsLocked);
         }
 
-        private sealed class SmeltStepper : IBulkStepper
+        internal sealed class SmeltStepper : IBulkStepper
         {
             private readonly CraftingVM _vm;
             private readonly Hero _hero;

@@ -142,6 +142,7 @@
     <Compile Include="BulkRefineScenario.cs" />
     <Compile Include="BulkSmeltScenario.cs" />
     <Compile Include="DesignMissingScenario.cs" />
+    <Compile Include="HoldEnterScenario.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="SubModule.xml">

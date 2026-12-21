@@ -64,6 +64,12 @@ namespace SmithingSuite
         public static int CharcoalReserve { get; set; } = 5;
 
         /// <summary>
+        /// When true, holding Enter on the smithing screen repeats smelting, refining or crafting (SPEC-SLICE18 D9); false keeps
+        /// Enter exactly vanilla. Read by <see cref="UI.HoldEnterController"/> on every tick (the mixin only attaches it). MCM "General: Hold Enter to repeat".
+        /// </summary>
+        public static bool HoldEnterRepeat { get; set; } = true;
+
+        /// <summary>
         /// When true, <see cref="Integration.TravelStaminaBehavior"/> tops up the player party's
         /// heroes' crafting stamina every in-game hour while they are travelling (outside any
         /// settlement) - vanilla only regenerates this stamina for heroes standing in a

@@ -127,6 +127,8 @@
     <Compile Include="Logic\BulkReserve.cs" />
     <Compile Include="Logic\BulkSmeltSelection.cs" />
     <Compile Include="Logic\ModifierKeys.cs" />
+    <Compile Include="Logic\ConfirmKey.cs" />
+    <Compile Include="Logic\HoldRepeat.cs" />
     <Compile Include="Logic\MaterialNames.cs" />
     <Compile Include="Logic\ProofGate.cs" />
     <Compile Include="Logic\ProofFormat.cs" />
@@ -191,6 +193,7 @@
     <Compile Include="Integration\SmithingLog.cs" />
     <Compile Include="Integration\ProofLog.cs" />
     <Compile Include="Integration\EngineModifierKeys.cs" />
+    <Compile Include="Integration\EngineConfirmKey.cs" />
     <Compile Include="Integration\BulkCharcoalReserve.cs" />
     <Compile Include="Integration\ProofDayBehavior.cs" />
     <Compile Include="Integration\SmithingSession.cs" />
@@ -203,6 +206,8 @@
     <Compile Include="UI\AdvisorPrefabExtensions.cs" />
     <Compile Include="UI\AdvisorTextRenderer.cs" />
     <Compile Include="UI\BulkActionMixin.cs" />
+    <Compile Include="UI\HoldEnterController.cs" />
+    <Compile Include="UI\HoldEnterMixin.cs" />
     <Compile Include="UI\CraftingOverviewMixin.cs" />
     <Compile Include="UI\DesignMissingMixin.cs" />
     <Compile Include="UI\UiExtensionBridge.cs" />

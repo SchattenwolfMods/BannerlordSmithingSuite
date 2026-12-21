@@ -25,6 +25,12 @@ namespace SmithingSuite.Integration
         /// </summary>
         public static bool BulkSmeltConfirmed { get; set; }
 
+        /// <summary>
+        /// True once the player confirmed crafting by holding Enter in this game session (Slice 18, D5). In memory only; like
+        /// <see cref="BulkSmeltConfirmed"/> deliberately not cleared by <see cref="Reset"/>.
+        /// </summary>
+        public static bool HoldCraftConfirmed { get; set; }
+
         /// <summary>A stack that is gone (smelted, sold) cannot stay left out: forget the keys no candidate has any more.</summary>
         public static void PruneExcluded(IEnumerable<SmeltCandidate> candidates)
         {

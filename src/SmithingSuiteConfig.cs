@@ -72,6 +72,15 @@ namespace SmithingSuite
         /// <summary>Iron ore no automatic action or bulk refine step takes the stock below, in both goals (Slice 20). MCM "Ore Reserve".</summary>
         public static int OreReserve { get; set; } = 0;
 
+        /// <summary>When true, smiths in the party refine automatically every in-game hour while the player waits in a town. Off by default. MCM "Smith While Waiting".</summary>
+        public static bool WaitSmithingEnabled { get; set; } = false;
+
+        /// <summary>When true, the wait run also smelts weapons (irreversible); false = refine only. MCM "Also Smelt While Waiting".</summary>
+        public static bool WaitSmithingAlsoSmelt { get; set; } = false;
+
+        /// <summary>Crafting stamina each smith keeps for manual smithing during the wait run (0..100). MCM "Keep Stamina for Manual Smithing".</summary>
+        public static int WaitSmithingKeepStamina { get; set; } = 0;
+
         /// <summary>
         /// When true, holding Enter on the smithing screen repeats smelting, refining or crafting (SPEC-SLICE18 D9); false keeps
         /// Enter exactly vanilla. Read by <see cref="UI.HoldEnterController"/> on every tick (the mixin only attaches it). MCM "General: Hold Enter to repeat".

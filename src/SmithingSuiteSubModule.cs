@@ -49,6 +49,7 @@ namespace SmithingSuite
                 CampaignGameStarter campaignGameStarter = (CampaignGameStarter)gameStarterObject;
                 campaignGameStarter.AddBehavior(new SmithingBehavior(new SmithingConnector()));
                 campaignGameStarter.AddBehavior(new TravelStaminaBehavior());
+                campaignGameStarter.AddBehavior(new WaitSmithingBehavior(new SmithingConnector()));
 
                 campaignGameStarter.AddBehavior(new ProofDayBehavior());
 

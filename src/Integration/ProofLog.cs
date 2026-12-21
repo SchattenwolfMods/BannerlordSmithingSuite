@@ -367,6 +367,41 @@ namespace SmithingSuite.Integration
             }
         }
 
+        /// <summary>One WAIT line for a wait-run tick that did work, and its share of the DAY line. No-op when the proof log is off.</summary>
+        public static void WaitTick(int day, int hour, string settlement, WaitScope scope, int staminaBefore, int staminaAfter,
+            int refined, int smelted, int staminaSpent, MaterialStock before, MaterialStock after, long ms, string stop)
+        {
+            try
+            {
+                Day.AddWait(refined, smelted, staminaSpent);
+                if (Enabled)
+                {
+                    SmithingLog.Always(ProofFormat.WaitTick(Now, day, hour, settlement, scope, staminaBefore, staminaAfter,
+                        refined, smelted, before, after, ms, stop));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("WaitTick", ex);
+            }
+        }
+
+        /// <summary>One WAIT-END line when a wait that ran at least one tick ends. No-op when the proof log is off.</summary>
+        public static void WaitEnd(string settlement, int ticks, int refined, int smelted, int staminaSpent, string skips)
+        {
+            try
+            {
+                if (Enabled)
+                {
+                    SmithingLog.Always(ProofFormat.WaitEnd(Now, settlement, ticks, refined, smelted, staminaSpent, skips));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("WaitEnd", ex);
+            }
+        }
+
         /// <summary>Writes the DAY line when something happened since the last one, then starts a new day.</summary>
         public static void WriteDay()
         {

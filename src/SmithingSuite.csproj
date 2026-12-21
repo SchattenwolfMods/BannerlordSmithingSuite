@@ -209,6 +209,7 @@
     <Compile Include="Integration\DesignMissingRunner.cs" />
     <Compile Include="Integration\SmithingLogTrace.cs" />
     <Compile Include="Integration\TravelStaminaBehavior.cs" />
+    <Compile Include="Integration\WaitSmithingBehavior.cs" />
     <Compile Include="SmithingSuiteSubModule.cs" />
     <Compile Include="SmithingSuiteConfig.cs" />
     <Compile Include="SmithingSuiteMcmSettings.cs" />

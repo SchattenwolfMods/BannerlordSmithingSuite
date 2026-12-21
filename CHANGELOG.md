@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Slice 19 - adjustable refine targets
 
+- Balanced Refining: once every tier is at its target, the surplus now goes to the tier with the fewest bars (relative to its
+  target) instead of being pushed into the top tier, so a huge Thamaskene Steel stock no longer keeps growing while the lower tiers sit at the target.
 - New MCM option **Tier Curve (% of lower tier)** (Production, 10-100, default 100): with Balanced Refining the target of
   tier t is `round(Target Bars per Tier x (p/100)^(t-1))`, so one slider shapes all six tiers (10 bars at 70 %: 10 / 7 / 5 / 3 / 2 / 2).
   100 keeps today's flat targets.

@@ -179,6 +179,41 @@ namespace SmithingSuite.Tests
             Assert.True(steps.Last().After.Get(Iron6) > 15, "Iron6 grew from the surplus");
         }
 
+        [Fact]
+        public void Surplus_RaisesTheLowestStockedTierFirst_NotTheAlreadyHugeTopTier()
+        {
+            // T-0699 live case (proof log 2026-12-21 22:03): every tier at or above its target of 10, Iron6 at 230.
+            // Surplus must even the tiers out, not feed the top one.
+            var smith = Smith(stamina: 600);
+            var start = Of((Iron1, 4038), (Iron2, 11), (Iron3, 16), (Iron4, 11), (Iron5, 10), (Iron6, 230), (Wood, 558), (Charcoal, 5));
+
+            var steps = Walk(RefinePlanner.Plan(new[] { smith }, start, null, Balanced), smith, start);
+
+            Assert.NotEmpty(steps);
+            Assert.All(steps.Where(s => s.Formula.Output != Charcoal), s => Assert.Equal(RefineWhyKind.Surplus, s.Action.Why.Kind));
+            var end = steps.Last().After;
+            Assert.Equal(230, end.Get(Iron6));
+            Assert.True(end.Get(Iron2) + end.Get(Iron3) + end.Get(Iron4) + end.Get(Iron5) > 11 + 16 + 11 + 10, "the lower tiers grew");
+            Assert.All(steps, s =>
+            {
+                for (var tier = 1; tier <= 6; tier++)
+                {
+                    Assert.True(s.After.Get(tier) >= 10, "tier " + tier + " fell to " + s.After.Get(tier));
+                }
+            });
+        }
+
+        [Fact]
+        public void Surplus_WithEveryTierEqual_StillMakesProgress()
+        {
+            var smith = Smith(stamina: 600);
+            var start = Of((IronOre, 300), (Iron1, 10), (Iron2, 10), (Iron3, 10), (Iron4, 10), (Iron5, 10), (Iron6, 10), (Wood, 200), (Charcoal, 5));
+
+            var steps = Walk(RefinePlanner.Plan(new[] { smith }, start, null, Balanced), smith, start);
+
+            Assert.Contains(steps, s => s.Action.Why.Kind == RefineWhyKind.Surplus);
+        }
+
         // After every step no iron tier is below min(what it was, target) and charcoal is not below min(what it was, reserve).
         private static void AssertFloorsHeld(IEnumerable<Walked> steps, int target, int reserve)
         {

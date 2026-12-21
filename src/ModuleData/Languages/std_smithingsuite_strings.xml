@@ -115,7 +115,7 @@
     <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Balanced Refining" />
     <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. Off: refining always makes the highest tier it can first." />
     <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Target Bars per Tier" />
-    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. Once every tier has this many, the surplus is refined upward, never taking a tier below the target." />
+    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. Once every tier has this many, the surplus goes to the tier with the fewest bars (relative to its target), never taking a tier below the target." />
     <string id="SmithingSuite_Mcm_TierCurve_Name" text="Tier Curve (% of lower tier)" />
     <string id="SmithingSuite_Mcm_TierCurve_Hint" text="With Balanced Refining: each tier's target is this percent of the tier below it. 100 keeps every tier at the same target. Example with 10 target bars and 70: 10, 7, 5, 3, 2, 2 bars from Crude Iron up to Thamaskene Steel." />
     <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Charcoal Reserve" />

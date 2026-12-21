@@ -109,8 +109,8 @@ namespace SmithingSuite.Logic
         /// first fill the charcoal reserve from wood (SPEC-SLICE15 D4). Highest tier then follows
         /// spec B (SPEC-SLICE7): the best iron action of the highest tier whose non-charcoal inputs
         /// are present, charcoal just in time. Balanced first raises the lowest tier below its target
-        /// (<see cref="TryFillLowestTier"/>) and, when no tier can be raised, advances tiers as
-        /// Highest tier does but with every tier held at its target (surplus, D6).
+        /// (<see cref="TryFillLowestTier"/>) and, when no tier can be raised, levels the surplus
+        /// (<see cref="TryLevelLowestStock"/>) with every tier held at its target (surplus, D6 as changed by T-0699).
         /// </summary>
         private static bool TryPlanNextStep(Step step)
         {
@@ -124,7 +124,7 @@ namespace SmithingSuite.Logic
                 return TryHighestFirst(step, step.ReserveFloors, RefineWhy.Highest);
             }
 
-            return TryFillLowestTier(step) || TryHighestFirst(step, step.TargetFloors, RefineWhy.Surplus);
+            return TryFillLowestTier(step) || TryLevelLowestStock(step) || TryHighestFirst(step, step.TargetFloors, RefineWhy.Surplus);
         }
 
         private static bool TryFillCharcoalReserve(Step step)
@@ -201,6 +201,35 @@ namespace SmithingSuite.Logic
                 var target = step.Policy.TargetFor(tier);
                 if (have < target
                     && TryRaise(step, tier, new HashSet<int>(), RefineWhy.Fill(tier, have, target)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Balanced surplus (T-0699): every tier is at its target, so the extra goes to the tier whose stock is
+        /// lowest relative to its target (the plain stock count with a flat curve), not to the top tier. Tiers
+        /// are tried from the lowest ratio up, ties to the lower tier; one that cannot be raised right now
+        /// (no inputs, no wood) is skipped for the next, so the top tier is only raised when nothing below it can be.
+        /// Every raise still keeps all tiers at their targets (<see cref="Step.TargetFloors"/>).
+        /// </summary>
+        private static bool TryLevelLowestStock(Step step)
+        {
+            var tiers = Enumerable.Range(RefinePolicy.FirstIronTier, RefinePolicy.LastIronTier - RefinePolicy.FirstIronTier + 1).ToList();
+            tiers.Sort((a, b) =>
+            {
+                var left = (long)step.Stock.Get(a) * Math.Max(step.Policy.TargetFor(b), 1);
+                var right = (long)step.Stock.Get(b) * Math.Max(step.Policy.TargetFor(a), 1);
+                var byRatio = left.CompareTo(right);
+                return byRatio != 0 ? byRatio : a.CompareTo(b);
+            });
+
+            foreach (var tier in tiers)
+            {
+                if (TryRaise(step, tier, new HashSet<int>(), RefineWhy.Surplus))
                 {
                     return true;
                 }

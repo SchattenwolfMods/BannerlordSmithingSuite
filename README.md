@@ -104,7 +104,7 @@ uses — these weights are a labelled opinion, not engine truth.
 | --- | --- | --- | --- |
 | Smelt Stamina Share | 50 | 0-100 | Share of each smith's stamina spent on smelting first; 0 turns smelting off. |
 | Max Smelt Value | 0 | 0-100000 | Weapons worth this much or more are never smelted; 0 = off. |
-| Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then refine the surplus upward. Off: highest tier first. |
+| Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then give the surplus to the tier with the fewest bars (relative to its target). Off: highest tier first. |
 | Target Bars per Tier | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) Balanced Refining aims for; no step takes a tier below it. |
 | Charcoal Reserve | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |
 | Tier Curve (% of lower tier) | 100 | 10-100 | With Balanced Refining: each tier's target is this percent of the tier below it (target of tier t = round(Target Bars x (p/100)^(t-1))). 100 = every tier at the same target; 10 target bars at 70 give 10 / 7 / 5 / 3 / 2 / 2. |

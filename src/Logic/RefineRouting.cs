@@ -15,6 +15,9 @@ namespace SmithingSuite.Logic
         /// <summary>Ordinal of <c>CraftingMaterials.Charcoal</c> - see RefineFormulaSnapshot.</summary>
         public const int Charcoal = 8;
 
+        /// <summary>Ordinal of <c>CraftingMaterials.IronOre</c> - see RefineFormulaSnapshot.</summary>
+        public const int IronOre = 0;
+
         /// <summary>Ordinal of <c>CraftingMaterials.Wood</c> (Hardwood) - see RefineFormulaSnapshot.</summary>
         public const int Wood = 7;
 

@@ -37,6 +37,7 @@ namespace SmithingSuite
         private const string ProductionGroup = "{=SmithingSuite_Mcm_Group_Production}Production";
         private const string TravelGroup = "{=SmithingSuite_Mcm_Group_Travel}Travel";
         private const string AdvisorGroup = "{=SmithingSuite_Mcm_Group_Advisor}Advisor";
+        private const string WaitGroup = "{=SmithingSuite_Mcm_Group_Wait}Smithing while waiting";
 
         // Shared by every one of the eight weight sliders below: no public source quantifies the
         // damage/speed/reach/handling trade-off for Bannerlord's combat (see ScoreWeights' own
@@ -112,6 +113,12 @@ namespace SmithingSuite
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int HardwoodReserve { get; set; } = 0;
 
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_OreReserve_Name}Ore Reserve", 0, 200, "0", Order = 7, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_OreReserve_Hint}Iron ore that automatic smithing (Auto key, smithing while waiting, bulk refining) never turns into bars, " +
+                "so you keep it for crafting. 0 keeps nothing back.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int OreReserve { get; set; } = 0;
+
         // --- Travel -------------------------------------------------------
 
         [SettingPropertyBool("{=SmithingSuite_Mcm_TravelStaminaEnabled_Name}Recover Stamina While Travelling", Order = 0, RequireRestart = false,
@@ -184,6 +191,25 @@ namespace SmithingSuite
         [SettingPropertyGroup(AdvisorGroup, GroupOrder = 3)]
         public float MountedHandlingWeight { get; set; } = 0.3f;
 
+        // --- Smithing while waiting ----------------------------------------
+
+        [SettingPropertyBool("{=SmithingSuite_Mcm_WaitSmithingEnabled_Name}Smith While Waiting", Order = 0, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_WaitSmithingEnabled_Hint}While you wait in a town, the smiths in your party refine automatically with their stamina every hour, " +
+                "using the same plan as the Auto key. Towns only. Off by default.")]
+        [SettingPropertyGroup(WaitGroup, GroupOrder = 4)]
+        public bool WaitSmithingEnabled { get; set; } = false;
+
+        [SettingPropertyBool("{=SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Name}Also Smelt While Waiting", Order = 1, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Hint}Smelting cannot be undone: the weapons are destroyed for their materials. " +
+                "On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only.")]
+        [SettingPropertyGroup(WaitGroup, GroupOrder = 4)]
+        public bool WaitSmithingAlsoSmelt { get; set; } = false;
+
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_WaitSmithingKeepStamina_Name}Keep Stamina for Manual Smithing", 0, 100, "0", Order = 2, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_WaitSmithingKeepStamina_Hint}Crafting stamina each smith keeps back while waiting, so you can still smith by hand afterwards. 0 lets the wait run use all of it.")]
+        [SettingPropertyGroup(WaitGroup, GroupOrder = 4)]
+        public int WaitSmithingKeepStamina { get; set; } = 0;
+
         /// <summary>
         /// Translates this page into the effective configuration the mod's logic reads
         /// (<see cref="SmithingSuiteConfig"/> and <see cref="ScoreWeights"/>' static defaults).
@@ -210,6 +236,11 @@ namespace SmithingSuite
             SmithingSuiteConfig.CharcoalReserve = s.CharcoalReserve;
             SmithingSuiteConfig.TierCurvePercent = s.TierCurvePercent;
             SmithingSuiteConfig.HardwoodReserve = s.HardwoodReserve;
+            SmithingSuiteConfig.OreReserve = s.OreReserve;
+
+            SmithingSuiteConfig.WaitSmithingEnabled = s.WaitSmithingEnabled;
+            SmithingSuiteConfig.WaitSmithingAlsoSmelt = s.WaitSmithingAlsoSmelt;
+            SmithingSuiteConfig.WaitSmithingKeepStamina = s.WaitSmithingKeepStamina;
 
             SmithingSuiteConfig.TravelStaminaEnabled = s.TravelStaminaEnabled;
             SmithingSuiteConfig.TravelStaminaMultiplier = s.TravelStaminaMultiplier;

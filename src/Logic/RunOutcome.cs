@@ -26,8 +26,12 @@ namespace SmithingSuite.Logic
         /// <summary>Material stock read after the run executed; null when nothing ran.</summary>
         public MaterialStock MaterialsAfter { get; }
 
-        private RunOutcome(bool isStale, RunReport report, int planned, int executed, MaterialStock before, MaterialStock after)
+        /// <summary>True when the action budget (see SmithingRun.Execute with maxActions) stopped the replay with actions left unissued.</summary>
+        public bool CapReached { get; }
+
+        private RunOutcome(bool isStale, RunReport report, int planned, int executed, MaterialStock before, MaterialStock after, bool capReached = false)
         {
+            CapReached = capReached;
             MaterialsBefore = before;
             MaterialsAfter = after;
             IsStale = isStale;
@@ -38,7 +42,7 @@ namespace SmithingSuite.Logic
 
         public static RunOutcome Stale => new RunOutcome(true, null, 0, 0, null, null);
 
-        public static RunOutcome Done(RunReport report, int planned, int executed, MaterialStock materialsBefore = null, MaterialStock materialsAfter = null)
-            => new RunOutcome(false, report, planned, executed, materialsBefore, materialsAfter);
+        public static RunOutcome Done(RunReport report, int planned, int executed, MaterialStock materialsBefore = null, MaterialStock materialsAfter = null, bool capReached = false)
+            => new RunOutcome(false, report, planned, executed, materialsBefore, materialsAfter, capReached);
     }
 }

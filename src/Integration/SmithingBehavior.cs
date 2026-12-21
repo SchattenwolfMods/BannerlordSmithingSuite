@@ -345,7 +345,8 @@ namespace SmithingSuite.Integration
                     SmithingSuiteConfig.TargetBarsPerTier,
                     SmithingSuiteConfig.CharcoalReserve,
                     SmithingSuiteConfig.TierCurvePercent,
-                    SmithingSuiteConfig.HardwoodReserve));
+                    SmithingSuiteConfig.HardwoodReserve,
+                    SmithingSuiteConfig.OreReserve));
         }
 
         private static string NothingToDoMessage()

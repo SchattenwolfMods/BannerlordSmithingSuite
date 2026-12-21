@@ -4,6 +4,12 @@
     <tag language="Deutsch" />
   </tags>
   <strings>
+    <string id="SmithingSuite_WaitSummary" text="Während du gewartet hast, haben deine Schmiede {WORK} und dabei {STAMINA} Ausdauer verbraucht." />
+    <string id="SmithingSuite_WaitSummary_Refined" text="{REFINED}-mal veredelt" />
+    <string id="SmithingSuite_WaitSummary_Tiers" text="({TIERS})" />
+    <string id="SmithingSuite_WaitSummary_Tier" text="Eisen {TIER}: +{COUNT}" />
+    <string id="SmithingSuite_WaitSummary_Smelted" text="{SMELTED} {?(SMELTED &gt; 1)}Waffen{?}Waffe{\?} eingeschmolzen" />
+    <string id="SmithingSuite_WaitSummary_And" text="{FIRST} und {SECOND}" />
     <string id="SmithingSuite_HeroSummaryDetails" text="Details: Schmiede-Übersicht in der Schmiede." />
     <string id="SmithingSuite_HeroSummary" text="{HERO} hat {SMELTED} {?(SMELTED &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen und {REFINED} {?(REFINED &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt und dabei {STAMINA} Ausdauer verbraucht." />
     <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />
@@ -24,6 +30,7 @@
     <string id="SmithingSuite_Bulk_SmeltAsk" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen: {ITEMS}? Gesperrte Gegenstände werden übersprungen." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Gestoppt: {RESERVE} Holzkohle bleiben erhalten (Mod-Option Holzkohle-Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Gestoppt: {RESERVE} Hartholz bleiben erhalten (Mod-Option Hartholz-Reserve)." />
+    <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Gestoppt: {RESERVE} Eisenerz bleiben erhalten (Mod-Option Erz-Reserve)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist gesperrt." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Wiederholt schmieden" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben?" />
@@ -85,6 +92,7 @@
     <string id="SmithingSuite_Mcm_Group_Production" text="Produktion" />
     <string id="SmithingSuite_Mcm_Group_Travel" text="Reisen" />
     <string id="SmithingSuite_Mcm_Group_Advisor" text="Berater" />
+    <string id="SmithingSuite_Mcm_Group_Wait" text="Schmieden beim Warten" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Ausführliches Protokoll" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Schreibt ein detailliertes Protokoll nach Dokumente. Vor einer Fehlermeldung aktivieren." />
     <string id="SmithingSuite_Mcm_ProofLog_Name" text="Nachweisprotokoll" />
@@ -107,6 +115,14 @@
     <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Holzkohle, die automatisches Einschmelzen und Veredeln immer im Bestand lassen, damit du weiter schmieden kannst. Hartholz wird zuerst bis zu dieser Menge zu Holzkohle veredelt. 0 stellt Holzkohle nur her, wenn ein Schritt sie braucht." />
     <string id="SmithingSuite_Mcm_HardwoodReserve_Name" text="Hartholz-Reserve" />
     <string id="SmithingSuite_Mcm_HardwoodReserve_Hint" text="Hartholz, das automatisches Einschmelzen und Veredeln sowie Massen-Veredeln (Umschalt, Strg, Eingabetaste halten) nie zu Holzkohle verarbeiten, damit du es zum Schmieden behältst. Diese Reserve geht der Holzkohle-Reserve vor: Holzkohle wird nur aus Hartholz über dieser Menge hergestellt. 0 hält nichts zurück." />
+    <string id="SmithingSuite_Mcm_OreReserve_Name" text="Erz-Reserve" />
+    <string id="SmithingSuite_Mcm_OreReserve_Hint" text="Eisenerz, das automatisches Schmieden (Auto-Taste, Schmieden beim Warten, Massen-Veredeln) nie zu Barren verarbeitet, damit du es zum Schmieden behältst. 0 behält nichts zurück." />
+    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Name" text="Beim Warten schmieden" />
+    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Hint" text="Während du in einer Stadt wartest, veredeln die Schmiede deiner Gruppe jede Stunde automatisch mit ihrer Ausdauer, nach demselben Plan wie die Auto-Taste. Nur in Städten. Standardmäßig aus." />
+    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Name" text="Beim Warten auch einschmelzen" />
+    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Hint" text="Einschmelzen lässt sich nicht rückgängig machen: Die Waffen werden für ihre Materialien zerstört. An: Der Wartelauf schmilzt auch Waffen ein, nach den Regeln der Auto-Taste und mit den Waffen, die du in der Schmiede-Übersicht ausgenommen hast (diese Liste ist nach jedem Laden leer). Aus: nur veredeln." />
+    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Name" text="Ausdauer fürs Schmieden von Hand behalten" />
+    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Hint" text="Crafting-Ausdauer, die jeder Schmied beim Warten zurückhält, damit du danach noch von Hand schmieden kannst. 0 lässt den Wartelauf alles verbrauchen." />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Ausdauer beim Reisen erholen" />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="Das ist eine Ergänzung dieser Mod: Das Grundspiel erholt Schmiedeausdauer nur innerhalb von Siedlungen. Wenn aktiv (Standard), erholen Helden in deiner eigenen Gruppe sie auch beim Reisen zwischen Siedlungen. Betrifft nie KI-gesteuerte Gruppen. Schalte es aus oder senke die Reise-Erholungsrate, damit Schmieden mehr tatsächliche Ausdauer kostet. In Testläufen kamen etwa 70 % der fürs Schmieden verbrauchten Ausdauer beim Reisen zurück." />
     <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Erholungsrate beim Reisen" />

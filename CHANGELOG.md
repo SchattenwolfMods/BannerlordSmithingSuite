@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 20 - smithing while waiting, ore reserve
+
+- New MCM group **Smithing while waiting** (all off by default): **Smith While Waiting** makes the smiths in your party refine
+  automatically every in-game hour while you wait in a town, with the same plan as the Auto key and the stamina they have at that moment.
+  Towns only (castles, villages and besieged towns are skipped, as is any hour with an inventory or crafting screen open).
+  **Also Smelt While Waiting** adds smelting (irreversible: the weapon is destroyed); off = refine only.
+  **Keep Stamina for Manual Smithing** (0-100, default 0) leaves that much stamina per smith.
+- The wait run is silent: one green summary line when the wait ends (bars per tier, weapons smelted, stamina spent), no per-hour
+  messages. The proof log gets one `WAIT` line per working hour and a `WAIT-END` line (with skip counts); the `DAY` line counts the wait refines and smelts.
+  Three failed hours in a row switch the wait run off until the next load. No save data.
+- New MCM option **Ore Reserve** (Production, 0-200, default 0): automatic smithing and bulk refining never turn iron ore below it into bars.
+
 ### Slice 19 - adjustable refine targets
 
 - Balanced Refining: once every tier is at its target, the surplus now goes to the tier with the fewest bars (relative to its

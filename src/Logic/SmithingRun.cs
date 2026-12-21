@@ -39,7 +39,7 @@ namespace SmithingSuite.Logic
         public static RunReport Execute(ISmithingConnector connector, SmithingRunOptions options, ISmithingTrace trace)
         {
             RunPreview preview = Preview(connector, options, trace);
-            Execution first = Replay(connector, preview, trace);
+            Execution first = Replay(connector, preview, trace, 0);
             if (first.IsStale)
             {
                 // Preview and Replay read the same live state back to back, so this is only
@@ -53,7 +53,7 @@ namespace SmithingSuite.Logic
             {
                 trace.Line("Some actions were refused - planning once more from the live state.");
                 RunPreview retry = Preview(connector, options, trace);
-                second = Replay(connector, retry, trace);
+                second = Replay(connector, retry, trace, 0);
                 if (second.IsStale)
                 {
                     second = null;
@@ -149,7 +149,12 @@ namespace SmithingSuite.Logic
         /// </summary>
         public static RunOutcome Execute(ISmithingConnector connector, RunPreview preview, ISmithingTrace trace)
         {
-            Execution execution = Replay(connector, preview, trace);
+            return Execute(connector, preview, trace, 0);
+        }
+
+        private static RunOutcome Execute(ISmithingConnector connector, RunPreview preview, ISmithingTrace trace, int maxActions)
+        {
+            Execution execution = Replay(connector, preview, trace, maxActions);
             return execution.IsStale ? RunOutcome.Stale : Finish(connector, trace, execution, null);
         }
 
@@ -161,6 +166,19 @@ namespace SmithingSuite.Logic
         /// </summary>
         public static RunOutcome Execute(ISmithingConnector connector, RunPreview preview, SmithingRunOptions currentOptions, ISmithingTrace trace)
         {
+            return Execute(connector, preview, currentOptions, trace, 0);
+        }
+
+        /// <summary>
+        /// Like the overload above, with an action budget (smithing while waiting): the replay stops issuing
+        /// actions once <paramref name="maxActions"/> have been executed (refines incl. charcoal refines, and
+        /// smelts, in plan order); <c>0</c> or less = unlimited. The plan itself is not truncated, so the executed
+        /// prefix keeps every floor and reserve the planner applied; <see cref="RunOutcome.CapReached"/> tells the
+        /// caller that planned actions were left unissued (they are not counted as refused).
+        /// </summary>
+        public static RunOutcome Execute(
+            ISmithingConnector connector, RunPreview preview, SmithingRunOptions currentOptions, ISmithingTrace trace, int maxActions)
+        {
             currentOptions = currentOptions ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
             if (currentOptions.SmeltSharePercent != preview.Options.SmeltSharePercent
                 || currentOptions.GuardRules.MaxSmeltValue != preview.Options.GuardRules.MaxSmeltValue
@@ -170,12 +188,39 @@ namespace SmithingSuite.Logic
                 return RunOutcome.Stale;
             }
 
-            return Execute(connector, preview, trace);
+            return Execute(connector, preview, trace, maxActions);
+        }
+
+        // Counts executed actions against the cap and notes when an action had to be left unissued.
+        private sealed class ActionBudget
+        {
+            private readonly int _limit;
+            public int Done;
+            public int Attempts;
+            public bool CapReached;
+
+            public ActionBudget(int limit)
+            {
+                _limit = limit;
+            }
+
+            public bool CanIssue()
+            {
+                if (_limit > 0 && Done >= _limit)
+                {
+                    CapReached = true;
+                    return false;
+                }
+
+                Attempts++;
+                return true;
+            }
         }
 
         private sealed class Execution
         {
             public bool IsStale;
+            public bool CapReached;
             public int Planned;
             public int Executed;
             public IReadOnlyList<SmithSnapshot> SmithsBefore;
@@ -185,7 +230,7 @@ namespace SmithingSuite.Logic
             public readonly Dictionary<string, int> Refined = new Dictionary<string, int>();
         }
 
-        private static Execution Replay(ISmithingConnector connector, RunPreview preview, ISmithingTrace trace)
+        private static Execution Replay(ISmithingConnector connector, RunPreview preview, ISmithingTrace trace, int maxActions)
         {
             var execution = new Execution();
             execution.SmithsBefore = connector.GetSmiths();
@@ -203,11 +248,12 @@ namespace SmithingSuite.Logic
 
             trace.Section("EXECUTE");
             var names = new ActionNames(preview.Before);
+            var budget = new ActionBudget(maxActions);
             try
             {
-                ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
-                MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions, execution.Actions, names));
-                ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names);
+                ExecutePhase(connector, preview.Smelt, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names, budget);
+                MergeCounts(execution.Refined, ExecuteRefineActions(connector, preview.Refine.Actions, execution.Actions, names, budget));
+                ExecutePhase(connector, preview.Rest, trace, preview.Before.Smiths, execution.Smelted, execution.Refined, execution.Actions, names, budget);
             }
             catch
             {
@@ -218,6 +264,13 @@ namespace SmithingSuite.Logic
             }
 
             execution.Executed = SumValues(execution.Smelted) + SumValues(execution.Refined);
+            if (budget.CapReached)
+            {
+                // Actions left unissued by the cap are neither planned-and-done nor refused.
+                execution.CapReached = true;
+                execution.Planned = budget.Attempts;
+            }
+
             return execution;
         }
 
@@ -229,6 +282,7 @@ namespace SmithingSuite.Logic
             var refined = new Dictionary<string, int>(first.Refined);
             int planned = first.Planned;
             int executed = first.Executed;
+            bool capReached = first.CapReached;
             if (second != null)
             {
                 MergeCounts(smelted, second.Smelted);
@@ -268,7 +322,7 @@ namespace SmithingSuite.Logic
             }
 
             report = report.WithActionCounts(planned, planned - executed);
-            return RunOutcome.Done(report, planned, executed, stockAfter == null ? null : first.StockBefore, stockAfter);
+            return RunOutcome.Done(report, planned, executed, stockAfter == null ? null : first.StockBefore, stockAfter, capReached);
         }
 
         // Shared by both smelt phases, so the charcoal rule and the guards can never differ
@@ -309,11 +363,12 @@ namespace SmithingSuite.Logic
             Dictionary<string, int> smeltedCountByHero,
             Dictionary<string, int> refinedCountByHero,
             ProofActionLog proof,
-            ActionNames names)
+            ActionNames names,
+            ActionBudget budget)
         {
-            MergeCounts(refinedCountByHero, ExecuteRefineActions(connector, plan.CharcoalActions, proof, names));
+            MergeCounts(refinedCountByHero, ExecuteRefineActions(connector, plan.CharcoalActions, proof, names, budget));
 
-            Dictionary<string, int> phaseSmeltedCountByHero = ExecuteSmeltActions(connector, plan.Actions, proof, names);
+            Dictionary<string, int> phaseSmeltedCountByHero = ExecuteSmeltActions(connector, plan.Actions, proof, names, budget);
             trace.SmeltedTotals(phaseSmeltedCountByHero, smiths);
             MergeCounts(smeltedCountByHero, phaseSmeltedCountByHero);
         }
@@ -352,13 +407,19 @@ namespace SmithingSuite.Logic
         }
 
         private static Dictionary<string, int> ExecuteSmeltActions(
-            ISmithingConnector connector, IReadOnlyList<SmeltAction> actions, ProofActionLog proof, ActionNames names)
+            ISmithingConnector connector, IReadOnlyList<SmeltAction> actions, ProofActionLog proof, ActionNames names, ActionBudget budget)
         {
             var smeltedCountByHero = new Dictionary<string, int>();
             foreach (SmeltAction action in actions)
             {
+                if (!budget.CanIssue())
+                {
+                    break;
+                }
+
                 if (connector.ExecuteSmelt(action.HeroId, action.StackKey))
                 {
+                    budget.Done++;
                     names.RecordSmelt(proof, action);
                     Increment(smeltedCountByHero, action.HeroId, 1);
                 }
@@ -368,13 +429,19 @@ namespace SmithingSuite.Logic
         }
 
         private static Dictionary<string, int> ExecuteRefineActions(
-            ISmithingConnector connector, IReadOnlyList<RefineAction> actions, ProofActionLog proof, ActionNames names)
+            ISmithingConnector connector, IReadOnlyList<RefineAction> actions, ProofActionLog proof, ActionNames names, ActionBudget budget)
         {
             var refinedCountByHero = new Dictionary<string, int>();
             foreach (RefineAction action in actions)
             {
+                if (!budget.CanIssue())
+                {
+                    break;
+                }
+
                 if (connector.ExecuteRefine(action.HeroId, action.FormulaIndex))
                 {
+                    budget.Done++;
                     names.RecordRefine(proof, action);
                     Increment(refinedCountByHero, action.HeroId, 1);
                 }

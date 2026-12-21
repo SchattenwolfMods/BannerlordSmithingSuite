@@ -207,6 +207,10 @@ namespace SmithingSuite.Scenarios
         private readonly int _reserveBefore;
         private readonly int _curveBefore;
         private readonly int _hardwoodBefore;
+        private readonly int _oreBefore;
+        private readonly bool _waitEnabledBefore;
+        private readonly bool _waitSmeltBefore;
+        private readonly int _waitKeepBefore;
 
         public RefinePolicyPin(SmithingSuiteMcmSettings settings)
         {
@@ -215,6 +219,10 @@ namespace SmithingSuite.Scenarios
             _reserveBefore = settings.CharcoalReserve;
             _curveBefore = settings.TierCurvePercent;
             _hardwoodBefore = settings.HardwoodReserve;
+            _oreBefore = settings.OreReserve;
+            _waitEnabledBefore = settings.WaitSmithingEnabled;
+            _waitSmeltBefore = settings.WaitSmithingAlsoSmelt;
+            _waitKeepBefore = settings.WaitSmithingKeepStamina;
         }
 
         public void Pin()
@@ -223,6 +231,10 @@ namespace SmithingSuite.Scenarios
             _settings.CharcoalReserve = 0;
             _settings.TierCurvePercent = 100;
             _settings.HardwoodReserve = 0;
+            _settings.OreReserve = 0;
+            _settings.WaitSmithingEnabled = false;
+            _settings.WaitSmithingAlsoSmelt = false;
+            _settings.WaitSmithingKeepStamina = 0;
         }
 
         public void Restore()
@@ -231,6 +243,10 @@ namespace SmithingSuite.Scenarios
             _settings.CharcoalReserve = _reserveBefore;
             _settings.TierCurvePercent = _curveBefore;
             _settings.HardwoodReserve = _hardwoodBefore;
+            _settings.OreReserve = _oreBefore;
+            _settings.WaitSmithingEnabled = _waitEnabledBefore;
+            _settings.WaitSmithingAlsoSmelt = _waitSmeltBefore;
+            _settings.WaitSmithingKeepStamina = _waitKeepBefore;
         }
     }
 

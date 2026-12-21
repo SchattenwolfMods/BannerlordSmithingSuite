@@ -146,6 +146,13 @@
     <Compile Include="Logic\SmeltRoutingReason.cs" />
     <Compile Include="Logic\RefinePlan.cs" />
     <Compile Include="Logic\RefinePolicy.cs" />
+    <Compile Include="Logic\WaitSmithing.cs" />
+    <Compile Include="Logic\WaitSmithingGate.cs" />
+    <Compile Include="Logic\StaminaFloorConnector.cs" />
+    <Compile Include="Logic\WaitTrace.cs" />
+    <Compile Include="Logic\WaitSummary.cs" />
+    <Compile Include="Logic\WaitFailSafe.cs" />
+    <Compile Include="Logic\WaitSkipCounter.cs" />
     <Compile Include="Logic\RefineWhy.cs" />
     <Compile Include="Logic\RefinePlanner.cs" />
     <Compile Include="Logic\RefineRouting.cs" />
@@ -196,11 +203,13 @@
     <Compile Include="Integration\EngineConfirmKey.cs" />
     <Compile Include="Integration\BulkCharcoalReserve.cs" />
     <Compile Include="Integration\BulkHardwoodReserve.cs" />
+    <Compile Include="Integration\BulkOreReserve.cs" />
     <Compile Include="Integration\ProofDayBehavior.cs" />
     <Compile Include="Integration\SmithingSession.cs" />
     <Compile Include="Integration\DesignMissingRunner.cs" />
     <Compile Include="Integration\SmithingLogTrace.cs" />
     <Compile Include="Integration\TravelStaminaBehavior.cs" />
+    <Compile Include="Integration\WaitSmithingBehavior.cs" />
     <Compile Include="SmithingSuiteSubModule.cs" />
     <Compile Include="SmithingSuiteConfig.cs" />
     <Compile Include="SmithingSuiteMcmSettings.cs" />

@@ -17,8 +17,27 @@ namespace SmithingSuite.Logic
         private int _refines;
         private int _staminaSpent;
         private int _travelRecovered;
+        private int _waitTicks;
+        private int _waitRefines;
+        private int _waitSmelts;
 
-        public bool HasActivity => _runs > 0 || _travelRecovered > 0;
+        public bool HasActivity => _runs > 0 || _travelRecovered > 0 || _waitTicks > 0;
+
+        /// <summary>
+        /// A smithing-while-waiting tick that smelted or refined something. Written as wait_ticks/wait_refines/wait_smelts
+        /// (only when there was one); <paramref name="staminaSpent"/> is not printed, the per-tick WAIT line carries it.
+        /// </summary>
+        public void AddWait(int refined, int smelted, int staminaSpent)
+        {
+            if (smelted <= 0 && refined <= 0)
+            {
+                return;
+            }
+
+            _waitTicks++;
+            _waitRefines += refined;
+            _waitSmelts += smelted;
+        }
 
         /// <summary>A run that smelted or refined something; <paramref name="before"/>/<paramref name="after"/> may be null.</summary>
         public void AddRun(int smelted, int refined, int staminaSpent, MaterialStock before, MaterialStock after)
@@ -92,6 +111,13 @@ namespace SmithingSuite.Logic
                 Add(kv, "travel_stamina", _travelRecovered);
             }
 
+            if (_waitTicks > 0)
+            {
+                Add(kv, "wait_ticks", _waitTicks);
+                Add(kv, "wait_refines", _waitRefines);
+                Add(kv, "wait_smelts", _waitSmelts);
+            }
+
             var mats = new List<string>();
             for (int ordinal = 0; ordinal < _materialDelta.Length; ordinal++)
             {
@@ -118,6 +144,7 @@ namespace SmithingSuite.Logic
             _travelHeroes.Clear();
             System.Array.Clear(_materialDelta, 0, _materialDelta.Length);
             _runs = _smelts = _refines = _staminaSpent = _travelRecovered = 0;
+            _waitTicks = _waitRefines = _waitSmelts = 0;
         }
 
         private static void Add(List<string> kv, string key, int value)

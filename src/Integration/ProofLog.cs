@@ -139,7 +139,8 @@ namespace SmithingSuite.Integration
                     hasSettings ? SmithingSuiteConfig.VerboseLogging : (bool?)null,
                     uiExtenderOk));
                 // Header and CONFIG are exempt from the switch (ProofGate: isHeaderOrError), so no gate call here.
-                SmithingLog.Always(ProofFormat.Line(Now, "CONFIG",
+                var configPairs = new List<string>(new[]
+                {
                     "proof", ProofFormat.OnOff(SmithingSuiteConfig.ProofLog),
                     "verbose", ProofFormat.OnOff(SmithingSuiteConfig.VerboseLogging),
                     "log_to_screen", ProofFormat.OnOff(SmithingSuiteConfig.LogToScreen),
@@ -162,7 +163,17 @@ namespace SmithingSuite.Integration
                     "mount_damage", ProofFormat.Number(ScoreWeights.MountedEffectiveDamageWeight),
                     "mount_speed", ProofFormat.Number(ScoreWeights.MountedAttackSpeedWeight),
                     "mount_reach", ProofFormat.Number(ScoreWeights.MountedReachWeight),
-                    "mount_handling", ProofFormat.Number(ScoreWeights.MountedHandlingWeight)));
+                    "mount_handling", ProofFormat.Number(ScoreWeights.MountedHandlingWeight)
+                });
+                if (SmithingSuiteConfig.OreReserve > 0)
+                {
+                    // Only when set, so a default (0) CONFIG line stays as it was before Slice 20.
+                    int at = configPairs.IndexOf("hardwood_reserve") + 2;
+                    configPairs.Insert(at, Int(SmithingSuiteConfig.OreReserve));
+                    configPairs.Insert(at, "ore_reserve");
+                }
+
+                SmithingLog.Always(ProofFormat.Line(Now, "CONFIG", configPairs.ToArray()));
             }
             catch (Exception ex)
             {
@@ -353,6 +364,41 @@ namespace SmithingSuite.Integration
             catch (Exception ex)
             {
                 Failed("TravelRecovered", ex);
+            }
+        }
+
+        /// <summary>One WAIT line for a wait-run tick that did work, and its share of the DAY line. No-op when the proof log is off.</summary>
+        public static void WaitTick(int day, int hour, string settlement, WaitScope scope, int staminaBefore, int staminaAfter,
+            int refined, int smelted, int staminaSpent, MaterialStock before, MaterialStock after, long ms, string stop)
+        {
+            try
+            {
+                Day.AddWait(refined, smelted, staminaSpent);
+                if (Enabled)
+                {
+                    SmithingLog.Always(ProofFormat.WaitTick(Now, day, hour, settlement, scope, staminaBefore, staminaAfter,
+                        refined, smelted, before, after, ms, stop));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("WaitTick", ex);
+            }
+        }
+
+        /// <summary>One WAIT-END line when a wait that ran at least one tick ends. No-op when the proof log is off.</summary>
+        public static void WaitEnd(string settlement, int ticks, int refined, int smelted, int staminaSpent, string skips)
+        {
+            try
+            {
+                if (Enabled)
+                {
+                    SmithingLog.Always(ProofFormat.WaitEnd(Now, settlement, ticks, refined, smelted, staminaSpent, skips));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("WaitEnd", ex);
             }
         }
 

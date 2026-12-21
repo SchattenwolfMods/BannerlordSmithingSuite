@@ -4,6 +4,12 @@
     <tag language="English" />
   </tags>
   <strings>
+    <string id="SmithingSuite_WaitSummary" text="While you waited, your smiths {WORK}, spending {STAMINA} stamina." />
+    <string id="SmithingSuite_WaitSummary_Refined" text="refined {REFINED} {?(REFINED &gt; 1)}times{?}time{\?}" />
+    <string id="SmithingSuite_WaitSummary_Tiers" text="({TIERS})" />
+    <string id="SmithingSuite_WaitSummary_Tier" text="Iron {TIER}: +{COUNT}" />
+    <string id="SmithingSuite_WaitSummary_Smelted" text="smelted {SMELTED} {?(SMELTED &gt; 1)}weapons{?}weapon{\?}" />
+    <string id="SmithingSuite_WaitSummary_And" text="{FIRST} and {SECOND}" />
     <string id="SmithingSuite_HeroSummaryDetails" text="Details: Smithy overview in the smithy." />
     <string id="SmithingSuite_HeroSummary" text="{HERO} smelted {SMELTED} {?(SMELTED &gt; 1)}items{?}item{\?} and refined {REFINED} {?(REFINED &gt; 1)}items{?}item{\?}, spending {STAMINA} stamina." />
     <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
@@ -23,6 +29,7 @@
     <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked items are skipped." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve)." />
+    <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is locked." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Craft repeatedly" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session?" />
@@ -98,6 +105,7 @@
     <string id="SmithingSuite_Mcm_Group_Production" text="Production" />
     <string id="SmithingSuite_Mcm_Group_Travel" text="Travel" />
     <string id="SmithingSuite_Mcm_Group_Advisor" text="Advisor" />
+    <string id="SmithingSuite_Mcm_Group_Wait" text="Smithing while waiting" />
 
     <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Verbose Logging" />
     <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Writes a detailed log to Documents. Enable before reporting a bug." />
@@ -122,6 +130,14 @@
     <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Charcoal that automatic smelting and refining always leave in stock, so you can still craft. Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it." />
     <string id="SmithingSuite_Mcm_HardwoodReserve_Name" text="Hardwood Reserve" />
     <string id="SmithingSuite_Mcm_HardwoodReserve_Hint" text="Hardwood that automatic smelting and refining, and bulk refining (Shift, Ctrl, holding Enter), never turn into charcoal, so you keep it for crafting. It wins over the charcoal reserve: charcoal is only made from the Hardwood above this amount. 0 keeps nothing back." />
+    <string id="SmithingSuite_Mcm_OreReserve_Name" text="Ore Reserve" />
+    <string id="SmithingSuite_Mcm_OreReserve_Hint" text="Iron ore that automatic smithing (Auto key, smithing while waiting, bulk refining) never turns into bars, so you keep it for crafting. 0 keeps nothing back." />
+    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Name" text="Smith While Waiting" />
+    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Hint" text="While you wait in a town, the smiths in your party refine automatically with their stamina every hour, using the same plan as the Auto key. Towns only. Off by default." />
+    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Name" text="Also Smelt While Waiting" />
+    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Hint" text="Smelting cannot be undone: the weapons are destroyed for their materials. On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only." />
+    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Name" text="Keep Stamina for Manual Smithing" />
+    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Hint" text="Crafting stamina each smith keeps back while waiting, so you can still smith by hand afterwards. 0 lets the wait run use all of it." />
 
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Recover Stamina While Travelling" />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="This is an addition of this mod: vanilla only recovers crafting stamina inside settlements. When enabled (the default), heroes in your own party also recover it while travelling between settlements. Never affects AI-controlled parties. Turn it off, or lower the Travel Recovery Rate, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling." />

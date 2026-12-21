@@ -29,6 +29,15 @@ namespace SmithingSuite.Logic
             return Delta(formula, WoodOrdinal);
         }
 
+        /// <summary>Ordinal of <c>CraftingMaterials.IronOre</c>, reserved since Slice 20.</summary>
+        public const int OreOrdinal = 0;
+
+        /// <summary>Net iron ore change of one application of the recipe (negative when it burns ore).</summary>
+        public static int OreDelta(RefineFormulaSnapshot formula)
+        {
+            return Delta(formula, OreOrdinal);
+        }
+
         private static int Delta(RefineFormulaSnapshot formula, int material)
         {
             if (formula == null)

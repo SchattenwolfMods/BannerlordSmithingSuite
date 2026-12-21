@@ -92,13 +92,14 @@ There is no Workshop or Nexus release yet — build from source until the first 
 
 ## Settings
 
-Configured via MCM, in four groups: **General** switches the proof log (default on) and the verbose developer log on or off. **Production**
+Configured via MCM, in five groups: **General** switches the proof log (default on) and the verbose developer log on or off. **Production**
 controls how a smith's crafting stamina is split between smelting and refining, an optional
 value limit above which weapons are never smelted (0 = off), and how refining is balanced
 (see the table below). **Travel** toggles
 optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
 exposes the axis weights (speed vs reach vs damage vs value) and the search budget the optimizer
-uses — these weights are a labelled opinion, not engine truth.
+uses — these weights are a labelled opinion, not engine truth. **Smithing while waiting** (off by default, see below) lets
+your smiths work during "Wait here for some time".
 
 | Production setting | Default | Range | Effect |
 | --- | --- | --- | --- |
@@ -109,10 +110,28 @@ uses — these weights are a labelled opinion, not engine truth.
 | Charcoal Reserve | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |
 | Tier Curve (% of lower tier) | 100 | 10-100 | With Balanced Refining: each tier's target is this percent of the tier below it (target of tier t = round(Target Bars x (p/100)^(t-1))). 100 = every tier at the same target; 10 target bars at 70 give 10 / 7 / 5 / 3 / 2 / 2. |
 | Hardwood Reserve | 0 | 0-200 | Hardwood that automatic smelting and refining and bulk refining (Shift, Ctrl, hold Enter) never turn into charcoal. It wins over the Charcoal Reserve. "Refine missing" and a plain click ignore it. 0 = off. |
+| Ore Reserve | 0 | 0-200 | Iron ore that automatic smithing (Auto key, smithing while waiting) and bulk refining never turn into bars, so you keep it for crafting. 0 = off. |
 
 **Travel recovery is a mod addition.** Vanilla only recovers crafting stamina inside settlements; this mod also recovers it while the
 party travels (on by default, rate 1.0 = the settlement rate). Turn **Recover Stamina While Travelling** off, or lower **Travel Recovery
 Rate**, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling.
+
+### Smithing while waiting
+
+Off by default. With **Smith While Waiting** on, every in-game hour of "Wait here for some time" in a **town** the smiths in your
+party run the same plan as the Auto key with the stamina they have at that moment, so you no longer have to stop waiting to
+spend it. Castles and villages are out, and so are besieged towns and any hour while an inventory or crafting screen is open.
+The run is silent: no message per hour, no per-action proof lines; when the wait ends you get one green line with the totals
+(bars refined per tier, weapons smelted, stamina spent), and the proof log gets one `WAIT` line per working hour plus one `WAIT-END` line.
+
+| Waiting setting | Default | Range | Effect |
+| --- | --- | --- | --- |
+| Smith While Waiting | off | on / off | Turns the wait run on. |
+| Also Smelt While Waiting | off | on / off | Off: refine only. On: the wait run also smelts weapons with the Auto key's rules. **Smelting is irreversible** (the weapon is destroyed for its materials) and the weapons you left out in the Smithy overview are forgotten after every load, so unattended smelting needs care. |
+| Keep Stamina for Manual Smithing | 0 | 0-100 | Crafting stamina each smith keeps back during the wait run, so you can still smith by hand afterwards. |
+
+Refining over many unattended hours consumes ore, Hardwood and charcoal; the **Hardwood Reserve**, **Charcoal Reserve** and **Ore Reserve**
+(default 0 = off) keep material back for crafting. If the wait run fails three hours in a row it switches itself off until the next load.
 
 By design, Balanced Refining does not raise a tier whose input tier sits exactly at its target when there is no ore (or other
 raw material) to raise that input tier from: taking the input below its target would just move the shortage.

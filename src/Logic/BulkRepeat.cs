@@ -35,7 +35,9 @@ namespace SmithingSuite.Logic
         /// </summary>
         Blocked,
         /// <summary>Hardwood would drop below the Hardwood reserve (Slice 19); the charcoal reserve is <see cref="Reserve"/>.</summary>
-        ReserveWood
+        ReserveWood,
+        /// <summary>Iron ore would drop below the ore reserve (Slice 20).</summary>
+        ReserveOre
     }
 
     /// <summary>One repeatable vanilla action. The loop asks <see cref="WhyBlocked"/> before every step.</summary>

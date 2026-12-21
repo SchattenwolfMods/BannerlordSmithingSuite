@@ -196,6 +196,7 @@
     <Compile Include="Integration\EngineConfirmKey.cs" />
     <Compile Include="Integration\BulkCharcoalReserve.cs" />
     <Compile Include="Integration\BulkHardwoodReserve.cs" />
+    <Compile Include="Integration\BulkOreReserve.cs" />
     <Compile Include="Integration\ProofDayBehavior.cs" />
     <Compile Include="Integration\SmithingSession.cs" />
     <Compile Include="Integration\DesignMissingRunner.cs" />

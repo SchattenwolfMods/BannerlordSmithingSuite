@@ -390,7 +390,7 @@ namespace SmithingSuite.UI
 
             int staminaAfter = _behavior == null || _hero == null ? _staminaBefore : _behavior.GetHeroCraftingStamina(_hero);
             ProofLog.Hold(run.Action, _what, run.Done, run.Stop ?? BulkStop.Error, _staminaBefore, staminaAfter);
-            if (run.Stop == BulkStop.Reserve || run.Stop == BulkStop.ReserveWood)
+            if (run.Stop == BulkStop.Reserve || run.Stop == BulkStop.ReserveWood || run.Stop == BulkStop.ReserveOre)
             {
                 BulkActionMixin.ShowReserveMessage(run.Stop.Value);
             }

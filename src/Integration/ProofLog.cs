@@ -139,7 +139,8 @@ namespace SmithingSuite.Integration
                     hasSettings ? SmithingSuiteConfig.VerboseLogging : (bool?)null,
                     uiExtenderOk));
                 // Header and CONFIG are exempt from the switch (ProofGate: isHeaderOrError), so no gate call here.
-                SmithingLog.Always(ProofFormat.Line(Now, "CONFIG",
+                var configPairs = new List<string>(new[]
+                {
                     "proof", ProofFormat.OnOff(SmithingSuiteConfig.ProofLog),
                     "verbose", ProofFormat.OnOff(SmithingSuiteConfig.VerboseLogging),
                     "log_to_screen", ProofFormat.OnOff(SmithingSuiteConfig.LogToScreen),
@@ -162,7 +163,17 @@ namespace SmithingSuite.Integration
                     "mount_damage", ProofFormat.Number(ScoreWeights.MountedEffectiveDamageWeight),
                     "mount_speed", ProofFormat.Number(ScoreWeights.MountedAttackSpeedWeight),
                     "mount_reach", ProofFormat.Number(ScoreWeights.MountedReachWeight),
-                    "mount_handling", ProofFormat.Number(ScoreWeights.MountedHandlingWeight)));
+                    "mount_handling", ProofFormat.Number(ScoreWeights.MountedHandlingWeight)
+                });
+                if (SmithingSuiteConfig.OreReserve > 0)
+                {
+                    // Only when set, so a default (0) CONFIG line stays as it was before Slice 20.
+                    int at = configPairs.IndexOf("hardwood_reserve") + 2;
+                    configPairs.Insert(at, Int(SmithingSuiteConfig.OreReserve));
+                    configPairs.Insert(at, "ore_reserve");
+                }
+
+                SmithingLog.Always(ProofFormat.Line(Now, "CONFIG", configPairs.ToArray()));
             }
             catch (Exception ex)
             {

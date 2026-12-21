@@ -69,6 +69,9 @@ namespace SmithingSuite
         /// <summary>Hardwood no automatic action or bulk refine step takes the stock below, in both goals (SPEC-SLICE19); wins over the charcoal reserve. MCM "Hardwood Reserve".</summary>
         public static int HardwoodReserve { get; set; } = 0;
 
+        /// <summary>Iron ore no automatic action or bulk refine step takes the stock below, in both goals (Slice 20). MCM "Ore Reserve".</summary>
+        public static int OreReserve { get; set; } = 0;
+
         /// <summary>
         /// When true, holding Enter on the smithing screen repeats smelting, refining or crafting (SPEC-SLICE18 D9); false keeps
         /// Enter exactly vanilla. Read by <see cref="UI.HoldEnterController"/> on every tick (the mixin only attaches it). MCM "General: Hold Enter to repeat".

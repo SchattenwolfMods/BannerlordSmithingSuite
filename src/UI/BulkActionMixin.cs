@@ -162,7 +162,7 @@ namespace SmithingSuite.UI
             }
 
             ProofLog.Bulk(action, what, modifier, result, staminaBefore, behavior.GetHeroCraftingStamina(hero));
-            if (result.Stop == BulkStop.Reserve || result.Stop == BulkStop.ReserveWood)
+            if (result.Stop == BulkStop.Reserve || result.Stop == BulkStop.ReserveWood || result.Stop == BulkStop.ReserveOre)
             {
                 ShowReserveMessage(result.Stop);
             }
@@ -170,7 +170,10 @@ namespace SmithingSuite.UI
 
         internal static void ShowReserveMessage(BulkStop stop = BulkStop.Reserve)
         {
-            TextObject text = stop == BulkStop.ReserveWood
+            TextObject text = stop == BulkStop.ReserveOre
+                ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveOre}Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve).", null)
+                    .SetTextVariable("RESERVE", BulkOreReserve.Current())
+                : stop == BulkStop.ReserveWood
                 ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveWood}Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve).", null)
                     .SetTextVariable("RESERVE", BulkHardwoodReserve.Current())
                 : new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve).", null)
@@ -197,6 +200,12 @@ namespace SmithingSuite.UI
         {
             ItemObject wood = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Wood);
             return wood == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(wood);
+        }
+
+        internal static int OreStock()
+        {
+            ItemObject ore = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.IronOre);
+            return ore == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(ore);
         }
 
         internal static int CharcoalStock()
@@ -250,6 +259,11 @@ namespace SmithingSuite.UI
                 if (!BulkReserve.KeepsReserve(WoodStock(), BulkReserve.WoodDelta(snapshot), BulkHardwoodReserve.Current()))
                 {
                     return BulkStop.ReserveWood;
+                }
+
+                if (!BulkReserve.KeepsReserve(OreStock(), BulkReserve.OreDelta(snapshot), BulkOreReserve.Current()))
+                {
+                    return BulkStop.ReserveOre;
                 }
 
                 return BulkReserve.KeepsReserve(CharcoalStock(), BulkReserve.CharcoalDelta(snapshot), BulkCharcoalReserve.Current())

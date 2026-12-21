@@ -33,13 +33,17 @@ namespace SmithingSuite.Logic
         /// <summary>Wood no automatic action may take the stock below (both goals, SPEC-SLICE19); wins over the charcoal reserve.</summary>
         public int HardwoodReserve { get; }
 
-        public RefinePolicy(RefineGoal goal, int targetPerTier, int charcoalReserve, int tierCurvePercent = 100, int hardwoodReserve = 0)
+        /// <summary>Iron ore no automatic action may take the stock below (both goals, Slice 20); 0 = off.</summary>
+        public int OreReserve { get; }
+
+        public RefinePolicy(RefineGoal goal, int targetPerTier, int charcoalReserve, int tierCurvePercent = 100, int hardwoodReserve = 0, int oreReserve = 0)
         {
             Goal = goal;
             TargetPerTier = targetPerTier < 0 ? 0 : targetPerTier;
             CharcoalReserve = charcoalReserve < 0 ? 0 : charcoalReserve;
             TierCurvePercent = tierCurvePercent < 10 ? 10 : (tierCurvePercent > 100 ? 100 : tierCurvePercent);
             HardwoodReserve = hardwoodReserve < 0 ? 0 : hardwoodReserve;
+            OreReserve = oreReserve < 0 ? 0 : oreReserve;
         }
 
         /// <summary>
@@ -66,13 +70,14 @@ namespace SmithingSuite.Logic
                 && Goal == other.Goal
                 && (Goal == RefineGoal.HighestTier || (TargetPerTier == other.TargetPerTier && TierCurvePercent == other.TierCurvePercent))
                 && CharcoalReserve == other.CharcoalReserve
-                && HardwoodReserve == other.HardwoodReserve;
+                && HardwoodReserve == other.HardwoodReserve
+                && OreReserve == other.OreReserve;
         }
 
         /// <summary>The floors that only hold the reserves (charcoal, Hardwood); null when there is none (= no floors).</summary>
         internal MaterialStock ReserveFloors()
         {
-            return CharcoalReserve > 0 || HardwoodReserve > 0 ? WithReserve(new MaterialStock()) : null;
+            return CharcoalReserve > 0 || HardwoodReserve > 0 || OreReserve > 0 ? WithReserve(new MaterialStock()) : null;
         }
 
         /// <summary>Floors = target of every iron tier plus the reserves (SPEC-SLICE15 D6, SPEC-SLICE19).</summary>
@@ -94,6 +99,7 @@ namespace SmithingSuite.Logic
         {
             floors.Set(RefineRouting.Charcoal, CharcoalReserve);
             floors.Set(RefineRouting.Wood, HardwoodReserve);
+            floors.Set(RefineRouting.IronOre, OreReserve);
             return floors;
         }
     }

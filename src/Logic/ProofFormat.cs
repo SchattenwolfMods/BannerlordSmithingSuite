@@ -101,6 +101,12 @@ namespace SmithingSuite.Logic
                 kv.Add(Int(policy.TierCurvePercent));
                 kv.Add("woodres");
                 kv.Add(Int(policy.HardwoodReserve));
+                if (policy.OreReserve > 0)
+                {
+                    kv.Add("orereserve");
+                    kv.Add(Int(policy.OreReserve));
+                }
+
                 kv.Add("targets");
                 kv.Add(string.Join("/", Enumerable.Range(RefinePolicy.FirstIronTier, RefinePolicy.LastIronTier - RefinePolicy.FirstIronTier + 1).Select(tier => Int(policy.TargetFor(tier)))));
             }

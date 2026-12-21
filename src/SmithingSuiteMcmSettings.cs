@@ -112,6 +112,12 @@ namespace SmithingSuite
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int HardwoodReserve { get; set; } = 0;
 
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_OreReserve_Name}Ore Reserve", 0, 200, "0", Order = 7, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_OreReserve_Hint}Iron ore that automatic smithing (Auto key, smithing while waiting, bulk refining) never turns into bars, " +
+                "so you keep it for crafting. 0 keeps nothing back.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int OreReserve { get; set; } = 0;
+
         // --- Travel -------------------------------------------------------
 
         [SettingPropertyBool("{=SmithingSuite_Mcm_TravelStaminaEnabled_Name}Recover Stamina While Travelling", Order = 0, RequireRestart = false,
@@ -210,6 +216,7 @@ namespace SmithingSuite
             SmithingSuiteConfig.CharcoalReserve = s.CharcoalReserve;
             SmithingSuiteConfig.TierCurvePercent = s.TierCurvePercent;
             SmithingSuiteConfig.HardwoodReserve = s.HardwoodReserve;
+            SmithingSuiteConfig.OreReserve = s.OreReserve;
 
             SmithingSuiteConfig.TravelStaminaEnabled = s.TravelStaminaEnabled;
             SmithingSuiteConfig.TravelStaminaMultiplier = s.TravelStaminaMultiplier;

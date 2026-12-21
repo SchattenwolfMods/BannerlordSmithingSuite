@@ -195,8 +195,8 @@ namespace SmithingSuite.Scenarios
     }
 
     /// <summary>
-    /// Pins the refine settings of Slice 15 (Balanced Refining, Charcoal Reserve) to the behaviour before it
-    /// (highest tier first, reserve 0), so a scenario written for that behaviour keeps testing exactly what it
+    /// Pins the refine settings of Slices 15 and 19 (Balanced Refining, Charcoal Reserve, Tier Curve, Hardwood Reserve)
+    /// to the behaviour before them (highest tier first, reserve 0, no curve, no Hardwood reserve), so a scenario written for that behaviour keeps testing exactly what it
     /// tested. <see cref="Pin"/> when setting up (before the settings are applied), <see cref="Restore"/> in the
     /// restore path; restoring an unpinned pin just writes the starting values back.
     /// </summary>
@@ -205,24 +205,32 @@ namespace SmithingSuite.Scenarios
         private readonly SmithingSuiteMcmSettings _settings;
         private readonly bool _balancedBefore;
         private readonly int _reserveBefore;
+        private readonly int _curveBefore;
+        private readonly int _hardwoodBefore;
 
         public RefinePolicyPin(SmithingSuiteMcmSettings settings)
         {
             _settings = settings;
             _balancedBefore = settings.RefineBalanced;
             _reserveBefore = settings.CharcoalReserve;
+            _curveBefore = settings.TierCurvePercent;
+            _hardwoodBefore = settings.HardwoodReserve;
         }
 
         public void Pin()
         {
             _settings.RefineBalanced = false;
             _settings.CharcoalReserve = 0;
+            _settings.TierCurvePercent = 100;
+            _settings.HardwoodReserve = 0;
         }
 
         public void Restore()
         {
             _settings.RefineBalanced = _balancedBefore;
             _settings.CharcoalReserve = _reserveBefore;
+            _settings.TierCurvePercent = _curveBefore;
+            _settings.HardwoodReserve = _hardwoodBefore;
         }
     }
 

@@ -32,8 +32,8 @@ namespace SmithingSuite.Scenarios
     /// well after the town was entered, so it should not hit it. Settings and roster are restored.
     ///
     /// Why the checks are what they are: the hero's charcoal formula yields 1 (or 3 with CharcoalMaker). With
-    /// yield 1, 15 Hardwood make 7 charcoal: 5 stay as the reserve and 2 are left, so the run can only start on
-    /// Iron2 (target 10) and Iron3 is NOT reachable; with yield 3 it makes 21 and could reach a few Iron3 but
+    /// yield 1, 15 Hardwood make 7 charcoal (Slice 19: 12 of them with the Hardwood reserve of 3, so a little less):
+    /// 5 stay as the reserve, so the run can only start on Iron2 (curve target 7; Iron3 would be 5) and Iron3 is NOT reachable; with yield 3 it makes 21 and could reach a few Iron3 but
     /// still never Iron4 or higher. So Iron5/Iron6 unchanged is safe either way, while Iron3 is deliberately
     /// not asserted.
     /// </remarks>

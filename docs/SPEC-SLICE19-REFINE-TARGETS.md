@@ -51,7 +51,7 @@ refine scenario; a 32:9 check is only needed if a panel is built (not in this pr
 - **B. Stop at target**: add a switch "Refine surplus upward" (OFF = stop once every tier is at target, saves ore and
   wood). Recommended: NOT now; the player likes growth, and target 0 / low targets already limit it.
 - **C. Hardwood reserve scope**: auto + bulk (recommended, consistent with charcoal) vs. also "Refine missing"
-  (recommended: no, an explicit design order may use it; the tooltip names the reserve as it does for charcoal).
+  (recommended: no, an explicit design order may use it; "Refine missing" has no reserve tooltip; the overview note and the bulk/hold stop messages name it).
 
 ## Stamina finding (b), measured
 - The mod never changes costs: `SmithingModel.GetEnergyCostForSmelting/Refining` are only read

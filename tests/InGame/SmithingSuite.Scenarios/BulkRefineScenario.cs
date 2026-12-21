@@ -158,6 +158,12 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
+                // Slice 19 Hardwood reserve: Hardwood = reserve + one batch, charcoal reserve 0; Ctrl does exactly one step and stops at the reserve.
+                foreach (ScenarioStep step in HardwoodReservePart(ctx, fixture, crafting, input, perBatch, logTail))
+                {
+                    yield return step;
+                }
+
                 foreach (ScenarioStep step in BulkScenarioSupport.CloseCrafting(ctx, crafting))
                 {
                     yield return step;
@@ -179,6 +185,47 @@ namespace SmithingSuite.Scenarios
 
         private const int ReserveSetting = 5;
         private const int ReserveSteps = 3;
+        private const int HardwoodReserveSetting = 3;
+
+        // bulk.refine-keeps-hardwood: the single-input '-> Charcoal' recipe eats Hardwood. With a Hardwood reserve of 3 and
+        // 3 + one batch in the roster, Ctrl must do exactly 1 step, leave exactly 3 Hardwood and log stop=reservewood.
+        private static IEnumerable<ScenarioStep> HardwoodReservePart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, ItemObject hardwood, int perBatch, ModLogTail logTail)
+        {
+            fixture.Settings.CharcoalReserve = 0;
+            fixture.Settings.HardwoodReserve = HardwoodReserveSetting;
+            SmithingSuiteMcmSettings.Apply();
+            fixture.Roster.AddToCounts(hardwood, HardwoodReserveSetting - SmeltScenarioSupport.CountItem(fixture.Roster, hardwood));
+            foreach (ScenarioStep step in Stock(ctx, fixture, crafting, hardwood, perBatch, 1))
+            {
+                yield return step;
+            }
+
+            int linesBefore = BulkScenarioSupport.BulkLines(logTail).Count;
+            var messages = new List<string>();
+            Action<InformationMessage> capture = message => messages.Add(message.Information);
+            InformationManager.DisplayMessageInternal += capture;
+            try
+            {
+                foreach (ScenarioStep step in BulkScenarioSupport.ClickMain(ctx, "hardwood", crafting, BulkModifier.Ctrl))
+                {
+                    yield return step;
+                }
+            }
+            finally
+            {
+                InformationManager.DisplayMessageInternal -= capture;
+            }
+
+            yield return ScenarioStep.Ticks(3);
+            int left = SmeltScenarioSupport.CountItem(fixture.Roster, hardwood);
+            List<ProofLine> lines = BulkScenarioSupport.BulkLines(logTail);
+            ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
+            ctx.Check("bulk.refine-keeps-hardwood", left == HardwoodReserveSetting && line != null && line.Has("stop", "reservewood") && line.Has("done", "1"),
+                "with Hardwood reserve " + HardwoodReserveSetting + ", Ctrl does 1 step, Hardwood ends at " + HardwoodReserveSetting + ", BULK stop=reservewood",
+                "Hardwood " + left + ", " + (line == null ? "no new BULK line" : line.Raw));
+            ctx.Check("bulk.refine-hardwood-message", messages.Any(m => m.Contains("keeping " + HardwoodReserveSetting + " Hardwood")),
+                "a Hardwood reserve stop tells the player: 'keeping " + HardwoodReserveSetting + " Hardwood'", messages.Count == 0 ? "no message" : string.Join(" | ", messages));
+        }
 
         private static int CharcoalIn(Crafting.RefiningFormula f)
         {

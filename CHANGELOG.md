@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 18 - hold Enter to repeat
+
+- Holding **Enter** on the vanilla smithing screen repeats the main action of the current tab (Smelt, Refine, Smithing):
+  the first repeat after 400 ms held, then one every 333 ms (about 3 per second), until the key is released or the next
+  step is impossible. A shorter press stays exactly vanilla (one action on release); after a hold, vanilla's own release
+  action is suppressed so a hold never adds an unchecked extra action.
+- Smelt and refine repeats reuse the Slice 16 checks: selected item kind only, locked items skipped, stamina, materials and
+  the charcoal reserve; smelting asks the Slice 16 once-per-session question first.
+- Crafting repeats the current design and confirms every result popup automatically (vanilla's generated name). It asks
+  once per game session, stops on materials or stamina, and stops after an order is completed. The charcoal reserve does
+  not apply to crafting. Shift/Ctrl never apply to crafting.
+- Questions are shown only after Enter is released (an inquiry accepts on the Enter release).
+- New MCM option **Hold Enter to repeat** (General, default on, EN/DE); the CONFIG proof line gets `hold_enter`.
+- The proof log gets one `HOLD` line per run (`action`, `item`/`recipe`/`design`, `done`, `stop`, `stamina`).
+- Implemented with a UIExtenderEx mixin and the submodule's application tick; no Harmony.
+
 ### Slice 16 - Shift / Ctrl on the smelt and refine button
 
 - On the vanilla smithing screen's **Smelt** and **Refine** tabs the main action button now repeats with a modifier:

@@ -135,6 +135,18 @@ namespace SmithingSuite.Logic
                 "stamina", Int(staminaBefore) + "->" + Int(staminaAfter));
         }
 
+        /// <summary>
+        /// One hold run (Slice 18, D10): "HOLD action=craft design="Crafted Sword" done=3 stop=materials stamina=90-&gt;45".
+        /// <paramref name="what"/> is the item (smelt), the recipe (refine) or the weapon design (craft).
+        /// </summary>
+        public static string Hold(string timestamp, HoldAction action, string what, int done, BulkStop stop, int staminaBefore, int staminaAfter)
+        {
+            return Line(timestamp, "HOLD", "action", HoldPolicy.ActionText(action), HoldPolicy.SubjectKey(action), what,
+                "done", Int(done),
+                "stop", BulkRepeat.StopCode(stop),
+                "stamina", Int(staminaBefore) + "->" + Int(staminaAfter));
+        }
+
         /// <summary>Stable codes for RUN-END reason=.</summary>
         public const string ReasonStale = "stale";
         public const string ReasonNothing = "nothing";

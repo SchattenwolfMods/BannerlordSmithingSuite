@@ -42,7 +42,14 @@ command methods lacked `[DataSourceMethod]`.
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
 click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon, skips
 locked items (a locked selection does nothing) and asks once per game session before the first bulk smelt; refining asks
-nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint. The Enter key stays one vanilla action (holding it to repeat is a later slice).
+nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint.
+
+**Hold Enter to repeat.** On the smithing screen, hold **Enter** to keep smelting, refining or crafting: after about 0.4
+seconds the current action repeats about 3 times per second until you let go or the next step is no longer possible
+(materials, stamina, items left, charcoal reserve for smelting and refining, a completed order). A short press stays exactly
+one vanilla action. Crafting repeats the current design, confirms each result automatically (the weapon keeps its generated
+name) and asks once per game session; smelting uses the same once-per-session question as Shift/Ctrl. The main button looks
+disabled while Enter is held. Switch it off with the mod option "Hold Enter to repeat" (General).
 
 The overview button and the advisor need UIExtenderEx; without it the mod says so once in the chat
 and the town option keeps working.

@@ -27,6 +27,19 @@ namespace SmithingSuite
 
             // Shift / Ctrl on the smelt and refine button (Slice 16): the real key reader; scenarios override it.
             ModifierKeys.Source = new EngineModifierKeys();
+
+            // Hold Enter to repeat (Slice 18): the real Enter reader; scenarios override it.
+            ConfirmKey.Source = new EngineConfirmKey();
+        }
+
+        /// <summary>
+        /// The per-frame tick of hold Enter (SPEC-SLICE18 D7): forwards to the controller of the open crafting screen, if any.
+        /// <see cref="HoldEnterController"/> uses no UIExtenderEx type, so this stays safe when UIExtenderEx is missing.
+        /// </summary>
+        protected override void OnApplicationTick(float dt)
+        {
+            base.OnApplicationTick(dt);
+            HoldEnterController.TickActive(dt);
         }
 
         protected override void InitializeGameStarter(Game game, IGameStarter gameStarterObject)

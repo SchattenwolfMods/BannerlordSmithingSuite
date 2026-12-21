@@ -24,6 +24,9 @@
     <string id="SmithingSuite_Bulk_SmeltAsk" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen: {ITEMS}? Gesperrte Gegenstände werden übersprungen." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Gestoppt: {RESERVE} Holzkohle bleiben erhalten (Mod-Option Holzkohle-Reserve)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist gesperrt." />
+    <string id="SmithingSuite_Hold_CraftTitle" text="Wiederholt schmieden" />
+    <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben?" />
+    <string id="SmithingSuite_Hold_Again" text="Halte die Eingabetaste erneut gedrückt, um zu wiederholen." />
     <string id="SmithingSuite_Advisor_Title" text="Schmiedeberater" />
     <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
     <string id="SmithingSuite_Advisor_NoDesign" text="Noch kein Entwurf zu bewerten - wähle Teile für diese Waffe, dann bewertet der Berater, was du baust." />
@@ -87,6 +90,8 @@
     <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Schreibt ein kurzes Protokoll nach Dokumente, was das Mod entschieden und getan hat (Läufe, Ergebnisse, Klicks). Einer Fehlermeldung beilegen." />
     <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Protokoll auf dem Bildschirm" />
     <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Zeigt zusätzlich kurze Phasenmeldungen im Nachrichtenprotokoll des Spiels, neben der Zusammenfassung nach jeder Benutzung." />
+    <string id="SmithingSuite_Mcm_HoldEnter_Name" text="Eingabetaste halten wiederholt" />
+    <string id="SmithingSuite_Mcm_HoldEnter_Hint" text="Im Schmiede-Bildschirm schmilzt, veredelt oder schmiedet gedrückte Eingabetaste weiter (etwa 3 pro Sekunde), bis du loslässt oder es nicht mehr geht. Schmieden fragt einmal pro Sitzung. Aus: Die Eingabetaste wirkt wie im Grundspiel." />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. Bereich 0-100 %. 0 schaltet das Einschmelzen ab." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Maximaler Einschmelzwert" />

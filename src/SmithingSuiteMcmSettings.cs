@@ -61,6 +61,12 @@ namespace SmithingSuite
         [SettingPropertyGroup(GeneralGroup, GroupOrder = 0)]
         public bool LogToScreen { get; set; } = false;
 
+        [SettingPropertyBool("{=SmithingSuite_Mcm_HoldEnter_Name}Hold Enter to repeat", Order = 3, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_HoldEnter_Hint}On the smithing screen, holding Enter keeps smelting, refining or crafting (about 3 per second) " +
+                "until you let go or it is no longer possible. Crafting asks once per session. Off: Enter works as in the base game.")]
+        [SettingPropertyGroup(GeneralGroup, GroupOrder = 0)]
+        public bool HoldEnterRepeat { get; set; } = true;
+
         // --- Production -------------------------------------------------------
 
         [SettingPropertyInteger("{=SmithingSuite_Mcm_SmeltStaminaShare_Name}Smelt Stamina Share", 0, 100, "0", Order = 0, RequireRestart = false,
@@ -179,6 +185,7 @@ namespace SmithingSuite
             SmithingSuiteConfig.VerboseLogging = s.VerboseLogging;
             SmithingSuiteConfig.ProofLog = s.ProofLog;
             SmithingSuiteConfig.LogToScreen = s.LogToScreen;
+            SmithingSuiteConfig.HoldEnterRepeat = s.HoldEnterRepeat;
 
             SmithingSuiteConfig.SmeltStaminaSharePercent = s.SmeltStaminaSharePercent;
             SmithingSuiteConfig.MaxSmeltValue = s.MaxSmeltValue;

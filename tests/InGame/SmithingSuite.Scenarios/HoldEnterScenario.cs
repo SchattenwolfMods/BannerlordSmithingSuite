@@ -1,0 +1,616 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Reflection;
+using SmithingSuite.Integration;
+using SmithingSuite.Logic;
+using SmithingSuite.UI;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
+using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Refinement;
+using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Smelting;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
+using TaleWorlds.ObjectSystem;
+using TestRig.Harness.Fixtures;
+using TestRig.Harness.Logic;
+
+namespace SmithingSuite.Scenarios
+{
+    /// <summary>
+    /// Slice 18 (SPEC-SLICE18-HOLD-ENTER.md AC2): holding Enter on the smithing screen. The key state is set through
+    /// <c>ConfirmKey.Override</c> and real ticks drive <c>HoldEnterController</c>; since no real key is pressed, vanilla's release
+    /// action is called the way the screen calls it (<c>CraftingVM.ExecuteConfirm</c>) right after the simulated release.
+    /// Parts: (1) a fresh session's smelt hold asks the Slice 16 question after the release and smelts nothing; (2) a short press
+    /// is exactly one vanilla smelt; (3) a smelt hold repeats about 3 per second after the 400 ms threshold, stops on release,
+    /// and vanilla's release action adds nothing; (4) the same for refining; (5) the first craft hold asks once after the
+    /// release (the one screenshot, <c>hold-enter-craft-confirm</c>), then a hold crafts the same design again and again, every
+    /// result popup confirmed automatically, and stops on materials without asking again. HOLD proof lines for every run.
+    /// Setup: <see cref="OverviewFixture"/> (inputs stashed, main hero the only smith); crafted weapons, session flags, MCM value,
+    /// stamina and roster are restored. Suite SMHOLD.
+    /// </summary>
+    public sealed class HoldEnterScenario : IScenario
+    {
+        private const int SmeltStock = 12;
+        private const int CharcoalStock = 30;
+        private const int RefineBatches = 9;
+        private const int Repeats = 4;
+        private const int ShortPressMs = 150;
+        private const int CraftsWanted = 2;
+        private const int SettleWaitTicks = 4;
+
+        // Vanilla CraftingVM.HaveEnergy: an action is allowed while stamina > 10.
+        private const int StaminaFloor = 10;
+
+        // About 3 per second: 333 ms apart; the tick grid and the polling add up to a frame or two on either side.
+        private const double IntervalMinMs = 250;
+        private const double IntervalMaxMs = 430;
+        private const double ThresholdMinMs = 360;
+        private const double ThresholdMaxMs = 700;
+
+        public string Id => "smithing.hold-enter";
+
+        public IEnumerable<ScenarioStep> Run(IScenarioContext ctx)
+        {
+            var fixture = new OverviewFixture();
+            var key = new SimulatedConfirmKey();
+            bool smeltConfirmedBefore = SmithingSession.BulkSmeltConfirmed;
+            bool craftConfirmedBefore = SmithingSession.HoldCraftConfirmed;
+            bool holdSettingBefore = true;
+            var crafted = new Dictionary<ItemObject, int>();
+            var capture = new Capture();
+            try
+            {
+                if (!fixture.Begin(ctx))
+                {
+                    yield break;
+                }
+
+                holdSettingBefore = fixture.Settings.HoldEnterRepeat;
+                fixture.Settings.HoldEnterRepeat = true;
+                SmithingSuiteMcmSettings.Apply();
+                SmithingSession.BulkSmeltConfirmed = false;
+                SmithingSession.HoldCraftConfirmed = false;
+                ConfirmKey.Override = key;
+                capture.Attach();
+                ModLogTail logTail = ModLogTail.Begin();
+
+                Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
+                if (town == null)
+                {
+                    throw new InvalidOperationException("no town that is not besieged, has no map event and is not at war with the player");
+                }
+
+                foreach (ScenarioStep step in TownFixture.EnterTown(town))
+                {
+                    yield return step;
+                }
+
+                ItemObject weapon = fixture.Weapon;
+                fixture.Roster.AddToCounts(weapon, SmeltStock);
+                fixture.Roster.AddToCounts(DefaultItems.Charcoal, CharcoalStock);
+                fixture.RefillStamina();
+                yield return ScenarioStep.Ticks(5);
+
+                var crafting = new CraftingRef();
+                foreach (ScenarioStep step in CraftingEntry.Enter(ctx, "crafting", crafting))
+                {
+                    yield return step;
+                }
+
+                if (!crafting.IsUp)
+                {
+                    yield break;
+                }
+
+                // The key is seen up for a few ticks: the controller arms (a key held at attach is ignored).
+                yield return ScenarioStep.Ticks(3);
+                HoldEnterController controller = HoldEnterController.Active;
+                ctx.Check("setup.controller", controller != null && controller.Phase == HoldPhase.Idle,
+                    "a hold controller is attached to the crafting screen and armed", controller == null ? "none" : controller.Phase.ToString());
+                if (controller == null)
+                {
+                    yield break;
+                }
+
+                crafting.Vm.ExecuteSwitchToSmelting();
+                crafting.Vm.Smelting.RefreshList();
+                SmeltingItemVM plain = SelectSmelt(crafting, weapon);
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("setup.smelt-selected", plain != null && crafting.Vm.IsMainActionEnabled, "the weapon stack is selected and the main action enabled",
+                    "stack " + (plain != null) + ", main action " + crafting.Vm.IsMainActionEnabled);
+                if (plain == null)
+                {
+                    yield break;
+                }
+
+                // 1. Fresh session: a smelt hold asks the Slice 16 question after the release, and smelts nothing itself.
+                int stock = Count(fixture, weapon);
+                foreach (ScenarioStep step in Hold(key, () => controller.Phase == HoldPhase.Stopped, 2.0, new HoldTrace(controller)))
+                {
+                    yield return step;
+                }
+
+                yield return ScenarioStep.Until(() => capture.Count > 0, 3.0, "the smelt question after the release");
+                ctx.Check("smelt-ask.after-release", capture.Count == 1 && capture.Data != null && capture.Data.Text.Contains(plain.Name) && capture.Data.AffirmativeAction != null,
+                    "after the release one Slice 16 smelt question names the item", capture.Count + " inquiries, " + (capture.Data == null ? "none" : capture.Data.Text));
+                ctx.Check("smelt-ask.nothing-smelted", Count(fixture, weapon) == stock, "the asking hold smelts nothing", Count(fixture, weapon) + " of " + stock);
+                if (capture.Data == null || capture.Data.AffirmativeAction == null)
+                {
+                    yield break;
+                }
+
+                Answer(capture.Data.AffirmativeAction);
+                ctx.Check("smelt-ask.flag", SmithingSession.BulkSmeltConfirmed, "Yes arms the Slice 16 once-per-session smelt flag", SmithingSession.BulkSmeltConfirmed.ToString());
+                ctx.Check("smelt-ask.hold-again", capture.Messages.Any(m => m.Contains("Hold Enter again")), "Yes tells the player to hold Enter again",
+                    string.Join(" | ", capture.Messages));
+                capture.Reset();
+                yield return ScenarioStep.Ticks(2);
+
+                // 2. Short press: exactly one vanilla smelt, no HOLD line.
+                SelectSmelt(crafting, weapon);
+                yield return ScenarioStep.Ticks(2);
+                stock = Count(fixture, weapon);
+                int holdLines = HoldLines(logTail).Count;
+                HoldRun runBefore = controller.LastRun;
+                foreach (ScenarioStep step in Hold(key, () => false, ShortPressMs / 1000.0, new HoldTrace(controller)))
+                {
+                    yield return step;
+                }
+
+                var shortConfirm = crafting.Vm.ExecuteConfirm();
+                yield return ScenarioStep.Ticks(SettleWaitTicks);
+                ctx.Check("short-press.one-action", shortConfirm.isMainActionExecuted && Count(fixture, weapon) == stock - 1 && controller.LastRun == runBefore,
+                    "a " + ShortPressMs + " ms press leaves the key to vanilla: its release smelts exactly one, no hold run",
+                    "vanilla main action " + shortConfirm.isMainActionExecuted + ", smelted " + (stock - Count(fixture, weapon)) + ", new run " + (controller.LastRun != runBefore));
+                ctx.Check("short-press.no-hold-line", HoldLines(logTail).Count == holdLines, "a short press writes no HOLD line", Describe(HoldLines(logTail)));
+
+                // 3. Smelt hold: repeats about 3 per second, stops on release; vanilla's release action adds nothing.
+                SelectSmelt(crafting, weapon);
+                yield return ScenarioStep.Ticks(2);
+                foreach (ScenarioStep step in RepeatPart(ctx, "smelt", crafting, key, controller, logTail, () => Count(fixture, weapon), 1))
+                {
+                    yield return step;
+                }
+
+                // 4. Refine hold: the same on the Refine tab.
+                RefinementActionItemVM recipe = null;
+                ItemObject input = null;
+                int perBatch = 0;
+                fixture.Stash.Clear();
+                crafting.Vm.ExecuteSwitchToRefinement();
+                yield return ScenarioStep.Ticks(2);
+                recipe = FindCharcoalRecipe(crafting);
+                if (recipe != null)
+                {
+                    Crafting.RefiningFormula formula = recipe.RefineFormula;
+                    input = fixture.SmithingModel.GetCraftingMaterialItem(formula.Input1);
+                    perBatch = formula.Input1Count;
+                }
+
+                ctx.Check("setup.recipe", recipe != null && input != null && perBatch > 0, "an available single-input '-> Charcoal' recipe",
+                    recipe == null ? "none of " + crafting.Vm.Refinement.AvailableRefinementActions.Count : (input == null ? "no input item" : input.StringId + " x" + perBatch));
+                if (recipe != null && input != null && perBatch > 0)
+                {
+                    fixture.Roster.AddToCounts(input, perBatch * RefineBatches);
+                    fixture.RefillStamina();
+                    crafting.Vm.ExecuteSwitchToSmelting();
+                    crafting.Vm.ExecuteSwitchToRefinement();
+                    yield return ScenarioStep.Ticks(2);
+                    crafting.Vm.Refinement.RefreshRefinementActionsList(fixture.Hero);
+                    recipe = FindCharcoalRecipe(crafting);
+                    if (recipe != null)
+                    {
+                        recipe.ExecuteSelectAction();
+                    }
+
+                    yield return ScenarioStep.Ticks(3);
+                    ctx.Check("setup.refine-selected", recipe != null && crafting.Vm.IsMainActionEnabled, "the recipe is selected and the main action enabled",
+                        "recipe " + (recipe != null) + ", main action " + crafting.Vm.IsMainActionEnabled);
+                    ItemObject refineInput = input;
+                    int batch = perBatch;
+                    foreach (ScenarioStep step in RepeatPart(ctx, "refine", crafting, key, controller, logTail,
+                        () => SmeltScenarioSupport.CountItem(fixture.Roster, refineInput), batch))
+                    {
+                        yield return step;
+                    }
+                }
+
+                // 5. Crafting: asks once after the release, then repeats the same design until the materials run out.
+                foreach (ScenarioStep step in CraftPart(ctx, fixture, crafting, key, controller, logTail, capture, crafted))
+                {
+                    yield return step;
+                }
+
+                foreach (ScenarioStep step in BulkScenarioSupport.CloseCrafting(ctx, crafting))
+                {
+                    yield return step;
+                }
+
+                foreach (ScenarioStep step in TownFixture.LeaveTown())
+                {
+                    yield return step;
+                }
+            }
+            finally
+            {
+                key.IsDown = false;
+                ConfirmKey.Override = null;
+                capture.Detach();
+                InformationManager.HideInquiry();
+                BulkScenarioSupport.PopCrafting();
+                SmithingSession.BulkSmeltConfirmed = smeltConfirmedBefore;
+                SmithingSession.HoldCraftConfirmed = craftConfirmedBefore;
+                if (fixture.Settings != null)
+                {
+                    SmeltScenarioSupport.RestoreStep(ctx, "hold-setting", () =>
+                    {
+                        fixture.Settings.HoldEnterRepeat = holdSettingBefore;
+                        SmithingSuiteMcmSettings.Apply();
+                    });
+                }
+
+                if (fixture.Roster != null && crafted.Count > 0)
+                {
+                    SmeltScenarioSupport.RestoreStep(ctx, "crafted", () =>
+                    {
+                        foreach (KeyValuePair<ItemObject, int> entry in crafted)
+                        {
+                            fixture.Roster.AddToCounts(entry.Key, -entry.Value);
+                        }
+                    });
+                }
+
+                fixture.Restore(ctx);
+                TownFixture.LeaveTownNow();
+            }
+        }
+
+        // A hold of at least Repeats steps on the current tab: first step at the threshold, about 3 per second, stop=release,
+        // vanilla's release action (called right after the simulated release, before the controller's next tick) does nothing.
+        private static IEnumerable<ScenarioStep> RepeatPart(IScenarioContext ctx, string name, CraftingRef crafting, SimulatedConfirmKey key,
+            HoldEnterController controller, ModLogTail logTail, Func<int> stock, int perStep)
+        {
+            int before = stock();
+            int linesBefore = HoldLines(logTail).Count;
+            var trace = new HoldTrace(controller);
+            foreach (ScenarioStep step in Hold(key, () => trace.Run != null && trace.Run.Done >= Repeats, 4.0, trace))
+            {
+                yield return step;
+            }
+
+            var releaseConfirm = crafting.Vm.ExecuteConfirm();
+            int afterRelease = stock();
+            yield return ScenarioStep.Ticks(SettleWaitTicks);
+            HoldRun run = trace.Run;
+            int used = (before - stock()) / perStep;
+
+            ctx.Check(name + ".repeated", run != null && run.Done >= Repeats && used == run.Done,
+                "holding Enter repeats the action (at least " + Repeats + "), each repeat a real one",
+                run == null ? "no run" : "done " + run.Done + ", used " + used + (trace.TimedOut ? ", timed out" : string.Empty));
+            ctx.Check(name + ".stop-release", run != null && run.Stop == BulkStop.Release, "the run ends with the release", run == null ? "no run" : run.Stop.ToString());
+            ctx.Check(name + ".release-suppressed", !releaseConfirm.isConfirmSuccessful && afterRelease == stock(),
+                "vanilla's release action after a hold does nothing (no extra, unchecked action)",
+                "ExecuteConfirm " + releaseConfirm.isConfirmSuccessful + "/" + releaseConfirm.isMainActionExecuted + ", stock after release " + afterRelease + ", now " + stock());
+            ctx.Check(name + ".threshold", trace.StepMs.Count > 0 && trace.StepMs[0] >= ThresholdMinMs && trace.StepMs[0] <= ThresholdMaxMs,
+                "the first repeat comes after about " + HoldRepeat.ThresholdMs + " ms held", trace.StepMs.Count == 0 ? "no step" : trace.StepMs[0] + " ms");
+            double interval = trace.MeanIntervalMs();
+            ctx.Check(name + ".rate", interval >= IntervalMinMs && interval <= IntervalMaxMs,
+                "repeats about 3 per second (" + HoldRepeat.IntervalMs + " ms apart)", interval.ToString("0") + " ms mean over " + trace.StepMs.Count + " steps: " + string.Join(",", trace.StepMs));
+            ctx.Check(name + ".button-restored", crafting.Vm.IsMainActionEnabled, "after the settle ticks vanilla's main button state is back (enabled, stock left)",
+                crafting.Vm.IsMainActionEnabled.ToString());
+
+            List<ProofLine> lines = HoldLines(logTail);
+            ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
+            ctx.Check(name + ".proof", line != null && line.Has("action", name) && line.Has("stop", "release") && run != null && line.Has("done", run.Done.ToString()),
+                "HOLD action=" + name + " done=" + (run == null ? "?" : run.Done.ToString()) + " stop=release", line == null ? "no new HOLD line" : line.Raw);
+        }
+
+        private static IEnumerable<ScenarioStep> CraftPart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, SimulatedConfirmKey key,
+            HoldEnterController controller, ModLogTail logTail, Capture capture, Dictionary<ItemObject, int> crafted)
+        {
+            crafting.Vm.ExecuteSwitchToCrafting();
+            yield return ScenarioStep.Ticks(3);
+            CraftingVM vm = crafting.Vm;
+            ctx.Check("craft.setup-tab", vm.IsInCraftingMode && !vm.WeaponDesign.IsInOrderMode && !vm.WeaponDesign.IsInFinalCraftingStage,
+                "the crafting tab is open in free-build mode with no result popup",
+                "crafting " + vm.IsInCraftingMode + ", order mode " + vm.WeaponDesign.IsInOrderMode + ", final stage " + vm.WeaponDesign.IsInFinalCraftingStage);
+            if (!vm.IsInCraftingMode || vm.WeaponDesign.IsInOrderMode)
+            {
+                yield break;
+            }
+
+            // Exactly CraftsWanted crafts' worth of every material the design needs; stamina for more, so materials end it.
+            CraftingState state = Game.Current.GameStateManager.ActiveState as CraftingState;
+            ItemObject design = state == null ? null : state.CraftingLogic.GetCurrentCraftedItemObject();
+            int energy = design == null ? 0 : fixture.SmithingModel.GetEnergyCostForSmithing(design, fixture.Hero);
+            fixture.Crafting.SetHeroCraftingStamina(fixture.Hero, Math.Max(fixture.Crafting.GetHeroCraftingStamina(fixture.Hero), StaminaFloor + 1 + (CraftsWanted + 1) * energy));
+            var costs = new List<string>();
+            foreach (CraftingResourceItemVM material in vm.PlayerCurrentMaterials)
+            {
+                int cost = -material.ResourceChangeAmount;
+                ItemObject item = string.IsNullOrEmpty(material.ResourceItemStringId) ? null : MBObjectManager.Instance.GetObject<ItemObject>(material.ResourceItemStringId);
+                if (cost > 0 && item != null)
+                {
+                    int have = SmeltScenarioSupport.CountItem(fixture.Roster, item);
+                    fixture.Roster.AddToCounts(item, CraftsWanted * cost - have);
+                    costs.Add(item.StringId + " " + cost);
+                }
+            }
+
+            // Vanilla's private UpdateAll: materials bar, costs and main-action state after the roster change.
+            MethodInfo updateAll = typeof(CraftingVM).GetMethod("UpdateAll", BindingFlags.Instance | BindingFlags.NonPublic);
+            ctx.Check("craft.setup-update-all", updateAll != null, "CraftingVM.UpdateAll resolves", updateAll != null ? "ok" : "missing");
+            if (updateAll != null)
+            {
+                updateAll.Invoke(vm, null);
+            }
+
+            yield return ScenarioStep.Ticks(3);
+            int stamina = fixture.Crafting.GetHeroCraftingStamina(fixture.Hero);
+            ctx.Check("craft.setup", design != null && energy > 0 && costs.Count > 0 && vm.IsMainActionEnabled && stamina - CraftsWanted * energy > StaminaFloor,
+                "materials for exactly " + CraftsWanted + " crafts, stamina for more, main action enabled",
+                "design " + (design == null ? "none" : design.Name.ToString()) + ", energy " + energy + ", costs [" + string.Join(", ", costs) + "], stamina " + stamina
+                + ", main action " + vm.IsMainActionEnabled);
+            if (!vm.IsMainActionEnabled || costs.Count == 0)
+            {
+                yield break;
+            }
+
+            // The first craft hold: no craft, the question after the release (the one screenshot).
+            Dictionary<ItemObject, int> rosterBefore = RosterCounts(fixture);
+            capture.Reset();
+            foreach (ScenarioStep step in Hold(key, () => controller.Phase == HoldPhase.Stopped, 2.0, new HoldTrace(controller)))
+            {
+                yield return step;
+            }
+
+            ctx.Check("craft-ask.not-while-held", capture.Count == 0, "no question while Enter is still held (its release would answer it)", capture.Count + " inquiries");
+            yield return ScenarioStep.Until(() => capture.Count > 0, 3.0, "the craft question after the release");
+            foreach (ScenarioStep step in ctx.Screenshot("hold-enter-craft-confirm"))
+            {
+                yield return step;
+            }
+
+            InquiryData shown = capture.Data;
+            string designName = state.CraftingLogic.CurrentCraftingTemplate.TemplateName.ToString();
+            ctx.Check("craft-ask.shown-once", capture.Count == 1 && shown != null && shown.AffirmativeAction != null && shown.Text.Contains(designName),
+                "after the release one question names the design ('" + designName + "')", capture.Count + " inquiries, " + (shown == null ? "none" : shown.Text));
+            ctx.Check("craft-ask.nothing-crafted", NewItems(fixture, rosterBefore).Count == 0, "the asking hold crafts nothing", Describe(NewItems(fixture, rosterBefore)));
+            if (shown == null || shown.AffirmativeAction == null)
+            {
+                yield break;
+            }
+
+            Answer(shown.AffirmativeAction);
+            ctx.Check("craft-ask.flag", SmithingSession.HoldCraftConfirmed, "Yes arms the once-per-session craft flag", SmithingSession.HoldCraftConfirmed.ToString());
+            capture.Reset();
+            yield return ScenarioStep.Ticks(SettleWaitTicks);
+
+            // The craft hold: repeats until the materials run out, popups confirmed, no second question.
+            int linesBefore = HoldLines(logTail).Count;
+            int popupsBefore = controller.AutoConfirmedPopups;
+            var trace = new HoldTrace(controller);
+            foreach (ScenarioStep step in Hold(key, () => trace.Run != null && trace.Run.IsOver, 2.0 + CraftsWanted, trace))
+            {
+                yield return step;
+            }
+
+            yield return ScenarioStep.Ticks(SettleWaitTicks);
+            HoldRun run = trace.Run;
+            Dictionary<ItemObject, int> made = NewItems(fixture, rosterBefore);
+            foreach (KeyValuePair<ItemObject, int> entry in made)
+            {
+                crafted[entry.Key] = entry.Value;
+            }
+
+            int madeCount = made.Values.Sum();
+            List<string> designs = made.Keys.Select(DesignKey).Distinct().ToList();
+            ctx.Check("craft.repeated", run != null && run.Done == CraftsWanted && madeCount == CraftsWanted,
+                "the hold crafts " + CraftsWanted + " weapons, one per repeat", (run == null ? "no run" : "done " + run.Done) + ", in roster " + madeCount);
+            ctx.Check("craft.stop-materials", run != null && run.Stop == BulkStop.Materials, "it stops when the materials run out", run == null ? "no run" : run.Stop.ToString());
+            ctx.Check("craft.same-design", madeCount > 0 && designs.Count == 1, "every crafted weapon has the same design", string.Join(" | ", designs));
+            ctx.Check("craft.popups-auto-confirmed", controller.AutoConfirmedPopups - popupsBefore == madeCount && !vm.WeaponDesign.IsInFinalCraftingStage,
+                "every result popup was confirmed automatically, none is left open",
+                "confirmed " + (controller.AutoConfirmedPopups - popupsBefore) + " of " + madeCount + ", final stage " + vm.WeaponDesign.IsInFinalCraftingStage);
+            ctx.Check("craft.asked-once", capture.Count == 0, "the second craft hold asks nothing", capture.Count + " inquiries");
+
+            // Slice 17's "Refine missing" button on the same tab binds only Command.Click: a hold never triggers it.
+            List<ProofLine> designRuns = logTail.ProofLines("RUN").Where(l => l.Has("source", "design-missing")).ToList();
+            ctx.Check("craft.no-refine-missing", designRuns.Count == 0, "holding Enter on the Forge tab never runs 'Refine missing'", Describe(designRuns));
+
+            List<ProofLine> lines = HoldLines(logTail);
+            ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
+            ctx.Check("craft.proof", line != null && line.Has("action", "craft") && line.Has("stop", "materials") && line.Has("done", CraftsWanted.ToString()),
+                "HOLD action=craft done=" + CraftsWanted + " stop=materials", line == null ? "no new HOLD line" : line.Raw);
+        }
+
+        // ----- the simulated key -----
+
+        /// <summary>The steps of the run a hold started, with the time each was first seen (ms after the press).</summary>
+        private sealed class HoldTrace
+        {
+            private readonly HoldEnterController _controller;
+            private readonly HoldRun _before;
+
+            public HoldTrace(HoldEnterController controller)
+            {
+                _controller = controller;
+                _before = controller.LastRun;
+            }
+
+            public readonly List<long> StepMs = new List<long>();
+
+            public bool TimedOut;
+
+            public HoldRun Run => _controller.LastRun == _before ? null : _controller.LastRun;
+
+            public void Observe(long elapsedMs)
+            {
+                HoldRun run = Run;
+                while (run != null && StepMs.Count < run.Done)
+                {
+                    StepMs.Add(elapsedMs);
+                }
+            }
+
+            public double MeanIntervalMs()
+            {
+                return StepMs.Count < 2 ? 0 : (StepMs[StepMs.Count - 1] - StepMs[0]) / (double)(StepMs.Count - 1);
+            }
+        }
+
+        /// <summary>Presses the simulated key, lets real ticks run until <paramref name="until"/> or the time limit, then releases it.</summary>
+        private static IEnumerable<ScenarioStep> Hold(SimulatedConfirmKey key, Func<bool> until, double maxSeconds, HoldTrace trace)
+        {
+            Stopwatch clock = Stopwatch.StartNew();
+            key.IsDown = true;
+            try
+            {
+                while (!until() && clock.Elapsed.TotalSeconds < maxSeconds)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                    trace.Observe(clock.ElapsedMilliseconds);
+                }
+
+                trace.TimedOut = !until();
+            }
+            finally
+            {
+                key.IsDown = false;
+            }
+        }
+
+        // ----- helpers -----
+
+        private sealed class Capture
+        {
+            private Action<InquiryData, bool, bool> _inquiries;
+            private Action<InformationMessage> _messages;
+
+            public InquiryData Data;
+            public int Count;
+            public readonly List<string> Messages = new List<string>();
+
+            public void Attach()
+            {
+                _inquiries = (data, pause, prioritize) =>
+                {
+                    Data = data;
+                    Count++;
+                };
+                _messages = message => Messages.Add(message.Information);
+                InformationManager.OnShowInquiry += _inquiries;
+                InformationManager.DisplayMessageInternal += _messages;
+            }
+
+            public void Detach()
+            {
+                if (_inquiries != null)
+                {
+                    InformationManager.OnShowInquiry -= _inquiries;
+                    InformationManager.DisplayMessageInternal -= _messages;
+                    _inquiries = null;
+                }
+            }
+
+            public void Reset()
+            {
+                Data = null;
+                Count = 0;
+                Messages.Clear();
+            }
+        }
+
+        private static void Answer(Action yes)
+        {
+            InformationManager.HideInquiry();
+            yes();
+        }
+
+        private static int Count(OverviewFixture fixture, ItemObject item)
+        {
+            return SmeltScenarioSupport.CountStack(fixture.Roster, item, null);
+        }
+
+        private static SmeltingItemVM SelectSmelt(CraftingRef crafting, ItemObject item)
+        {
+            SmeltingItemVM stack = crafting.Vm.Smelting.SmeltableItemList.FirstOrDefault(i =>
+                i.EquipmentElement.Item == item && i.EquipmentElement.ItemModifier == null);
+            if (stack != null)
+            {
+                stack.ExecuteSelection();
+            }
+
+            return stack;
+        }
+
+        private static RefinementActionItemVM FindCharcoalRecipe(CraftingRef crafting)
+        {
+            return crafting.Vm.Refinement.AvailableRefinementActions.FirstOrDefault(a =>
+                a.RefineFormula.Output == CraftingMaterials.Charcoal && a.RefineFormula.Input2Count == 0 && a.RefineFormula.Output2Count == 0
+                && a.RefineFormula.Input1Count > 0);
+        }
+
+        private static List<ProofLine> HoldLines(ModLogTail tail)
+        {
+            return tail.ProofLines("HOLD");
+        }
+
+        private static string Describe(IEnumerable<ProofLine> lines)
+        {
+            return string.Join(" | ", lines.Select(l => l.Raw).Take(4));
+        }
+
+        private static string Describe(Dictionary<ItemObject, int> items)
+        {
+            return items.Count == 0 ? "none" : string.Join(", ", items.Select(e => e.Key.StringId + " x" + e.Value));
+        }
+
+        private static Dictionary<ItemObject, int> RosterCounts(OverviewFixture fixture)
+        {
+            var counts = new Dictionary<ItemObject, int>();
+            for (int i = 0; i < fixture.Roster.Count; i++)
+            {
+                ItemRosterElement element = fixture.Roster[i];
+                ItemObject item = element.EquipmentElement.Item;
+                if (item != null)
+                {
+                    int have;
+                    counts.TryGetValue(item, out have);
+                    counts[item] = have + element.Amount;
+                }
+            }
+
+            return counts;
+        }
+
+        /// <summary>Weapons whose count grew since <paramref name="before"/> (crafted ones), with the growth.</summary>
+        private static Dictionary<ItemObject, int> NewItems(OverviewFixture fixture, Dictionary<ItemObject, int> before)
+        {
+            var grown = new Dictionary<ItemObject, int>();
+            foreach (KeyValuePair<ItemObject, int> entry in RosterCounts(fixture))
+            {
+                int had;
+                before.TryGetValue(entry.Key, out had);
+                if (entry.Key.WeaponDesign != null && entry.Value > had)
+                {
+                    grown[entry.Key] = entry.Value - had;
+                }
+            }
+
+            return grown;
+        }
+
+        private static string DesignKey(ItemObject item)
+        {
+            WeaponDesign design = item.WeaponDesign;
+            return design == null || design.UsedPieces == null
+                ? "none"
+                : design.Template.StringId + ":" + string.Join("/", design.UsedPieces.Select(p => p.CraftingPiece == null ? "-" : p.CraftingPiece.StringId + "@" + p.ScalePercentage));
+        }
+    }
+}

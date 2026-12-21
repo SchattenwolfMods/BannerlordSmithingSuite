@@ -99,6 +99,22 @@ namespace SmithingSuite.Integration
             }
         }
 
+        /// <summary>One HOLD line (Slice 18, D10) for a finished hold-Enter run. No-op when the proof log is off.</summary>
+        public static void Hold(HoldAction action, string what, int done, BulkStop stop, int staminaBefore, int staminaAfter)
+        {
+            try
+            {
+                if (Enabled)
+                {
+                    SmithingLog.Always(ProofFormat.Hold(Now, action, what, done, stop, staminaBefore, staminaAfter));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("Hold", ex);
+            }
+        }
+
         /// <summary>
         /// Session header (always) and the CONFIG line with every MCM value (always), once per campaign start.
         /// Applies the MCM settings first so the values are the effective ones.
@@ -132,6 +148,7 @@ namespace SmithingSuite.Integration
                     "refine_goal", SmithingSuiteConfig.RefineBalanced ? "balanced" : "highest",
                     "refine_target", Int(SmithingSuiteConfig.TargetBarsPerTier),
                     "charcoal_reserve", Int(SmithingSuiteConfig.CharcoalReserve),
+                    "hold_enter", ProofFormat.OnOff(SmithingSuiteConfig.HoldEnterRepeat),
                     "travel_stamina", ProofFormat.OnOff(SmithingSuiteConfig.TravelStaminaEnabled),
                     "travel_rate", ProofFormat.Number(SmithingSuiteConfig.TravelStaminaMultiplier),
                     "adv_eval_budget", Int(SmithingSuiteConfig.AdvisorEvaluationBudget),

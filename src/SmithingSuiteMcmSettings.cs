@@ -90,7 +90,7 @@ namespace SmithingSuite
 
         [SettingPropertyInteger("{=SmithingSuite_Mcm_TargetBarsPerTier_Name}Target Bars per Tier", 0, 100, "0", Order = 3, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_TargetBarsPerTier_Hint}With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. " +
-                "Once every tier has this many, the surplus is refined upward, never taking a tier below the target.")]
+                "Once every tier has this many, the surplus goes to the tier with the fewest bars (relative to its target), never taking a tier below the target.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int TargetBarsPerTier { get; set; } = 10;
 

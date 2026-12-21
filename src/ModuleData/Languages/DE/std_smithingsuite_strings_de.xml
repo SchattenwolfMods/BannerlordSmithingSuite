@@ -100,7 +100,7 @@
     <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Ausgewogenes Veredeln" />
     <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="An: Das Veredeln hebt zuerst die niedrigste Eisenstufe unter ihrem Ziel an, sodass jede Stufe für das Schmieden vorrätig ist. Aus: Das Veredeln stellt immer zuerst die höchste mögliche Stufe her." />
     <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Zielbarren pro Stufe" />
-    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="Bei ausgewogenem Veredeln: Wie viele Barren jeder Eisenstufe (Rohes Eisen bis Thamaskene-Stahl) das Veredeln anstrebt. Haben alle Stufen so viele, wird der Überschuss weiter nach oben veredelt, ohne eine Stufe unter das Ziel zu drücken." />
+    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="Bei ausgewogenem Veredeln: Wie viele Barren jeder Eisenstufe (Rohes Eisen bis Thamaskene-Stahl) das Veredeln anstrebt. Haben alle Stufen so viele, geht der Überschuss an die Stufe mit den wenigsten Barren (im Verhältnis zu ihrem Ziel), ohne eine Stufe unter das Ziel zu drücken." />
     <string id="SmithingSuite_Mcm_TierCurve_Name" text="Stufenkurve (% der niedrigeren Stufe)" />
     <string id="SmithingSuite_Mcm_TierCurve_Hint" text="Bei ausgewogenem Veredeln: Das Ziel jeder Stufe ist dieser Prozentsatz der Stufe darunter. 100 hält jede Stufe auf demselben Ziel. Beispiel mit 10 Zielbarren und 70: 10, 7, 5, 3, 2, 2 Barren von Rohem Eisen bis Thamaskene-Stahl." />
     <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Holzkohle-Reserve" />

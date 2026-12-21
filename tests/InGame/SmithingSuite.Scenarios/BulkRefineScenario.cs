@@ -194,8 +194,7 @@ namespace SmithingSuite.Scenarios
             fixture.Settings.CharcoalReserve = 0;
             fixture.Settings.HardwoodReserve = HardwoodReserveSetting;
             SmithingSuiteMcmSettings.Apply();
-            fixture.Roster.AddToCounts(hardwood, HardwoodReserveSetting - SmeltScenarioSupport.CountItem(fixture.Roster, hardwood));
-            foreach (ScenarioStep step in Stock(ctx, fixture, crafting, hardwood, perBatch, 1))
+            foreach (ScenarioStep step in Stock(ctx, fixture, crafting, hardwood, perBatch, 1, HardwoodReserveSetting))
             {
                 yield return step;
             }
@@ -317,10 +316,10 @@ namespace SmithingSuite.Scenarios
         }
 
         // Exactly <batches> batches of the input, full stamina, the recipe selected and enabled, the screen refreshed.
-        private static IEnumerable<ScenarioStep> Stock(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, ItemObject input, int perBatch, int batches)
+        private static IEnumerable<ScenarioStep> Stock(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, ItemObject input, int perBatch, int batches, int extra = 0)
         {
             fixture.Stash.Clear();
-            fixture.Roster.AddToCounts(input, perBatch * batches);
+            fixture.Roster.AddToCounts(input, perBatch * batches + extra);
             fixture.RefillStamina();
             crafting.Vm.ExecuteSwitchToSmelting();
             crafting.Vm.ExecuteSwitchToRefinement();

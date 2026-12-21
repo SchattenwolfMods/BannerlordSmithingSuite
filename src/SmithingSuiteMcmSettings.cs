@@ -94,23 +94,39 @@ namespace SmithingSuite
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int TargetBarsPerTier { get; set; } = 10;
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_CharcoalReserve_Name}Charcoal Reserve", 0, 50, "0", Order = 4, RequireRestart = false,
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_TierCurve_Name}Tier Curve (% of lower tier)", 10, 100, "0", Order = 4, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_TierCurve_Hint}With Balanced Refining: each tier's target is this percent of the tier below it. 100 keeps every tier at the same target. " +
+                "Example with 10 target bars and 70: 10, 7, 5, 3, 2, 2 bars from Crude Iron up to Thamaskene Steel.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int TierCurvePercent { get; set; } = 100;
+
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_CharcoalReserve_Name}Charcoal Reserve", 0, 50, "0", Order = 5, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_CharcoalReserve_Hint}Charcoal that automatic smelting and refining always leave in stock, so you can still craft. " +
                 "Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int CharcoalReserve { get; set; } = 5;
 
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_HardwoodReserve_Name}Hardwood Reserve", 0, 200, "0", Order = 6, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_HardwoodReserve_Hint}Hardwood that automatic smelting and refining, and bulk refining (Shift, Ctrl, holding Enter), never turn into charcoal, " +
+                "so you keep it for crafting. It wins over the charcoal reserve: charcoal is only made from the Hardwood above this amount. 0 keeps nothing back.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public int HardwoodReserve { get; set; } = 0;
+
         // --- Travel -------------------------------------------------------
 
         [SettingPropertyBool("{=SmithingSuite_Mcm_TravelStaminaEnabled_Name}Recover Stamina While Travelling", Order = 0, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_TravelStaminaEnabled_Hint}When enabled, heroes in your own party also recover crafting stamina while travelling " +
-                "between settlements, not just inside one. Never affects AI-controlled parties.")]
+            HintText = "{=SmithingSuite_Mcm_TravelStaminaEnabled_Hint}This is an addition of this mod: vanilla only recovers crafting stamina inside settlements. " +
+                "When enabled (the default), heroes in your own party also recover it while travelling between settlements. Never affects AI-controlled parties. " +
+                "Turn it off, or lower the Travel Recovery Rate, to make smithing cost more effective stamina. " +
+                "In test runs about 70 % of the stamina spent on smithing came back while travelling.")]
         [SettingPropertyGroup(TravelGroup, GroupOrder = 2)]
         public bool TravelStaminaEnabled { get; set; } = true;
 
         [SettingPropertyFloatingInteger("{=SmithingSuite_Mcm_TravelStaminaMultiplier_Name}Travel Recovery Rate", 0.0f, 2.0f, "0.00", Order = 1, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_TravelStaminaMultiplier_Hint}Multiplier on the travelling recovery rate. 1.0 means travelling recovers crafting stamina " +
-                "at exactly the same rate as resting in a settlement.")]
+            HintText = "{=SmithingSuite_Mcm_TravelStaminaMultiplier_Hint}Multiplier on the recovery rate while travelling, a mod addition (vanilla recovers only in settlements). " +
+                "1.0 (the default) means travelling recovers crafting stamina at exactly the same rate as resting in a settlement. " +
+                "Lower it, or turn travel recovery off, to make smithing cost more effective stamina. " +
+                "In test runs about 70 % of the stamina spent on smithing came back while travelling.")]
         [SettingPropertyGroup(TravelGroup, GroupOrder = 2)]
         public float TravelStaminaMultiplier { get; set; } = 1.0f;
 
@@ -192,6 +208,8 @@ namespace SmithingSuite
             SmithingSuiteConfig.RefineBalanced = s.RefineBalanced;
             SmithingSuiteConfig.TargetBarsPerTier = s.TargetBarsPerTier;
             SmithingSuiteConfig.CharcoalReserve = s.CharcoalReserve;
+            SmithingSuiteConfig.TierCurvePercent = s.TierCurvePercent;
+            SmithingSuiteConfig.HardwoodReserve = s.HardwoodReserve;
 
             SmithingSuiteConfig.TravelStaminaEnabled = s.TravelStaminaEnabled;
             SmithingSuiteConfig.TravelStaminaMultiplier = s.TravelStaminaMultiplier;

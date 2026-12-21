@@ -367,17 +367,26 @@ namespace SmithingSuite.UI.Overview
 
         private const int Wood = 7;
 
-        // " 5 Charcoal are kept as a reserve (mod options)." - only when the reserve is part of the gap.
+        // " 5 Charcoal are kept as a reserve (mod options)." - only when the reserve is part of the gap;
+        // the Hardwood reserve (which wins over the charcoal reserve) is named the same way.
         private static string ReserveNote(PlanGapReason reason)
         {
-            if (reason.CharcoalReserve <= 0)
+            string note = string.Empty;
+            if (reason.CharcoalReserve > 0)
             {
-                return string.Empty;
+                note = " " + new TextObject("{=SmithingSuite_Overview_Gap_ReserveNote}{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options).", null)
+                    .SetTextVariable("RESERVE", reason.CharcoalReserve)
+                    .SetTextVariable("CHARCOAL", MaterialName(RefineRouting.Charcoal)).ToString();
             }
 
-            return " " + new TextObject("{=SmithingSuite_Overview_Gap_ReserveNote}{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options).", null)
-                .SetTextVariable("RESERVE", reason.CharcoalReserve)
-                .SetTextVariable("CHARCOAL", MaterialName(RefineRouting.Charcoal)).ToString();
+            if (reason.HardwoodReserve > 0)
+            {
+                note += " " + new TextObject("{=SmithingSuite_Overview_Gap_HardwoodReserveNote}{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (see the mod options).", null)
+                    .SetTextVariable("RESERVE", reason.HardwoodReserve)
+                    .SetTextVariable("WOOD", MaterialName(Wood)).ToString();
+            }
+
+            return note;
         }
 
         private static string RefineMaterialsGap(PlanGapReason reason)

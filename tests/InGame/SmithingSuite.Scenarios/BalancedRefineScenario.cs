@@ -32,8 +32,8 @@ namespace SmithingSuite.Scenarios
     /// well after the town was entered, so it should not hit it. Settings and roster are restored.
     ///
     /// Why the checks are what they are: the hero's charcoal formula yields 1 (or 3 with CharcoalMaker). With
-    /// yield 1, 15 Hardwood make 7 charcoal: 5 stay as the reserve and 2 are left, so the run can only start on
-    /// Iron2 (target 10) and Iron3 is NOT reachable; with yield 3 it makes 21 and could reach a few Iron3 but
+    /// yield 1, 15 Hardwood make 7 charcoal (Slice 19: 12 of them with the Hardwood reserve of 3, so a little less):
+    /// 5 stay as the reserve, so the run can only start on Iron2 (curve target 7; Iron3 would be 5) and Iron3 is NOT reachable; with yield 3 it makes 21 and could reach a few Iron3 but
     /// still never Iron4 or higher. So Iron5/Iron6 unchanged is safe either way, while Iron3 is deliberately
     /// not asserted.
     /// </remarks>
@@ -42,6 +42,9 @@ namespace SmithingSuite.Scenarios
         private const string AutoOptionId = "smithingsuite_auto";
         private const int Target = 10;
         private const int Reserve = 5;
+        private const int Curve = 70;          // Slice 19: Iron2 target = round(10 x 0.7) = 7
+        private const int Iron2Target = 7;
+        private const int WoodReserve = 3;     // of the 15 Hardwood, 3 must stay (12 make the charcoal)
 
         private static readonly int[] StartStock = { 138, 145, 0, 0, 2, 38, 0, 15, 0 };
 
@@ -74,6 +77,8 @@ namespace SmithingSuite.Scenarios
             bool balancedBefore = true;
             int targetBefore = 0;
             int reserveBefore = 0;
+            int curveBefore = 100;
+            int woodReserveBefore = 0;
             bool changedSettings = false;
             try
             {
@@ -86,10 +91,14 @@ namespace SmithingSuite.Scenarios
                 balancedBefore = settings.RefineBalanced;
                 targetBefore = settings.TargetBarsPerTier;
                 reserveBefore = settings.CharcoalReserve;
+                curveBefore = settings.TierCurvePercent;
+                woodReserveBefore = settings.HardwoodReserve;
                 changedSettings = true;
                 settings.RefineBalanced = true;
                 settings.TargetBarsPerTier = Target;
                 settings.CharcoalReserve = Reserve;
+                settings.TierCurvePercent = Curve;
+                settings.HardwoodReserve = WoodReserve;
                 SmithingSuiteMcmSettings.Apply();
 
                 Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
@@ -128,9 +137,11 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("balanced.preview", preview.Refine.Actions.Count > 0, "the preview plans refines",
                     preview.Refine.Actions.Count + " refines planned");
                 ctx.Check("balanced.preview-policy", preview.Options.Refine.Goal == RefineGoal.Balanced
-                        && preview.Options.Refine.TargetPerTier == Target && preview.Options.Refine.CharcoalReserve == Reserve,
-                    "run options carry Balanced / " + Target + " / " + Reserve,
-                    preview.Options.Refine.Goal + " / " + preview.Options.Refine.TargetPerTier + " / " + preview.Options.Refine.CharcoalReserve);
+                        && preview.Options.Refine.TargetPerTier == Target && preview.Options.Refine.CharcoalReserve == Reserve
+                        && preview.Options.Refine.TierCurvePercent == Curve && preview.Options.Refine.HardwoodReserve == WoodReserve,
+                    "run options carry Balanced / " + Target + " / " + Reserve + " / curve " + Curve + " / Hardwood reserve " + WoodReserve,
+                    preview.Options.Refine.Goal + " / " + preview.Options.Refine.TargetPerTier + " / " + preview.Options.Refine.CharcoalReserve
+                        + " / curve " + preview.Options.Refine.TierCurvePercent + " / Hardwood reserve " + preview.Options.Refine.HardwoodReserve);
                 if (preview.Refine.Actions.Count == 0)
                 {
                     yield break;
@@ -178,6 +189,8 @@ namespace SmithingSuite.Scenarios
                     "Iron5 " + after.Get(5) + ", Iron6 " + after.Get(6));
                 // AC2 in game: 15 wood is enough for the reserve (at least 7 charcoal), and nothing took it below.
                 ctx.Check("balanced.reserve-kept", after.Get(8) >= Reserve, "charcoal >= " + Reserve, after.Get(8).ToString());
+                // Slice 19: the Hardwood reserve holds (charcoal was made from the other 12 only).
+                ctx.Check("balanced.hardwood-reserve-kept", after.Get(7) >= WoodReserve, "Hardwood >= " + WoodReserve, after.Get(7).ToString());
 
                 List<string> diffs = OverviewStaleScenario.StockDiffs(preview);
                 ctx.Check("balanced.stock-as-predicted", diffs.Count == 0, "the live 9-material stock equals the preview's simulated stock",
@@ -186,11 +199,12 @@ namespace SmithingSuite.Scenarios
                 // AC4: the lines this click wrote.
                 List<ProofLine> all = logTail.ProofLines();
                 ProofLine run = all.FirstOrDefault(l => l.Tag == "RUN" && l.Has("source", "menu-auto"));
-                ctx.Check("balanced.proof-run", run != null && run.Has("goal", "balanced") && run.Has("target", Target.ToString()) && run.Has("reserve", Reserve.ToString()),
-                    "RUN line with goal=balanced target=" + Target + " reserve=" + Reserve, ModLogTail.Evidence(all.Where(l => l.Tag == "RUN"), all.Count));
+                ctx.Check("balanced.proof-run", run != null && run.Has("goal", "balanced") && run.Has("target", Target.ToString()) && run.Has("reserve", Reserve.ToString())
+                        && run.Has("curve", Curve.ToString()) && run.Has("woodres", WoodReserve.ToString()) && run.Has("targets", "10/7/5/3/2/2"),
+                    "RUN line with goal=balanced target=" + Target + " reserve=" + Reserve + " curve=" + Curve + " woodres=" + WoodReserve + " targets=10/7/5/3/2/2", ModLogTail.Evidence(all.Where(l => l.Tag == "RUN"), all.Count));
                 List<ProofLine> refines = all.Where(l => l.Tag == "REFINE").ToList();
-                ProofLine fill = refines.FirstOrDefault(l => l.Has("why", "fill") && l.Has("tier", "Iron2") && l.Has("target", Target.ToString()));
-                ctx.Check("balanced.proof-fill", fill != null, "a REFINE line 'why=fill tier=Iron2 ... target=" + Target + "'",
+                ProofLine fill = refines.FirstOrDefault(l => l.Has("why", "fill") && l.Has("tier", "Iron2") && l.Has("target", Iron2Target.ToString()));
+                ctx.Check("balanced.proof-fill", fill != null, "a REFINE line 'why=fill tier=Iron2 ... target=" + Iron2Target + "' (the curve target)",
                     ModLogTail.Evidence(refines, all.Count));
                 ProofLine charcoal = refines.FirstOrDefault(l => l.Has("why", "charcoal") && l.Has("reserve", Reserve.ToString()));
                 ctx.Check("balanced.proof-charcoal", charcoal != null, "a REFINE line 'why=charcoal reserve=" + Reserve + "'",
@@ -251,6 +265,8 @@ namespace SmithingSuite.Scenarios
                         settings.RefineBalanced = balancedBefore;
                         settings.TargetBarsPerTier = targetBefore;
                         settings.CharcoalReserve = reserveBefore;
+                        settings.TierCurvePercent = curveBefore;
+                        settings.HardwoodReserve = woodReserveBefore;
                         SmithingSuiteMcmSettings.Apply();
                     });
                 }

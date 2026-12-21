@@ -98,6 +98,12 @@ namespace SmithingSuite.Logic
 
         public int HardwoodHave { get; set; }
 
+        /// <summary>
+        /// Hardwood the run keeps in stock (SPEC-SLICE19), when it is part of the gap; 0 = none. <see cref="HardwoodHave"/>
+        /// and the shortfalls already have it taken out: Hardwood for charcoal is what is above this reserve.
+        /// </summary>
+        public int HardwoodReserve { get; set; }
+
         /// <summary>SmeltBudgetTooSmall: the smelt share in percent.</summary>
         public int SharePercent { get; set; }
 
@@ -284,7 +290,8 @@ namespace SmithingSuite.Logic
 
                 refinesForCharcoal = RefinesFor(need - have, charcoalFormula);
                 woodForCharcoal = refinesForCharcoal * WoodPerRefine(charcoalFormula);
-                int woodHave = before.Stock.Get(Wood);
+                int woodReserve = preview.Options.Refine.HardwoodReserve;
+                int woodHave = Math.Max(0, before.Stock.Get(Wood) - woodReserve);
                 if (woodHave < woodForCharcoal)
                 {
                     return new PlanGapReason(PlanGapKind.SmeltNeedsCharcoal)
@@ -293,7 +300,8 @@ namespace SmithingSuite.Logic
                         CharcoalHave = have,
                         CharcoalReserve = reserve,
                         HardwoodNeed = woodForCharcoal,
-                        HardwoodHave = woodHave
+                        HardwoodHave = woodHave,
+                        HardwoodReserve = woodReserve
                     };
                 }
             }
@@ -340,6 +348,10 @@ namespace SmithingSuite.Logic
             MaterialStock stock = state.Stock.Clone();
             stock.Set(RefineRouting.Charcoal, Math.Max(0, stock.Get(RefineRouting.Charcoal) - reserve));
 
+            // Same for the Hardwood reserve: charcoal is only made from the wood above it.
+            int woodReserve = preview.Options.Refine.HardwoodReserve;
+            stock.Set(Wood, Math.Max(0, stock.Get(Wood) - woodReserve));
+
             // Only a smith who knows an iron recipe can refine: the smith closest to paying one refine is named.
             SmithSnapshot nearest = null;
             foreach (SmithSnapshot smith in smiths)
@@ -375,6 +387,7 @@ namespace SmithingSuite.Logic
                 if (closest != null)
                 {
                     closest.CharcoalReserve = reserve;
+                    closest.HardwoodReserve = woodReserve;
                     found.Add(closest);
                 }
             }

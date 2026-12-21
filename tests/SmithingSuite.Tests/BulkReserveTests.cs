@@ -97,5 +97,24 @@ namespace SmithingSuite.Tests
             Assert.Equal(2, BulkSmeltSelection.Planned(eligible, BulkModifier.Shift, 2));
             Assert.Equal(0, BulkSmeltSelection.Planned(eligible, BulkModifier.Shift, 0));
         }
+
+        [Fact]
+        public void A_recipe_that_consumes_wood_has_a_negative_wood_delta_and_charcoal_is_unaffected()
+        {
+            // Wood 2 -> Charcoal 1
+            RefineFormulaSnapshot woodToCharcoal = Formula(Wood, 2, Iron1, 0, Charcoal, 1);
+            Assert.Equal(-2, BulkReserve.WoodDelta(woodToCharcoal));
+            Assert.Equal(0, BulkReserve.WoodDelta(Formula(IronOre, 1, Charcoal, 1, Iron1, 2)));
+            Assert.Equal(0, BulkReserve.WoodDelta(null));
+        }
+
+        [Fact]
+        public void The_wood_delta_obeys_the_same_reserve_rule()
+        {
+            Assert.True(BulkReserve.KeepsReserve(8, -2, 6));
+            Assert.False(BulkReserve.KeepsReserve(7, -2, 6));
+            Assert.Equal(1, BulkReserve.StepsAllowed(8, -2, 6));
+            Assert.Equal(0, BulkReserve.StepsAllowed(5, -2, 6));
+        }
     }
 }

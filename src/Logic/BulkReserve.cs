@@ -3,7 +3,7 @@ using System;
 namespace SmithingSuite.Logic
 {
     /// <summary>
-    /// The charcoal reserve rule of a bulk step (Slice 16 D2 with the Slice 15 setting), engine-free so the smelt and the
+    /// The reserve rule (charcoal, Hardwood) of a bulk step (Slice 16 D2 with the Slice 15 setting), engine-free so the smelt and the
     /// refine stepper share one implementation.
     /// </summary>
     public static class BulkReserve
@@ -17,18 +17,32 @@ namespace SmithingSuite.Logic
         /// </summary>
         public static int CharcoalDelta(RefineFormulaSnapshot formula)
         {
+            return Delta(formula, CharcoalOrdinal);
+        }
+
+        /// <summary>Ordinal of <c>CraftingMaterials.Wood</c> (Hardwood), reserved since Slice 19.</summary>
+        public const int WoodOrdinal = 7;
+
+        /// <summary>Net Hardwood change of one application of the recipe (negative when it burns wood).</summary>
+        public static int WoodDelta(RefineFormulaSnapshot formula)
+        {
+            return Delta(formula, WoodOrdinal);
+        }
+
+        private static int Delta(RefineFormulaSnapshot formula, int material)
+        {
             if (formula == null)
             {
                 return 0;
             }
 
-            return Slot(formula.Output, formula.OutputCount) + Slot(formula.Output2, formula.Output2Count)
-                - Slot(formula.Input1, formula.Input1Count) - Slot(formula.Input2, formula.Input2Count);
+            return Slot(formula.Output, formula.OutputCount, material) + Slot(formula.Output2, formula.Output2Count, material)
+                - Slot(formula.Input1, formula.Input1Count, material) - Slot(formula.Input2, formula.Input2Count, material);
         }
 
-        private static int Slot(int material, int count)
+        private static int Slot(int material, int count, int wanted)
         {
-            return material == CharcoalOrdinal && count > 0 ? count : 0;
+            return material == wanted && count > 0 ? count : 0;
         }
 
         /// <summary>

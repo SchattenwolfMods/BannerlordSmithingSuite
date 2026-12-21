@@ -107,6 +107,12 @@ uses — these weights are a labelled opinion, not engine truth.
 | Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then refine the surplus upward. Off: highest tier first. |
 | Target Bars per Tier | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) Balanced Refining aims for; no step takes a tier below it. |
 | Charcoal Reserve | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |
+| Tier Curve (% of lower tier) | 100 | 10-100 | With Balanced Refining: each tier's target is this percent of the tier below it (target of tier t = round(Target Bars x (p/100)^(t-1))). 100 = every tier at the same target; 10 target bars at 70 give 10 / 7 / 5 / 3 / 2 / 2. |
+| Hardwood Reserve | 0 | 0-200 | Hardwood that automatic smelting and refining and bulk refining (Shift, Ctrl, hold Enter) never turn into charcoal. It wins over the Charcoal Reserve. "Refine missing" and a plain click ignore it. 0 = off. |
+
+**Travel recovery is a mod addition.** Vanilla only recovers crafting stamina inside settlements; this mod also recovers it while the
+party travels (on by default, rate 1.0 = the settlement rate). Turn **Recover Stamina While Travelling** off, or lower **Travel Recovery
+Rate**, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling.
 
 By design, Balanced Refining does not raise a tier whose input tier sits exactly at its target when there is no ore (or other
 raw material) to raise that input tier from: taking the input below its target would just move the shortage.

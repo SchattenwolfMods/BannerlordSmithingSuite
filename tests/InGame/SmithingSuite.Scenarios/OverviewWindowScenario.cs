@@ -893,7 +893,7 @@ namespace SmithingSuite.Scenarios
             }
         }
 
-        // the maintainer's finding (job 20261215-161907-f58e): the handle sat about 5% left of the track at the low end, because the
+        // The player's finding (job 20261215-161907-f58e): the handle sat about 5% left of the track at the low end, because the
         // SliderWidget was wider (400) than the centred track art (362). SliderWidget places the handle at (width - handle) x
         // ratio and the fill at width x ratio, both from its own left edge, so it must sit inside the track like vanilla's
         // 338. At 0, 50 and 100 % this checks that the slider is centred on the track, the handle stays inside the track and

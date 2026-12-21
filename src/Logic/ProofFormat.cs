@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SmithingSuite.Logic
@@ -96,6 +97,12 @@ namespace SmithingSuite.Logic
                 kv.Add(Int(policy.TargetPerTier));
                 kv.Add("reserve");
                 kv.Add(Int(policy.CharcoalReserve));
+                kv.Add("curve");
+                kv.Add(Int(policy.TierCurvePercent));
+                kv.Add("woodres");
+                kv.Add(Int(policy.HardwoodReserve));
+                kv.Add("targets");
+                kv.Add(string.Join("/", Enumerable.Range(RefinePolicy.FirstIronTier, RefinePolicy.LastIronTier - RefinePolicy.FirstIronTier + 1).Select(tier => Int(policy.TargetFor(tier)))));
             }
 
             if (!string.IsNullOrEmpty(need))

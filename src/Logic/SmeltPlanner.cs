@@ -38,6 +38,21 @@ namespace SmithingSuite.Logic
             SmeltGuardRules rules,
             int charcoalReserve)
         {
+            return Plan(smiths, candidates, stock, rules, charcoalReserve, 0);
+        }
+
+        /// <param name="hardwoodReserve">
+        /// Wood no charcoal making for a smelt may take the stock below (SPEC-SLICE19); 0 = the old rule.
+        /// </param>
+        public static SmeltPlan Plan(
+            IReadOnlyList<SmithSnapshot> smiths,
+            IReadOnlyList<SmeltCandidate> candidates,
+            MaterialStock stock,
+            SmeltGuardRules rules,
+            int charcoalReserve,
+            int hardwoodReserve)
+        {
+            var woodFloors = hardwoodReserve > 0 ? WoodFloor(hardwoodReserve) : null;
             var smithList = (smiths ?? new SmithSnapshot[0]).ToList();
 
             // Free STAMINA per smith, not a smelt count: charcoal refines (paid at the refine
@@ -96,7 +111,7 @@ namespace SmithingSuite.Logic
                     // its charcoal, possibly by refining wood out of this same budget. If that is
                     // impossible this candidate stops, but later candidates still get a turn - one
                     // whose charcoal delta is >= 0 needs no charcoal at all.
-                    if (!EnsureCharcoal(candidate.CharcoalDelta, charcoalReserve, smithList, freeStamina, ref workingStock, charcoalActions))
+                    if (!EnsureCharcoal(candidate.CharcoalDelta, charcoalReserve, woodFloors, smithList, freeStamina, ref workingStock, charcoalActions))
                     {
                         break;
                     }
@@ -121,6 +136,13 @@ namespace SmithingSuite.Logic
             return new SmeltPlan(actions, charcoalActions);
         }
 
+        private static MaterialStock WoodFloor(int hardwoodReserve)
+        {
+            var floors = new MaterialStock();
+            floors.Set(RefineRouting.Wood, hardwoodReserve);
+            return floors;
+        }
+
         /// <summary>
         /// Makes sure the simulated stock can pay one smelt with <paramref name="charcoalDelta"/>
         /// and still hold <paramref name="charcoalReserve"/>, planning wood -&gt; charcoal refines when it cannot. A producer is only taken if, after
@@ -134,6 +156,7 @@ namespace SmithingSuite.Logic
         private static bool EnsureCharcoal(
             int charcoalDelta,
             int charcoalReserve,
+            MaterialStock woodFloors,
             IReadOnlyList<SmithSnapshot> smiths,
             int[] freeStamina,
             ref MaterialStock stock,
@@ -155,12 +178,12 @@ namespace SmithingSuite.Logic
             // who can pay the smelt.
             while (scratchStock.Get(RefineRouting.Charcoal) < needed)
             {
-                var options = RefineRouting.CharcoalOptions(smiths, scratchStamina, scratchStock, null);
+                var options = RefineRouting.CharcoalOptions(smiths, scratchStamina, scratchStock, woodFloors);
                 RefineRouting.Option producer;
                 RefineRoutingReason reason;
                 if (!RefineRouting.TryChoose(
                         options,
-                        option => CanCoverAfter(option, needed, smiths, scratchStamina, scratchStock),
+                        option => CanCoverAfter(option, needed, woodFloors, smiths, scratchStamina, scratchStock),
                         out producer,
                         out reason))
                 {
@@ -192,6 +215,7 @@ namespace SmithingSuite.Logic
         private static bool CanCoverAfter(
             RefineRouting.Option producer,
             int needed,
+            MaterialStock woodFloors,
             IReadOnlyList<SmithSnapshot> smiths,
             int[] stamina,
             MaterialStock stock)
@@ -222,7 +246,7 @@ namespace SmithingSuite.Logic
                 RefineRouting.Option next;
                 RefineRoutingReason unusedReason;
                 if (!RefineRouting.TryChoose(
-                        RefineRouting.CharcoalOptions(smiths, staminaAfter, stockAfter, null), out next, out unusedReason))
+                        RefineRouting.CharcoalOptions(smiths, staminaAfter, stockAfter, woodFloors), out next, out unusedReason))
                 {
                     return false;
                 }

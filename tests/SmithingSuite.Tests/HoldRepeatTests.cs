@@ -491,6 +491,47 @@ namespace SmithingSuite.Tests
             Assert.Equal(expected, HoldPolicy.KeepQuestion(raisedFor, currentTab, 5000, 5000 + waitedMs));
         }
 
+        [Theory]
+        [InlineData(false, true, true, false)]
+        [InlineData(true, true, true, true)]
+        [InlineData(true, false, true, false)]
+        [InlineData(true, true, false, false)]
+        public void The_key_counts_only_with_the_toggle_on_the_key_down_and_the_screen_ready(bool toggle, bool down, bool ready, bool expected)
+        {
+            Assert.Equal(expected, HoldPolicy.KeyCounts(toggle, () => down, () => ready));
+        }
+
+        [Fact]
+        public void With_the_toggle_off_neither_the_key_nor_the_screen_is_read()
+        {
+            int keyReads = 0;
+            int screenReads = 0;
+            Assert.False(HoldPolicy.KeyCounts(false, () => { keyReads++; return true; }, () => { screenReads++; return true; }));
+            Assert.Equal(0, keyReads);
+            Assert.Equal(0, screenReads);
+        }
+
+        [Fact]
+        public void With_the_toggle_off_a_long_hold_never_arms_never_suppresses_and_never_asks()
+        {
+            // AC3: the physical key is held for 3 s; the controller feeds the timing only what KeyCounts lets through.
+            var driver = new Driver(new Supply(100));
+            for (int i = 0; i < 3000 / Frame; i++)
+            {
+                bool keyDown = HoldPolicy.KeyCounts(false, () => true, () => true);
+                driver.Tick(keyDown);
+                Assert.Equal(HoldPhase.Idle, driver.Repeat.Phase);
+                Assert.False(HoldPolicy.MayAsk(false, driver.Repeat.SuppressesVanillaConfirm, true, false));
+            }
+
+            // The release: still nothing of the mod's; vanilla's release action is the one action.
+            driver.Tick(HoldPolicy.KeyCounts(false, () => false, () => true));
+            Assert.Null(driver.Run);
+            Assert.Empty(driver.StepTimes);
+            Assert.DoesNotContain(true, driver.Suppressed);
+            Assert.Equal(0, driver.Settled);
+        }
+
         [Fact]
         public void Hold_stop_codes_are_lower_case()
         {

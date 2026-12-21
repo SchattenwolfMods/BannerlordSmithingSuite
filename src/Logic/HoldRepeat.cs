@@ -303,6 +303,16 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>
+        /// Whether the confirm key counts as held for the hold timing this tick (D9, AC3): only with the MCM toggle on, the key
+        /// down and the crafting screen ready. Evaluated left to right and lazily, so with the toggle off neither the key nor
+        /// the screen is read, the timing never leaves Idle, nothing is suppressed and nothing is asked: Enter is vanilla.
+        /// </summary>
+        public static bool KeyCounts(bool toggleOn, Func<bool> keyDown, Func<bool> screenReady)
+        {
+            return toggleOn && keyDown() && screenReady();
+        }
+
+        /// <summary>
         /// Whether a pending question may be shown now (D5): only after the suppression window and only while the physical
         /// key is up, read without any screen gating. An open inquiry accepts on the Confirm release, so a question shown while
         /// Enter is down would be answered "Yes" by that release.

@@ -36,6 +36,10 @@ namespace SmithingSuite.UI
     {
         private static HoldEnterController s_active;
 
+        // Cached once: a method-group conversion per tick would allocate a delegate every frame.
+        private static readonly Func<bool> s_keyDown = ConfirmKey.IsDown;
+        private static readonly Func<bool> s_screenReady = IsScreenReady;
+
         private readonly CraftingVM _vm;
         private readonly HoldRepeat _repeat = new HoldRepeat();
         private double _clockMs;
@@ -130,8 +134,8 @@ namespace SmithingSuite.UI
         {
             _clockMs += dt * 1000.0;
             long now = (long)_clockMs;
-            // The key first: it is the cheap test and is up on almost every frame.
-            bool keyDown = SmithingSuiteConfig.HoldEnterRepeat && ConfirmKey.IsDown() && IsScreenReady();
+            // Toggle, then the key (cheap, up on almost every frame), then the screen; toggle off = Enter stays vanilla (AC3).
+            bool keyDown = HoldPolicy.KeyCounts(SmithingSuiteConfig.HoldEnterRepeat, s_keyDown, s_screenReady);
             bool canStart = _repeat.IsPressed && keyDown && CanStart();
 
             switch (_repeat.Tick(now, keyDown, canStart))

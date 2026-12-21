@@ -42,6 +42,7 @@ namespace SmithingSuite.Scenarios
         // One craft in the hold that is released mid-repeat, the rest in the hold that runs out of materials.
         private const int CraftsTotal = 3;
         private const int SettleWaitTicks = 4;
+        private const double ToggleOffHoldSeconds = 1.5;
 
         // Vanilla CraftingVM.HaveEnergy: an action is allowed while stamina > 10.
         private const int StaminaFloor = 10;
@@ -173,6 +174,12 @@ namespace SmithingSuite.Scenarios
                 SelectSmelt(crafting, weapon);
                 yield return ScenarioStep.Ticks(2);
                 foreach (ScenarioStep step in RepeatPart(ctx, "smelt", crafting, key, controller, logTail, () => Count(fixture, weapon), 1))
+                {
+                    yield return step;
+                }
+
+                // 3b. Toggle off (AC3): a 1.5 s hold is exactly vanilla - one action on the release, no HOLD line, no suppression.
+                foreach (ScenarioStep step in ToggleOffPart(ctx, fixture, crafting, key, logTail, weapon))
                 {
                     yield return step;
                 }
@@ -315,6 +322,56 @@ namespace SmithingSuite.Scenarios
             ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
             ctx.Check(name + ".proof", line != null && line.Has("action", name) && line.Has("stop", "release") && run != null && line.Has("done", run.Done.ToString()),
                 "HOLD action=" + name + " done=" + (run == null ? "?" : run.Done.ToString()) + " stop=release", line == null ? "no new HOLD line" : line.Raw);
+        }
+
+        // AC3: with "Hold Enter to repeat" off, a long hold of the simulated key leaves Enter to vanilla. The main action state is
+        // sampled on every tick of the hold (the mod's suppression would force it false), then vanilla's release action is
+        // called as the screen calls it and must do exactly its one smelt. The toggle is switched back on afterwards (the
+        // finally block of Run restores the starting value too).
+        private static IEnumerable<ScenarioStep> ToggleOffPart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, SimulatedConfirmKey key,
+            ModLogTail logTail, ItemObject weapon)
+        {
+            fixture.Settings.HoldEnterRepeat = false;
+            SmithingSuiteMcmSettings.Apply();
+            SelectSmelt(crafting, weapon);
+            yield return ScenarioStep.Ticks(2);
+            int stock = Count(fixture, weapon);
+            int holdLines = HoldLines(logTail).Count;
+            bool enabledBefore = crafting.Vm.IsMainActionEnabled;
+            int ticks = 0;
+            int forcedOff = 0;
+            Stopwatch clock = Stopwatch.StartNew();
+            key.IsDown = true;
+            try
+            {
+                while (clock.Elapsed.TotalSeconds < ToggleOffHoldSeconds)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                    ticks++;
+                    if (!crafting.Vm.IsMainActionEnabled)
+                    {
+                        forcedOff++;
+                    }
+                }
+            }
+            finally
+            {
+                key.IsDown = false;
+            }
+
+            var release = crafting.Vm.ExecuteConfirm();
+            yield return ScenarioStep.Ticks(SettleWaitTicks);
+            int smelted = stock - Count(fixture, weapon);
+            fixture.Settings.HoldEnterRepeat = true;
+            SmithingSuiteMcmSettings.Apply();
+
+            ctx.Check("toggle-off.one-action", release.isMainActionExecuted && smelted == 1,
+                "with the toggle off a " + ToggleOffHoldSeconds + " s hold smelts nothing itself; vanilla's release action smelts exactly 1",
+                "held " + clock.ElapsedMilliseconds + " ms over " + ticks + " ticks, vanilla main action " + release.isMainActionExecuted + ", smelted " + smelted);
+            ctx.Check("toggle-off.no-hold-line", HoldLines(logTail).Count == holdLines, "with the toggle off the hold writes no HOLD line", Describe(HoldLines(logTail)));
+            ctx.Check("toggle-off.not-suppressed", enabledBefore && ticks > 0 && forcedOff == 0,
+                "the main action stays enabled on every tick of the hold (never forced off)",
+                "enabled before " + enabledBefore + ", forced off on " + forcedOff + " of " + ticks + " ticks");
         }
 
         private static IEnumerable<ScenarioStep> CraftPart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, SimulatedConfirmKey key,

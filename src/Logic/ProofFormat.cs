@@ -252,6 +252,50 @@ namespace SmithingSuite.Logic
             return Line(timestamp, "RUN-END", kv.ToArray());
         }
 
+        /// <summary>
+        /// One wait tick that did something: "WAIT day=5 hour=14 settlement=Epicrotea scope=refine stamina=80-&gt;20 refined=10 smelted=0
+        /// mats=Iron2:3-&gt;9 ms=4 stop=done". <paramref name="stop"/> is done, cap, stale or error; mats only when a material changed.
+        /// </summary>
+        public static string WaitTick(string timestamp, int day, int hour, string settlement, WaitScope scope, int staminaBefore, int staminaAfter,
+            int refined, int smelted, MaterialStock before, MaterialStock after, long ms, string stop)
+        {
+            var kv = new List<string>
+            {
+                "day", Int(day),
+                "hour", Int(hour),
+                "settlement", settlement,
+                "scope", scope == WaitScope.RefineAndSmelt ? "refine+smelt" : "refine",
+                "stamina", Int(staminaBefore) + "->" + Int(staminaAfter),
+                "refined", Int(refined),
+                "smelted", Int(smelted),
+            };
+
+            string changes = MaterialChanges(before, after);
+            if (changes.Length > 0)
+            {
+                kv.Add("mats");
+                kv.Add(changes);
+            }
+
+            kv.Add("ms");
+            kv.Add(ms.ToString(CultureInfo.InvariantCulture));
+            kv.Add("stop");
+            kv.Add(stop);
+            return Line(timestamp, "WAIT", kv.ToArray());
+        }
+
+        /// <summary>The end of a wait: "WAIT-END settlement=Epicrotea ticks=8 refined=41 smelted=0 spent=480 skips=nothing:5".</summary>
+        public static string WaitEnd(string timestamp, string settlement, int ticks, int refined, int smelted, int staminaSpent, string skips)
+        {
+            return Line(timestamp, "WAIT-END",
+                "settlement", settlement,
+                "ticks", Int(ticks),
+                "refined", Int(refined),
+                "smelted", Int(smelted),
+                "spent", Int(staminaSpent),
+                "skips", skips);
+        }
+
         private static void AddTail(List<string> kv, MaterialStock before, MaterialStock after, string reason, string note)
         {
             string changes = MaterialChanges(before, after);

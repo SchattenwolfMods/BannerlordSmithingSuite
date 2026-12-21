@@ -146,6 +146,13 @@
     <Compile Include="Logic\SmeltRoutingReason.cs" />
     <Compile Include="Logic\RefinePlan.cs" />
     <Compile Include="Logic\RefinePolicy.cs" />
+    <Compile Include="Logic\WaitSmithing.cs" />
+    <Compile Include="Logic\WaitSmithingGate.cs" />
+    <Compile Include="Logic\StaminaFloorConnector.cs" />
+    <Compile Include="Logic\WaitTrace.cs" />
+    <Compile Include="Logic\WaitSummary.cs" />
+    <Compile Include="Logic\WaitFailSafe.cs" />
+    <Compile Include="Logic\WaitSkipCounter.cs" />
     <Compile Include="Logic\RefineWhy.cs" />
     <Compile Include="Logic\RefinePlanner.cs" />
     <Compile Include="Logic\RefineRouting.cs" />

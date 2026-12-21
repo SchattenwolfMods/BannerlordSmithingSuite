@@ -478,6 +478,19 @@ namespace SmithingSuite.Tests
             Assert.True(asked);
         }
 
+        [Theory]
+        [InlineData(HoldAction.Craft, HoldAction.Craft, 0, true)]
+        [InlineData(HoldAction.Craft, HoldAction.Craft, HoldPolicy.QuestionTimeoutMs, true)]
+        [InlineData(HoldAction.Craft, HoldAction.Craft, HoldPolicy.QuestionTimeoutMs + 1, false)]
+        [InlineData(HoldAction.Craft, HoldAction.Smelt, 100, false)]
+        [InlineData(HoldAction.Smelt, HoldAction.Refine, 100, false)]
+        [InlineData(HoldAction.Smelt, HoldAction.Smelt, 2000, true)]
+        public void A_pending_question_is_dropped_when_the_tab_changed_or_it_waited_too_long(
+            HoldAction raisedFor, HoldAction currentTab, long waitedMs, bool expected)
+        {
+            Assert.Equal(expected, HoldPolicy.KeepQuestion(raisedFor, currentTab, 5000, 5000 + waitedMs));
+        }
+
         [Fact]
         public void Hold_stop_codes_are_lower_case()
         {

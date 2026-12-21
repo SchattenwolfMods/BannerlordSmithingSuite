@@ -26,7 +26,8 @@ Legend: `[V-BIN]` read in the decompiled 1.5.7 DLL (ilspycmd), `[A]` assumption 
   both, plus the tab's selection, unlocked pieces and `WeaponDesign.CanCompleteOrder()`. `IsMainActionEnabled` has a
   public setter.
 - V5 `[V-BIN]` `WeaponDesignResultPopupVM`: the name field starts with the generated name (item modifier applied);
-  `CanConfirm` is true in order mode, else `CampaignUIHelper.IsStringApplicableForItemName(ItemName)`;
+  `CanConfirm` starts as the name check `CampaignUIHelper.IsStringApplicableForItemName(ItemName)` (the ctor sets
+  `ItemName` before `IsInOrderMode`); only later updates in order mode set it to true;
   `ExecuteFinalizeCrafting` names the item, runs `WeaponDesignVM.ExecuteFinalizeCrafting` and shows the vanilla
   "added to inventory" quick message (free build).
 - V6 `[V-BIN]` `WeaponDesignVM.ExecuteFinalizeCrafting`: in order mode it completes the order
@@ -69,14 +70,17 @@ Legend: `[V-BIN]` read in the decompiled 1.5.7 DLL (ilspycmd), `[A]` assumption 
   click (V3/V5). Order mode (adopted per standing approval, review 2026-12-21): the popup of the craft that completes the
   order is **not** confirmed; the run ends at once with `order` and the popup stays open so the player sees the reward.
   Because `ExecuteConfirm` confirms an open popup when `CanConfirm` (V2), the mod also holds that popup's `CanConfirm`
-  false during the suppression window and sets it back to `true` (vanilla's order-mode value, V5) on settle.
+  false during the suppression window and on settle writes back exactly the value it had when the hold took the popup
+  (vanilla's own value, V5).
 - D5 Crafting by hold asks once per game session (in memory only, `SmithingSession.HoldCraftConfirmed`, not saved, not
   cleared by a campaign load). Smelting by hold uses the Slice 16 smelt confirmation and its flag
   (`SmithingSession.BulkSmeltConfirmed`), with the Slice 16 question text for "as many as possible" (count, item names,
   reserve-capped). Refining asks nothing. Because of V7 the question is shown only after the suppression window and only
   while the **physical** key is up (`ConfirmKey` read without any screen gating, `HoldPolicy.MayAsk`), and not while
   another inquiry is open; otherwise it stays pending and is asked on a later tick (covers a quick second press and a
-  hold that ended because the screen was briefly not ready). The hold that triggered it does nothing else. "Yes" arms the flag and tells the player
+  hold that ended because the screen was briefly not ready). A pending question is dropped when the tab no longer shows
+  the action that raised it or after 3 s (`HoldPolicy.KeepQuestion`), so it never appears out of context. The hold that
+  triggered it does nothing else. "Yes" arms the flag and tells the player
   to hold Enter again; "No" leaves it unset.
 - D6 A hold run stops on release, or when the next step is impossible: `materials`, `stamina`, `reserve` (smelt/refine),
   `items` (no unlocked item of the kind left), `order` (crafting in order mode: after the order is completed, V6, the

@@ -312,6 +312,19 @@ namespace SmithingSuite.Logic
             return questionPending && !suppressingVanilla && !rawKeyDown && !inquiryOpen;
         }
 
+        /// <summary>How long a pending question may wait for the key to come up before it is dropped.</summary>
+        public const int QuestionTimeoutMs = 3000;
+
+        /// <summary>
+        /// Whether a pending question still fits (D5): the tab still shows the action that raised it, and it was raised at most
+        /// <see cref="QuestionTimeoutMs"/> ago. Otherwise it is dropped, so a craft question never shows on another tab or
+        /// long after the hold.
+        /// </summary>
+        public static bool KeepQuestion(HoldAction raisedFor, HoldAction currentTab, long raisedAtMs, long nowMs)
+        {
+            return raisedFor == currentTab && nowMs - raisedAtMs <= QuestionTimeoutMs;
+        }
+
         /// <summary>The proof line's "action=" value.</summary>
         public static string ActionText(HoldAction action)
         {

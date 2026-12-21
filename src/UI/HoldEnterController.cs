@@ -48,7 +48,9 @@ namespace SmithingSuite.UI
         private ICraftingCampaignBehavior _behavior;
         private int _staminaBefore;
         private HoldAction? _pendingQuestion;
+        private long _pendingQuestionAtMs;
         private WeaponDesignResultPopupVM _heldPopup;
+        private bool _heldPopupCanConfirm;
         private bool _abortFailureLogged;
 
         public HoldEnterController(CraftingVM vm)
@@ -167,25 +169,29 @@ namespace SmithingSuite.UI
                 }
             }
 
-            // The question a hold asked for: never while the physical key is down, or the release would answer it (V7, D5).
-            if (_pendingQuestion.HasValue && HoldPolicy.MayAsk(true, _repeat.SuppressesVanillaConfirm, ConfirmKey.IsDown(), InformationManager.IsAnyInquiryActive()))
+            // A question that no longer fits (tab changed) or came too late is dropped, never shown out of context (D5).
+            if (_pendingQuestion.HasValue && !HoldPolicy.KeepQuestion(_pendingQuestion.Value, CurrentAction(), _pendingQuestionAtMs, now))
             {
-                if (IsScreenReady())
-                {
-                    AskPendingQuestion();
-                }
+                _pendingQuestion = null;
+            }
+
+            // The question a hold asked for: never while the physical key is down, or the release would answer it (V7, D5).
+            if (HoldPolicy.MayAsk(_pendingQuestion.HasValue, _repeat.SuppressesVanillaConfirm, ConfirmKey.IsDown(), InformationManager.IsAnyInquiryActive())
+                && IsScreenReady())
+            {
+                AskPendingQuestion();
             }
         }
 
-        // Order mode (D4): the popup of the craft that completed the order stays open for the player; vanilla's value is
-        // CanConfirm = true in order mode (V5), so that is what comes back.
+        // Order mode (D4): the popup of the craft that completed the order stays open for the player; its CanConfirm goes
+        // back to exactly the value it had when the hold took it (vanilla's name check, V5).
         private void ReleaseHeldPopup()
         {
             WeaponDesignResultPopupVM popup = _heldPopup;
             _heldPopup = null;
             if (popup != null)
             {
-                popup.CanConfirm = true;
+                popup.CanConfirm = _heldPopupCanConfirm;
             }
         }
 
@@ -269,6 +275,7 @@ namespace SmithingSuite.UI
             {
                 // D5: this hold only asks - after the release, so the release cannot answer the question (V7).
                 _pendingQuestion = action;
+                _pendingQuestionAtMs = (long)_clockMs;
                 _repeat.Stop();
                 return;
             }
@@ -340,6 +347,7 @@ namespace SmithingSuite.UI
                     {
                         // D4/D6: the craft completed the order; its popup stays open for the player and the run ends now.
                         _heldPopup = _craftStepper.HeldOrderPopup;
+                        _heldPopupCanConfirm = _craftStepper.HeldOrderPopupCanConfirm;
                         _run.End(BulkStop.Order);
                     }
                 }
@@ -538,6 +546,9 @@ namespace SmithingSuite.UI
             /// <summary>Order mode: the result popup of the craft that completed the order, left open (D4); null otherwise.</summary>
             public WeaponDesignResultPopupVM HeldOrderPopup { get; private set; }
 
+            /// <summary>The held popup's own CanConfirm when it was taken (vanilla's name check, V5); written back on settle.</summary>
+            public bool HeldOrderPopupCanConfirm { get; private set; }
+
             public BulkStop? WhyBlocked()
             {
                 CraftingVM vm = _owner._vm;
@@ -585,6 +596,7 @@ namespace SmithingSuite.UI
                 {
                     // D4: the craft that completes the order keeps its popup (the reward) open; the run ends with "order".
                     HeldOrderPopup = popup;
+                    HeldOrderPopupCanConfirm = popup != null && popup.CanConfirm;
                 }
                 else if (popup != null && popup.CanConfirm)
                 {

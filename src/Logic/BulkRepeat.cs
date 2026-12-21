@@ -33,7 +33,9 @@ namespace SmithingSuite.Logic
         /// Hold Enter (Slice 18), crafting: vanilla would refuse for another reason (pieces not unlocked, order cannot be
         /// completed, a result popup that cannot be confirmed, the tab changed).
         /// </summary>
-        Blocked
+        Blocked,
+        /// <summary>Hardwood would drop below the Hardwood reserve (Slice 19); the charcoal reserve is <see cref="Reserve"/>.</summary>
+        ReserveWood
     }
 
     /// <summary>One repeatable vanilla action. The loop asks <see cref="WhyBlocked"/> before every step.</summary>

@@ -1,6 +1,6 @@
 # Slice 19 - Adjustable refine targets (design note, T-0699)
 
-Status: DESIGN, not built. Decisions marked "proposed" wait for the coordinator.
+Status: BUILT. Decisions: A one "Tier curve" slider; B no stop-at-target switch; C Hardwood reserve applies to auto refine/smelt and manual bulk steps (Shift/Ctrl, hold Enter), not to "Refine missing", and wins over the charcoal reserve.
 
 ## Feedback (21.12., in substance)
 Bars should be stockable to a goal the player sets, not always refilled to the maximum. Balanced (bars grow evenly,

@@ -198,8 +198,9 @@ namespace SmithingSuite.Logic
             for (var tier = RefinePolicy.FirstIronTier; tier <= RefinePolicy.LastIronTier; tier++)
             {
                 var have = step.Stock.Get(tier);
-                if (have < step.Policy.TargetPerTier
-                    && TryRaise(step, tier, new HashSet<int>(), RefineWhy.Fill(tier, have, step.Policy.TargetPerTier)))
+                var target = step.Policy.TargetFor(tier);
+                if (have < target
+                    && TryRaise(step, tier, new HashSet<int>(), RefineWhy.Fill(tier, have, target)))
                 {
                     return true;
                 }

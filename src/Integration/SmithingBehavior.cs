@@ -343,7 +343,9 @@ namespace SmithingSuite.Integration
                 new RefinePolicy(
                     SmithingSuiteConfig.RefineBalanced ? RefineGoal.Balanced : RefineGoal.HighestTier,
                     SmithingSuiteConfig.TargetBarsPerTier,
-                    SmithingSuiteConfig.CharcoalReserve));
+                    SmithingSuiteConfig.CharcoalReserve,
+                    SmithingSuiteConfig.TierCurvePercent,
+                    SmithingSuiteConfig.HardwoodReserve));
         }
 
         private static string NothingToDoMessage()

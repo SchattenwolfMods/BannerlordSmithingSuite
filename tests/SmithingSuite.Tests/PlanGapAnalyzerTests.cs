@@ -65,6 +65,20 @@ namespace SmithingSuite.Tests
             Assert.Contains(reason.Shortfalls, s => s.Material == TestStock.Charcoal);
         }
 
+        [Fact]
+        public void HardwoodReserve_TakesTheReservedWoodOutOfWhatCharcoalCanBeMadeFrom()
+        {
+            // Charcoal 0, Hardwood 2 == the Hardwood reserve: no wood is free for charcoal, so smelting is a charcoal gap.
+            var connector = new SmithingRunTests.FakeSmithingConnector(
+                new[] { Smith("a", 110) }, new[] { Stack("sword") }, TestStock.Of((TestStock.Wood, 2)));
+            var preview = SmithingRun.Preview(connector,
+                new SmithingRunOptions(100, SmeltGuardRules.Default, new RefinePolicy(RefineGoal.Balanced, 10, 0, 100, 2)),
+                new SmithingRunTests.NoOpTrace());
+
+            PlanGapReason reason = PlanGapAnalyzer.Analyze(preview).First(r => r.Kind == PlanGapKind.SmeltNeedsCharcoal);
+            Assert.Equal((0, 2), (reason.HardwoodHave, reason.HardwoodReserve));
+        }
+
         private static List<PlanGapKind> Kinds(IReadOnlyList<PlanGapReason> reasons) => reasons.Select(r => r.Kind).ToList();
 
         [Fact]

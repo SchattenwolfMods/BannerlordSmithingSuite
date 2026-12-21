@@ -294,7 +294,7 @@ namespace SmithingSuite.Logic
                 trace.Line("Left out by the player: " + excluded.Count + " stack(s) not planned for smelting.");
             }
 
-            SmeltPlan plan = SmeltPlanner.Plan(smiths, candidates, state.Stock, options.GuardRules, options.Refine.CharcoalReserve);
+            SmeltPlan plan = SmeltPlanner.Plan(smiths, candidates, state.Stock, options.GuardRules, options.Refine.CharcoalReserve, options.Refine.HardwoodReserve);
             trace.SmeltPlanResult(plan, smiths, state.Candidates);
             return plan;
         }

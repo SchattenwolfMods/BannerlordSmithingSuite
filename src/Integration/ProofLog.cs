@@ -148,6 +148,8 @@ namespace SmithingSuite.Integration
                     "refine_goal", SmithingSuiteConfig.RefineBalanced ? "balanced" : "highest",
                     "refine_target", Int(SmithingSuiteConfig.TargetBarsPerTier),
                     "charcoal_reserve", Int(SmithingSuiteConfig.CharcoalReserve),
+                    "curve", Int(SmithingSuiteConfig.TierCurvePercent),
+                    "hardwood_reserve", Int(SmithingSuiteConfig.HardwoodReserve),
                     "hold_enter", ProofFormat.OnOff(SmithingSuiteConfig.HoldEnterRepeat),
                     "travel_stamina", ProofFormat.OnOff(SmithingSuiteConfig.TravelStaminaEnabled),
                     "travel_rate", ProofFormat.Number(SmithingSuiteConfig.TravelStaminaMultiplier),

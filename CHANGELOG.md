@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Slice 19 - adjustable refine targets
+
+- New MCM option **Tier Curve (% of lower tier)** (Production, 10-100, default 100): with Balanced Refining the target of
+  tier t is `round(Target Bars per Tier x (p/100)^(t-1))`, so one slider shapes all six tiers (10 bars at 70 %: 10 / 7 / 5 / 3 / 2 / 2).
+  100 keeps today's flat targets.
+- New MCM option **Hardwood Reserve** (Production, 0-200, default 0): automatic refining and smelting, and the bulk refine
+  steps (Shift, Ctrl, hold Enter), never take Hardwood below it when making charcoal. It wins over the Charcoal Reserve.
+  "Refine missing" and a plain click are unchanged. The bulk stop message and the plan-gap texts name it.
+- The proof log `RUN` line gains `curve=`, `woodres=` and `targets=<t1>/../<t6>`; the session header gains `curve` and `hardwood_reserve`.
+- The two Travel options now say clearly that travel recovery is an addition of this mod (vanilla recovers only in settlements),
+  that it is on by default, and that turning it off or lowering the rate makes smithing cost more effective stamina. Defaults and logic are unchanged.
+
 ### Slice 18 - hold Enter to repeat
 
 - Holding **Enter** on the vanilla smithing screen repeats the main action of the current tab (Smelt, Refine, Smithing):

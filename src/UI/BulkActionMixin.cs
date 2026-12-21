@@ -162,18 +162,20 @@ namespace SmithingSuite.UI
             }
 
             ProofLog.Bulk(action, what, modifier, result, staminaBefore, behavior.GetHeroCraftingStamina(hero));
-            if (result.Stop == BulkStop.Reserve)
+            if (result.Stop == BulkStop.Reserve || result.Stop == BulkStop.ReserveWood)
             {
-                ShowReserveMessage();
+                ShowReserveMessage(result.Stop);
             }
         }
 
-        internal static void ShowReserveMessage()
+        internal static void ShowReserveMessage(BulkStop stop = BulkStop.Reserve)
         {
-            InformationManager.DisplayMessage(new InformationMessage(
-                new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve).", null)
-                    .SetTextVariable("RESERVE", BulkCharcoalReserve.Current())
-                    .ToString()));
+            TextObject text = stop == BulkStop.ReserveWood
+                ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveWood}Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve).", null)
+                    .SetTextVariable("RESERVE", BulkHardwoodReserve.Current())
+                : new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve).", null)
+                    .SetTextVariable("RESERVE", BulkCharcoalReserve.Current());
+            InformationManager.DisplayMessage(new InformationMessage(text.ToString()));
         }
 
         private static RefineFormulaSnapshot Snapshot(Crafting.RefiningFormula formula)
@@ -189,6 +191,12 @@ namespace SmithingSuite.UI
         internal static string Describe(Crafting.RefiningFormula formula)
         {
             return MaterialNames.Describe(Snapshot(formula));
+        }
+
+        internal static int WoodStock()
+        {
+            ItemObject wood = Campaign.Current.Models.SmithingModel.GetCraftingMaterialItem(CraftingMaterials.Wood);
+            return wood == null ? 0 : MobileParty.MainParty.ItemRoster.GetItemNumber(wood);
         }
 
         internal static int CharcoalStock()
@@ -237,7 +245,14 @@ namespace SmithingSuite.UI
                     return BulkStop.Materials;
                 }
 
-                return BulkReserve.KeepsReserve(CharcoalStock(), BulkReserve.CharcoalDelta(Snapshot(action.RefineFormula)), BulkCharcoalReserve.Current())
+                // The Hardwood reserve wins over the charcoal reserve: it is checked first (a step that burns wood makes charcoal).
+                RefineFormulaSnapshot snapshot = Snapshot(action.RefineFormula);
+                if (!BulkReserve.KeepsReserve(WoodStock(), BulkReserve.WoodDelta(snapshot), BulkHardwoodReserve.Current()))
+                {
+                    return BulkStop.ReserveWood;
+                }
+
+                return BulkReserve.KeepsReserve(CharcoalStock(), BulkReserve.CharcoalDelta(snapshot), BulkCharcoalReserve.Current())
                     ? (BulkStop?)null : BulkStop.Reserve;
             }
 

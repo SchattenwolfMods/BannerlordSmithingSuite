@@ -84,8 +84,17 @@ namespace SmithingSuite.Tests
             string highest = ProofFormat.RunStart(Ts, "menu-auto", "Epicrotea", 50, new[] { Smith("h1", "Arya", 80) }, 0,
                 RefinePolicy.HighestTier);
 
-            Assert.EndsWith("leftout=0 goal=balanced target=10 reserve=5", balanced);
-            Assert.EndsWith("leftout=0 goal=highest target=0 reserve=0", highest);
+            Assert.EndsWith("leftout=0 goal=balanced target=10 reserve=5 curve=100 woodres=0 targets=10/10/10/10/10/10", balanced);
+            Assert.EndsWith("leftout=0 goal=highest target=0 reserve=0 curve=100 woodres=0 targets=0/0/0/0/0/0", highest);
+        }
+
+        [Fact]
+        public void RunStart_names_curve_hardwood_reserve_and_the_target_of_every_tier()
+        {
+            string line = ProofFormat.RunStart(Ts, "menu-auto", "Epicrotea", 50, new[] { Smith("h1", "Arya", 80) }, 0,
+                new RefinePolicy(RefineGoal.Balanced, 10, 5, 70, 8));
+
+            Assert.EndsWith("leftout=0 goal=balanced target=10 reserve=5 curve=70 woodres=8 targets=10/7/5/3/2/2", line);
         }
 
         [Fact]

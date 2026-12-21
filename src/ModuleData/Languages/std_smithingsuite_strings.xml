@@ -22,6 +22,7 @@
     <string id="SmithingSuite_Bulk_SmeltTitle" text="Smelt several items" />
     <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked items are skipped." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve)." />
+    <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is locked." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Craft repeatedly" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session?" />
@@ -115,13 +116,17 @@
     <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. Off: refining always makes the highest tier it can first." />
     <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Target Bars per Tier" />
     <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. Once every tier has this many, the surplus is refined upward, never taking a tier below the target." />
+    <string id="SmithingSuite_Mcm_TierCurve_Name" text="Tier Curve (% of lower tier)" />
+    <string id="SmithingSuite_Mcm_TierCurve_Hint" text="With Balanced Refining: each tier's target is this percent of the tier below it. 100 keeps every tier at the same target. Example with 10 target bars and 70: 10, 7, 5, 3, 2, 2 bars from Crude Iron up to Thamaskene Steel." />
     <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Charcoal Reserve" />
     <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Charcoal that automatic smelting and refining always leave in stock, so you can still craft. Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it." />
+    <string id="SmithingSuite_Mcm_HardwoodReserve_Name" text="Hardwood Reserve" />
+    <string id="SmithingSuite_Mcm_HardwoodReserve_Hint" text="Hardwood that automatic smelting and refining, and bulk refining (Shift, Ctrl, holding Enter), never turn into charcoal, so you keep it for crafting. It wins over the charcoal reserve: charcoal is only made from the Hardwood above this amount. 0 keeps nothing back." />
 
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Recover Stamina While Travelling" />
-    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="When enabled, heroes in your own party also recover crafting stamina while travelling between settlements, not just inside one. Never affects AI-controlled parties." />
+    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="This is an addition of this mod: vanilla only recovers crafting stamina inside settlements. When enabled (the default), heroes in your own party also recover it while travelling between settlements. Never affects AI-controlled parties. Turn it off, or lower the Travel Recovery Rate, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling." />
     <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Travel Recovery Rate" />
-    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Hint" text="Multiplier on the travelling recovery rate. 1.0 means travelling recovers crafting stamina at exactly the same rate as resting in a settlement." />
+    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Hint" text="Multiplier on the recovery rate while travelling, a mod addition (vanilla recovers only in settlements). 1.0 (the default) means travelling recovers crafting stamina at exactly the same rate as resting in a settlement. Lower it, or turn travel recovery off, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling." />
 
     <string id="SmithingSuite_Mcm_AdvisorEvaluationBudget_Name" text="Evaluation Budget" />
     <string id="SmithingSuite_Mcm_AdvisorEvaluationBudget_Hint" text="Soft cap on how many candidate weapon designs the advisor evaluates per search. Higher values can find a marginally better design at the cost of a longer search." />
@@ -235,6 +240,7 @@
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}." />
     <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nothing to refine: the best smith has {STAMINA} stamina, the cheapest refine needs {COST} including the charcoal for it." />
     <string id="SmithingSuite_Overview_Gap_ReserveNote" text="{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options)." />
+    <string id="SmithingSuite_Overview_Gap_HardwoodReserveNote" text="{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (see the mod options)." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nothing to refine: {RECIPE} needs {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (you have {HAVE})" />

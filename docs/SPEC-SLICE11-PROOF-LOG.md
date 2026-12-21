@@ -2,9 +2,9 @@
 
 ## Problem
 
-the maintainer no longer tests details by hand: he plays, the coordinator reads the log afterwards and reports per
+The player no longer tests details by hand: he plays, the coordinator reads the log afterwards and reports per
 feature "proven / not seen / wrong". Today a session with default settings writes only errors (Verbose
-Logging is off), so nothing can be proven. the maintainer: "lieber zu viele Logs schreiben ... als zu wenige", but
+Logging is off), so nothing can be proven. The player: "lieber zu viele Logs schreiben ... als zu wenige", but
 "nicht unnötig in die Länge ziehen, nur für sinnvolle Sachen, aber so viel, wie es hilft, die Features
 nachzuvollziehen."
 

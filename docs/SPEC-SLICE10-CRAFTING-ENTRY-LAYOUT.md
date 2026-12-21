@@ -222,7 +222,7 @@ Every new text is EN + DE (`LocalizationPlaceholderTests`).
   Done: `prep.flagged`, `prep.indented` green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); screenshot `overview-filled`.
 - [x] AC-S1 Moving the slider (setting the bound VM value) changes the plan (stamina/counts differ) and the MCM
   instance value; screenshot `overview-slider`. Unit test for the hint/label text.
-  Done: `slider.*` checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); shots `slider-min/mid/max` (+ `-de`); geometry checks `slider.geometry-*` after the maintainer's -5 % finding (SliderWidget 338 px like vanilla); `SliderTextTests` (it caught a stale hint fallback).
+  Done: `slider.*` checks green (rig jobs 20261215-221451-8185, 20261216-003823-53c0); shots `slider-min/mid/max` (+ `-de`); geometry checks `slider.geometry-*` after the player's -5 % finding (SliderWidget 338 px like vanilla); `SliderTextTests` (it caught a stale hint fallback).
 - [x] AC-T1 Sprite/brush name test exists and is green on this machine; a deliberately wrong name fails it
   (shown once in the report).
   Done: `PrefabAssetNameTests` green; a deliberate `Popup.Cancel.Button.NineGridX` failed it with "not found" (2026-12-15), restored.

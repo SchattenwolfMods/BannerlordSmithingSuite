@@ -15,7 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Smelt and refine repeats reuse the Slice 16 checks: selected item kind only, locked items skipped, stamina, materials and
   the charcoal reserve; smelting asks the Slice 16 once-per-session question first.
 - Crafting repeats the current design and confirms every result popup automatically (vanilla's generated name). It asks
-  once per game session, stops on materials or stamina, and stops after an order is completed. The charcoal reserve does
+  once per game session, stops on materials or stamina, and stops after an order is completed, leaving that order's result
+  popup open so the reward stays visible. The charcoal reserve does
   not apply to crafting. Shift/Ctrl never apply to crafting.
 - Questions are shown only after Enter is released (an inquiry accepts on the Enter release).
 - New MCM option **Hold Enter to repeat** (General, default on, EN/DE); the CONFIG proof line gets `hold_enter`.

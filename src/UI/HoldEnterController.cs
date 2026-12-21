@@ -28,7 +28,8 @@ namespace SmithingSuite.UI
     /// Timing and stop rules are engine-free (<see cref="HoldRepeat"/>, <see cref="HoldRun"/>). Each repeat goes through the
     /// vanilla path of a single click: the Slice 16 smelt and refine steppers, and <c>CraftingVM.ExecuteMainAction</c> for
     /// crafting with the result popup confirmed right away (D4). A short press is left to vanilla; from the threshold on,
-    /// vanilla's own release action is suppressed by keeping <c>IsMainActionEnabled</c> false (D2). Fail-safe: an exception
+    /// vanilla's own release action is suppressed by keeping <c>IsMainActionEnabled</c> false between steps; vanilla's
+    /// <c>UpdateAll</c> restores the real state before every check and on settle (D2). Fail-safe: an exception
     /// is logged once and switches this controller off; the screen keeps working.
     /// </summary>
     public sealed class HoldEnterController
@@ -47,6 +48,8 @@ namespace SmithingSuite.UI
         private ICraftingCampaignBehavior _behavior;
         private int _staminaBefore;
         private HoldAction? _pendingQuestion;
+        private WeaponDesignResultPopupVM _heldPopup;
+        private bool _abortFailureLogged;
 
         public HoldEnterController(CraftingVM vm)
         {
@@ -125,7 +128,8 @@ namespace SmithingSuite.UI
         {
             _clockMs += dt * 1000.0;
             long now = (long)_clockMs;
-            bool keyDown = SmithingSuiteConfig.HoldEnterRepeat && IsScreenReady() && ConfirmKey.IsDown();
+            // The key first: it is the cheap test and is up on almost every frame.
+            bool keyDown = SmithingSuiteConfig.HoldEnterRepeat && ConfirmKey.IsDown() && IsScreenReady();
             bool canStart = _repeat.IsPressed && keyDown && CanStart();
 
             switch (_repeat.Tick(now, keyDown, canStart))
@@ -145,17 +149,50 @@ namespace SmithingSuite.UI
 
                     break;
                 case HoldSignal.Settled:
-                    // Vanilla decides the button state again; then the question a hold asked for, never while Enter is held (V7).
+                    // Vanilla decides the button state again; an order popup the hold left open can be confirmed again.
                     CraftingOverviewMixin.UpdateAll(_vm);
-                    AskPendingQuestion();
+                    ReleaseHeldPopup();
                     break;
             }
 
             if (_repeat.SuppressesVanillaConfirm)
             {
                 // CraftingVM.ExecuteConfirm runs ExecuteMainAction only while this is true (V2): no extra action on the release.
+                // Restored by vanilla's UpdateAll before every check (HoldRun) and on settle.
                 _vm.IsMainActionEnabled = false;
+                if (_heldPopup != null)
+                {
+                    // ExecuteConfirm confirms an open result popup when CanConfirm (V2): the release must not close the order reward.
+                    _heldPopup.CanConfirm = false;
+                }
             }
+
+            // The question a hold asked for: never while the physical key is down, or the release would answer it (V7, D5).
+            if (_pendingQuestion.HasValue && HoldPolicy.MayAsk(true, _repeat.SuppressesVanillaConfirm, ConfirmKey.IsDown(), InformationManager.IsAnyInquiryActive()))
+            {
+                if (IsScreenReady())
+                {
+                    AskPendingQuestion();
+                }
+            }
+        }
+
+        // Order mode (D4): the popup of the craft that completed the order stays open for the player; vanilla's value is
+        // CanConfirm = true in order mode (V5), so that is what comes back.
+        private void ReleaseHeldPopup()
+        {
+            WeaponDesignResultPopupVM popup = _heldPopup;
+            _heldPopup = null;
+            if (popup != null)
+            {
+                popup.CanConfirm = true;
+            }
+        }
+
+        // Vanilla's own refresh (materials, costs, stamina, main-action state); undoes the suppression before a check.
+        private void RefreshVanillaState()
+        {
+            CraftingOverviewMixin.UpdateAll(_vm);
         }
 
         // ----- when a hold may start -----
@@ -244,7 +281,8 @@ namespace SmithingSuite.UI
             }
 
             _staminaBefore = _behavior.GetHeroCraftingStamina(_hero);
-            _run = new HoldRun(action, stepper);
+            // The suppression keeps IsMainActionEnabled false between steps and the steppers read it: restore before each check.
+            _run = new HoldRun(action, stepper, beforeCheck: RefreshVanillaState);
             LastRun = _run;
             Step();
         }
@@ -298,6 +336,12 @@ namespace SmithingSuite.UI
                 try
                 {
                     _run.Advance();
+                    if (_craftStepper != null && _craftStepper.HeldOrderPopup != null)
+                    {
+                        // D4/D6: the craft completed the order; its popup stays open for the player and the run ends now.
+                        _heldPopup = _craftStepper.HeldOrderPopup;
+                        _run.End(BulkStop.Order);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -340,20 +384,34 @@ namespace SmithingSuite.UI
             }
         }
 
-        /// <summary>The screen goes away (or another controller takes over): an open run ends as blocked, nothing is asked.</summary>
+        /// <summary>
+        /// The screen goes away (or another controller takes over, or a tick failed): an open run ends as blocked, nothing is
+        /// asked. Never throws: it runs inside the engine's tick and the view model's finalize.
+        /// </summary>
         private void Abort()
         {
             _pendingQuestion = null;
             HoldRun run = _run;
             _run = null;
-            if (run != null)
-            {
-                run.End(BulkStop.Blocked);
-                int stamina = _behavior == null || _hero == null ? _staminaBefore : _behavior.GetHeroCraftingStamina(_hero);
-                ProofLog.Hold(run.Action, _what, run.Done, run.Stop ?? BulkStop.Blocked, _staminaBefore, stamina);
-            }
-
             _repeat.Reset();
+            try
+            {
+                ReleaseHeldPopup();
+                if (run != null)
+                {
+                    run.End(BulkStop.Blocked);
+                    int stamina = _behavior == null || _hero == null ? _staminaBefore : _behavior.GetHeroCraftingStamina(_hero);
+                    ProofLog.Hold(run.Action, _what, run.Done, run.Stop ?? BulkStop.Blocked, _staminaBefore, stamina);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!_abortFailureLogged)
+                {
+                    _abortFailureLogged = true;
+                    SmithingLog.Error("HoldEnterController: ending the hold failed - " + ex);
+                }
+            }
         }
 
         // ----- the once-per-session questions (D5) -----
@@ -477,6 +535,9 @@ namespace SmithingSuite.UI
                 _orderMode = owner._vm.WeaponDesign.IsInOrderMode;
             }
 
+            /// <summary>Order mode: the result popup of the craft that completed the order, left open (D4); null otherwise.</summary>
+            public WeaponDesignResultPopupVM HeldOrderPopup { get; private set; }
+
             public BulkStop? WhyBlocked()
             {
                 CraftingVM vm = _owner._vm;
@@ -491,8 +552,7 @@ namespace SmithingSuite.UI
                     return BulkStop.Blocked;
                 }
 
-                // Vanilla's materials and main-action state are only current after its UpdateAll.
-                CraftingOverviewMixin.UpdateAll(vm);
+                // Vanilla's materials and main-action state are current: HoldRun ran UpdateAll right before this check.
                 if (_owner.Stamina() <= BulkActionMixin.VanillaStaminaFloor)
                 {
                     return BulkStop.Stamina;
@@ -521,7 +581,12 @@ namespace SmithingSuite.UI
 
                 _crafted++;
                 WeaponDesignResultPopupVM popup = design.CraftingResultPopup;
-                if (popup != null && popup.CanConfirm)
+                if (_orderMode)
+                {
+                    // D4: the craft that completes the order keeps its popup (the reward) open; the run ends with "order".
+                    HeldOrderPopup = popup;
+                }
+                else if (popup != null && popup.CanConfirm)
                 {
                     popup.ExecuteFinalizeCrafting();
                     _owner.AutoConfirmedPopups++;

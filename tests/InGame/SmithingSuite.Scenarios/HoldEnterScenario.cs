@@ -39,7 +39,8 @@ namespace SmithingSuite.Scenarios
         private const int RefineBatches = 9;
         private const int Repeats = 4;
         private const int ShortPressMs = 150;
-        private const int CraftsWanted = 2;
+        // One craft in the hold that is released mid-repeat, the rest in the hold that runs out of materials.
+        private const int CraftsTotal = 3;
         private const int SettleWaitTicks = 4;
 
         // Vanilla CraftingVM.HaveEnergy: an action is allowed while stamina > 10.
@@ -60,7 +61,7 @@ namespace SmithingSuite.Scenarios
             bool smeltConfirmedBefore = SmithingSession.BulkSmeltConfirmed;
             bool craftConfirmedBefore = SmithingSession.HoldCraftConfirmed;
             bool holdSettingBefore = true;
-            var crafted = new Dictionary<ItemObject, int>();
+            var cleanup = new CraftCleanup();
             var capture = new Capture();
             try
             {
@@ -220,7 +221,7 @@ namespace SmithingSuite.Scenarios
                 }
 
                 // 5. Crafting: asks once after the release, then repeats the same design until the materials run out.
-                foreach (ScenarioStep step in CraftPart(ctx, fixture, crafting, key, controller, logTail, capture, crafted))
+                foreach (ScenarioStep step in CraftPart(ctx, fixture, crafting, key, controller, logTail, capture, cleanup))
                 {
                     yield return step;
                 }
@@ -253,11 +254,12 @@ namespace SmithingSuite.Scenarios
                     });
                 }
 
-                if (fixture.Roster != null && crafted.Count > 0)
+                if (fixture.Roster != null && cleanup.RosterBefore != null)
                 {
+                    // Everything crafted since the snapshot, also when a check aborted the scenario mid-hold.
                     SmeltScenarioSupport.RestoreStep(ctx, "crafted", () =>
                     {
-                        foreach (KeyValuePair<ItemObject, int> entry in crafted)
+                        foreach (KeyValuePair<ItemObject, int> entry in NewItems(fixture, cleanup.RosterBefore))
                         {
                             fixture.Roster.AddToCounts(entry.Key, -entry.Value);
                         }
@@ -282,17 +284,23 @@ namespace SmithingSuite.Scenarios
                 yield return step;
             }
 
+            // Vanilla's release action in both tick orders: screen before the mod (same frame), then mod before the screen.
             var releaseConfirm = crafting.Vm.ExecuteConfirm();
+            yield return ScenarioStep.Ticks(1);
+            var laterConfirm = crafting.Vm.ExecuteConfirm();
             int afterRelease = stock();
             yield return ScenarioStep.Ticks(SettleWaitTicks);
             HoldRun run = trace.Run;
             int used = (before - stock()) / perStep;
+            ctx.Check(name + ".release-suppressed-next-tick", !laterConfirm.isConfirmSuccessful,
+                "vanilla's release action one controller tick after the release also does nothing",
+                "ExecuteConfirm " + laterConfirm.isConfirmSuccessful + "/" + laterConfirm.isMainActionExecuted);
 
             ctx.Check(name + ".repeated", run != null && run.Done >= Repeats && used == run.Done,
                 "holding Enter repeats the action (at least " + Repeats + "), each repeat a real one",
                 run == null ? "no run" : "done " + run.Done + ", used " + used + (trace.TimedOut ? ", timed out" : string.Empty));
             ctx.Check(name + ".stop-release", run != null && run.Stop == BulkStop.Release, "the run ends with the release", run == null ? "no run" : run.Stop.ToString());
-            ctx.Check(name + ".release-suppressed", !releaseConfirm.isConfirmSuccessful && afterRelease == stock(),
+            ctx.Check(name + ".release-suppressed", !releaseConfirm.isConfirmSuccessful && afterRelease == stock() && used == (run == null ? -1 : run.Done),
                 "vanilla's release action after a hold does nothing (no extra, unchecked action)",
                 "ExecuteConfirm " + releaseConfirm.isConfirmSuccessful + "/" + releaseConfirm.isMainActionExecuted + ", stock after release " + afterRelease + ", now " + stock());
             ctx.Check(name + ".threshold", trace.StepMs.Count > 0 && trace.StepMs[0] >= ThresholdMinMs && trace.StepMs[0] <= ThresholdMaxMs,
@@ -310,7 +318,7 @@ namespace SmithingSuite.Scenarios
         }
 
         private static IEnumerable<ScenarioStep> CraftPart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, SimulatedConfirmKey key,
-            HoldEnterController controller, ModLogTail logTail, Capture capture, Dictionary<ItemObject, int> crafted)
+            HoldEnterController controller, ModLogTail logTail, Capture capture, CraftCleanup cleanup)
         {
             crafting.Vm.ExecuteSwitchToCrafting();
             yield return ScenarioStep.Ticks(3);
@@ -323,11 +331,12 @@ namespace SmithingSuite.Scenarios
                 yield break;
             }
 
-            // Exactly CraftsWanted crafts' worth of every material the design needs; stamina for more, so materials end it.
+            // Materials for exactly CraftsTotal crafts (one hold released after a craft, one hold until the materials run
+            // out); stamina for more, so materials end it.
             CraftingState state = Game.Current.GameStateManager.ActiveState as CraftingState;
             ItemObject design = state == null ? null : state.CraftingLogic.GetCurrentCraftedItemObject();
             int energy = design == null ? 0 : fixture.SmithingModel.GetEnergyCostForSmithing(design, fixture.Hero);
-            fixture.Crafting.SetHeroCraftingStamina(fixture.Hero, Math.Max(fixture.Crafting.GetHeroCraftingStamina(fixture.Hero), StaminaFloor + 1 + (CraftsWanted + 1) * energy));
+            fixture.Crafting.SetHeroCraftingStamina(fixture.Hero, Math.Max(fixture.Crafting.GetHeroCraftingStamina(fixture.Hero), StaminaFloor + 1 + (CraftsTotal + 1) * energy));
             var costs = new List<string>();
             foreach (CraftingResourceItemVM material in vm.PlayerCurrentMaterials)
             {
@@ -336,7 +345,7 @@ namespace SmithingSuite.Scenarios
                 if (cost > 0 && item != null)
                 {
                     int have = SmeltScenarioSupport.CountItem(fixture.Roster, item);
-                    fixture.Roster.AddToCounts(item, CraftsWanted * cost - have);
+                    fixture.Roster.AddToCounts(item, CraftsTotal * cost - have);
                     costs.Add(item.StringId + " " + cost);
                 }
             }
@@ -351,8 +360,8 @@ namespace SmithingSuite.Scenarios
 
             yield return ScenarioStep.Ticks(3);
             int stamina = fixture.Crafting.GetHeroCraftingStamina(fixture.Hero);
-            ctx.Check("craft.setup", design != null && energy > 0 && costs.Count > 0 && vm.IsMainActionEnabled && stamina - CraftsWanted * energy > StaminaFloor,
-                "materials for exactly " + CraftsWanted + " crafts, stamina for more, main action enabled",
+            ctx.Check("craft.setup", design != null && energy > 0 && costs.Count > 0 && vm.IsMainActionEnabled && stamina - CraftsTotal * energy > StaminaFloor,
+                "materials for exactly " + CraftsTotal + " crafts, stamina for more, main action enabled",
                 "design " + (design == null ? "none" : design.Name.ToString()) + ", energy " + energy + ", costs [" + string.Join(", ", costs) + "], stamina " + stamina
                 + ", main action " + vm.IsMainActionEnabled);
             if (!vm.IsMainActionEnabled || costs.Count == 0)
@@ -361,7 +370,9 @@ namespace SmithingSuite.Scenarios
             }
 
             // The first craft hold: no craft, the question after the release (the one screenshot).
+            // Snapshot before any craft hold: the finally block removes whatever was crafted, also after an abort mid-hold.
             Dictionary<ItemObject, int> rosterBefore = RosterCounts(fixture);
+            cleanup.RosterBefore = rosterBefore;
             capture.Reset();
             foreach (ScenarioStep step in Hold(key, () => controller.Phase == HoldPhase.Stopped, 2.0, new HoldTrace(controller)))
             {
@@ -390,11 +401,33 @@ namespace SmithingSuite.Scenarios
             capture.Reset();
             yield return ScenarioStep.Ticks(SettleWaitTicks);
 
+            int popupsBefore = controller.AutoConfirmedPopups;
+
+            // A craft hold released while it repeats: vanilla's release action (both tick orders) crafts nothing extra.
+            var released = new HoldTrace(controller);
+            foreach (ScenarioStep step in Hold(key, () => released.Run != null && released.Run.Done >= 1, 3.0, released))
+            {
+                yield return step;
+            }
+
+            var releaseConfirm = vm.ExecuteConfirm();
+            yield return ScenarioStep.Ticks(1);
+            var laterConfirm = vm.ExecuteConfirm();
+            yield return ScenarioStep.Ticks(SettleWaitTicks);
+            HoldRun releasedRun = released.Run;
+            int madeByRelease = NewItems(fixture, rosterBefore).Values.Sum();
+            ctx.Check("craft.release-suppressed",
+                releasedRun != null && releasedRun.Done >= 1 && releasedRun.Stop == BulkStop.Release && madeByRelease == releasedRun.Done
+                    && !releaseConfirm.isConfirmSuccessful && !laterConfirm.isConfirmSuccessful,
+                "a craft hold released mid-repeat stops with release, and vanilla's release action (same frame and one tick later) crafts nothing extra",
+                (releasedRun == null ? "no run" : "done " + releasedRun.Done + ", stop " + releasedRun.Stop) + ", in roster " + madeByRelease
+                + ", ExecuteConfirm " + releaseConfirm.isConfirmSuccessful + " / " + laterConfirm.isConfirmSuccessful);
+            int remaining = CraftsTotal - madeByRelease;
+
             // The craft hold: repeats until the materials run out, popups confirmed, no second question.
             int linesBefore = HoldLines(logTail).Count;
-            int popupsBefore = controller.AutoConfirmedPopups;
             var trace = new HoldTrace(controller);
-            foreach (ScenarioStep step in Hold(key, () => trace.Run != null && trace.Run.IsOver, 2.0 + CraftsWanted, trace))
+            foreach (ScenarioStep step in Hold(key, () => trace.Run != null && trace.Run.IsOver, 2.0 + CraftsTotal, trace))
             {
                 yield return step;
             }
@@ -402,15 +435,11 @@ namespace SmithingSuite.Scenarios
             yield return ScenarioStep.Ticks(SettleWaitTicks);
             HoldRun run = trace.Run;
             Dictionary<ItemObject, int> made = NewItems(fixture, rosterBefore);
-            foreach (KeyValuePair<ItemObject, int> entry in made)
-            {
-                crafted[entry.Key] = entry.Value;
-            }
-
             int madeCount = made.Values.Sum();
             List<string> designs = made.Keys.Select(DesignKey).Distinct().ToList();
-            ctx.Check("craft.repeated", run != null && run.Done == CraftsWanted && madeCount == CraftsWanted,
-                "the hold crafts " + CraftsWanted + " weapons, one per repeat", (run == null ? "no run" : "done " + run.Done) + ", in roster " + madeCount);
+            ctx.Check("craft.repeated", run != null && remaining > 0 && run.Done == remaining && madeCount == CraftsTotal,
+                "the hold crafts the remaining " + remaining + " weapons, one per repeat (" + CraftsTotal + " in all)",
+                (run == null ? "no run" : "done " + run.Done) + ", in roster " + madeCount);
             ctx.Check("craft.stop-materials", run != null && run.Stop == BulkStop.Materials, "it stops when the materials run out", run == null ? "no run" : run.Stop.ToString());
             ctx.Check("craft.same-design", madeCount > 0 && designs.Count == 1, "every crafted weapon has the same design", string.Join(" | ", designs));
             ctx.Check("craft.popups-auto-confirmed", controller.AutoConfirmedPopups - popupsBefore == madeCount && !vm.WeaponDesign.IsInFinalCraftingStage,
@@ -418,14 +447,16 @@ namespace SmithingSuite.Scenarios
                 "confirmed " + (controller.AutoConfirmedPopups - popupsBefore) + " of " + madeCount + ", final stage " + vm.WeaponDesign.IsInFinalCraftingStage);
             ctx.Check("craft.asked-once", capture.Count == 0, "the second craft hold asks nothing", capture.Count + " inquiries");
 
-            // Slice 17's "Refine missing" button on the same tab binds only Command.Click: a hold never triggers it.
+            // Documentation check: Slice 17's "Refine missing" button binds only Command.Click and the hold calls only
+            // ExecuteMainAction, so this cannot fail by construction; it records the absence in the run result.
             List<ProofLine> designRuns = logTail.ProofLines("RUN").Where(l => l.Has("source", "design-missing")).ToList();
-            ctx.Check("craft.no-refine-missing", designRuns.Count == 0, "holding Enter on the Forge tab never runs 'Refine missing'", Describe(designRuns));
+            ctx.Check("craft.no-refine-missing", designRuns.Count == 0,
+                "documentation check (true by construction): holding Enter on the Forge tab writes no 'Refine missing' run", Describe(designRuns));
 
             List<ProofLine> lines = HoldLines(logTail);
             ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
-            ctx.Check("craft.proof", line != null && line.Has("action", "craft") && line.Has("stop", "materials") && line.Has("done", CraftsWanted.ToString()),
-                "HOLD action=craft done=" + CraftsWanted + " stop=materials", line == null ? "no new HOLD line" : line.Raw);
+            ctx.Check("craft.proof", line != null && line.Has("action", "craft") && line.Has("stop", "materials") && line.Has("done", remaining.ToString()),
+                "HOLD action=craft done=" + remaining + " stop=materials", line == null ? "no new HOLD line" : line.Raw);
         }
 
         // ----- the simulated key -----
@@ -485,6 +516,12 @@ namespace SmithingSuite.Scenarios
         }
 
         // ----- helpers -----
+
+        /// <summary>The roster before the first craft hold; the finally block removes every weapon crafted since.</summary>
+        private sealed class CraftCleanup
+        {
+            public Dictionary<ItemObject, int> RosterBefore;
+        }
 
         private sealed class Capture
         {

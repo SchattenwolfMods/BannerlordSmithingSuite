@@ -48,7 +48,11 @@ Legend: `[V-BIN]` read in the decompiled 1.5.7 DLL (ilspycmd), `[A]` assumption 
   runs as always. A hold that reached 400 ms is the mod's: its first repeat is the first action, and vanilla's release
   action is suppressed so a hold never does one extra, unchecked action. Suppression without Harmony: while a hold run
   is active and for 2 ticks after the release, the mod sets `CraftingVM.IsMainActionEnabled = false` at the end of
-  every tick, so `ExecuteConfirm` does nothing (V2); the next tick restores it through vanilla's own `UpdateAll`. The
+  every tick, so `ExecuteConfirm` does nothing (V2). Vanilla does **not** recompute the flag per tick (`UpdateAll` runs
+  only from the constructor, tab switches, `ExecuteMainAction`, the smelt callback and `UpdateCraftingHero`), and the
+  Slice 16 steppers read it, so the mod restores the real state itself: it calls vanilla's `UpdateAll` before every
+  step's check (`HoldRun` `beforeCheck`) and once on settle. The forced value therefore only exists between steps.
+  (Rig SMHOLD 20261221-182943-c5d9 showed the bug without this: smelt/refine `done=1 stop=materials`.) The
   2-tick tail makes this independent of the tick order (V8). Visible side effect: the main button looks disabled while
   Enter is held. The hold does not start while a result popup, the crafting history, the order / weapon class / hero
   popup, an inquiry or a text field is open, nor when the key was already down when the screen opened (it must be seen
@@ -62,12 +66,17 @@ Legend: `[V-BIN]` read in the decompiled 1.5.7 DLL (ilspycmd), `[A]` assumption 
 - D4 Crafting result popups are confirmed automatically during the repeat: right after each craft the mod calls
   `CraftingResultPopup.ExecuteFinalizeCrafting()` when `CanConfirm` (V5), keeping vanilla's generated name. If it cannot
   confirm, the popup stays open and the hold stops (`blocked`). The crafted items land in the inventory exactly as from a
-  click (V3/V5).
+  click (V3/V5). Order mode (adopted per standing approval, review 2026-12-21): the popup of the craft that completes the
+  order is **not** confirmed; the run ends at once with `order` and the popup stays open so the player sees the reward.
+  Because `ExecuteConfirm` confirms an open popup when `CanConfirm` (V2), the mod also holds that popup's `CanConfirm`
+  false during the suppression window and sets it back to `true` (vanilla's order-mode value, V5) on settle.
 - D5 Crafting by hold asks once per game session (in memory only, `SmithingSession.HoldCraftConfirmed`, not saved, not
   cleared by a campaign load). Smelting by hold uses the Slice 16 smelt confirmation and its flag
   (`SmithingSession.BulkSmeltConfirmed`), with the Slice 16 question text for "as many as possible" (count, item names,
-  reserve-capped). Refining asks nothing. Because of V7 the question is shown only **after** Enter was released (2 ticks
-  later), never while it is held; the hold that triggered it does nothing else. "Yes" arms the flag and tells the player
+  reserve-capped). Refining asks nothing. Because of V7 the question is shown only after the suppression window and only
+  while the **physical** key is up (`ConfirmKey` read without any screen gating, `HoldPolicy.MayAsk`), and not while
+  another inquiry is open; otherwise it stays pending and is asked on a later tick (covers a quick second press and a
+  hold that ended because the screen was briefly not ready). The hold that triggered it does nothing else. "Yes" arms the flag and tells the player
   to hold Enter again; "No" leaves it unset.
 - D6 A hold run stops on release, or when the next step is impossible: `materials`, `stamina`, `reserve` (smelt/refine),
   `items` (no unlocked item of the kind left), `order` (crafting in order mode: after the order is completed, V6, the

@@ -199,16 +199,22 @@ namespace SmithingSuite.Logic
     /// <summary>
     /// One hold run (Slice 18, D3/D6): every step is checked first through the Slice 16 <see cref="IBulkStepper"/>, the first
     /// impossible step ends it, and the release ends it if nothing else did.
+    ///
+    /// <c>beforeCheck</c> runs before every check. The caller keeps vanilla's main-action state forced off between steps
+    /// (release suppression, D2) and the Slice 16 steppers read that state, so the caller must restore the real state here
+    /// first; otherwise every step after the first would see "not possible".
     /// </summary>
     public sealed class HoldRun
     {
         private readonly IBulkStepper _stepper;
         private readonly int _ceiling;
+        private readonly System.Action _beforeCheck;
 
-        public HoldRun(HoldAction action, IBulkStepper stepper, int ceiling = BulkRepeat.CtrlCeiling)
+        public HoldRun(HoldAction action, IBulkStepper stepper, int ceiling = BulkRepeat.CtrlCeiling, System.Action beforeCheck = null)
         {
             _stepper = stepper ?? throw new ArgumentNullException(nameof(stepper));
             _ceiling = ceiling;
+            _beforeCheck = beforeCheck;
             Action = action;
         }
 
@@ -235,6 +241,7 @@ namespace SmithingSuite.Logic
                 return false;
             }
 
+            _beforeCheck?.Invoke();
             BulkStop? blocked = _stepper.WhyBlocked();
             if (blocked.HasValue)
             {
@@ -293,6 +300,16 @@ namespace SmithingSuite.Logic
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Whether a pending question may be shown now (D5): only after the suppression window and only while the physical
+        /// key is up, read without any screen gating. An open inquiry accepts on the Confirm release, so a question shown while
+        /// Enter is down would be answered "Yes" by that release.
+        /// </summary>
+        public static bool MayAsk(bool questionPending, bool suppressingVanilla, bool rawKeyDown, bool inquiryOpen)
+        {
+            return questionPending && !suppressingVanilla && !rawKeyDown && !inquiryOpen;
         }
 
         /// <summary>The proof line's "action=" value.</summary>

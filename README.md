@@ -59,8 +59,8 @@ one vanilla action. Crafting repeats the current design, confirms each result au
 name) and asks once per game session; smelting uses the same once-per-session question as Shift/Ctrl. The main button looks
 disabled while Enter is held. Switch it off with the mod option "Hold Enter to repeat" (General).
 
-The overview button and the advisor need UIExtenderEx; without it the mod says so once in the chat
-and the town option keeps working.
+The overview button, the advisor, Shift/Ctrl bulk actions and hold Enter need UIExtenderEx; without it the mod says so
+once in the chat and the town option keeps working.
 
 ## The design principle
 
@@ -82,8 +82,8 @@ from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weig
 
 - Mount & Blade II: Bannerlord v1.5.7 (War Sails)
 - [Mod Configuration Menu v5](https://steamcommunity.com/sharedfiles/filedetails/?id=2859238197) (required)
-- [UIExtenderEx](https://steamcommunity.com/sharedfiles/filedetails/?id=2859222409) (optional — only
-  the inline crafting advisor needs it; everything else works without it)
+- [UIExtenderEx](https://steamcommunity.com/sharedfiles/filedetails/?id=2859222409) (optional — the
+  crafting-screen features need it: overview button, advisor, Shift/Ctrl bulk and hold Enter; the town option works without it)
 
 ## Installation
 

@@ -65,7 +65,7 @@ namespace SmithingSuite
 
         /// <summary>
         /// When true, holding Enter on the smithing screen repeats smelting, refining or crafting (SPEC-SLICE18 D9); false keeps
-        /// Enter exactly vanilla. Read by <see cref="UI.HoldEnterMixin"/> on every tick. MCM "General: Hold Enter to repeat".
+        /// Enter exactly vanilla. Read by <see cref="UI.HoldEnterController"/> on every tick (the mixin only attaches it). MCM "General: Hold Enter to repeat".
         /// </summary>
         public static bool HoldEnterRepeat { get; set; } = true;
 

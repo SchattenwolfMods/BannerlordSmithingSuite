@@ -375,6 +375,109 @@ namespace SmithingSuite.Tests
             Assert.False(HoldPolicy.NeedsConfirmation(HoldAction.Refine, false, false));
         }
 
+        /// <summary>
+        /// Like the Slice 16 steppers: blocked as "materials" while the main-action flag is false. The caller forces the flag
+        /// false after every tick (release suppression), only vanilla's refresh sets it back.
+        /// </summary>
+        private sealed class FlagReadingStepper : IBulkStepper
+        {
+            public bool MainActionEnabled = true;
+            public int Units = 10;
+
+            public BulkStop? WhyBlocked()
+            {
+                return Units <= 0 ? BulkStop.Materials : MainActionEnabled ? (BulkStop?)null : BulkStop.Materials;
+            }
+
+            public bool Step()
+            {
+                Units--;
+                return true;
+            }
+        }
+
+        private static int RunWithSuppression(FlagReadingStepper stepper, HoldRun run, int ticks)
+        {
+            for (int i = 0; i < ticks && !run.IsOver; i++)
+            {
+                run.Advance();
+                stepper.MainActionEnabled = false; // the suppression at the end of the tick
+            }
+
+            return run.Done;
+        }
+
+        [Fact]
+        public void Without_a_refresh_before_the_check_the_suppression_blocks_every_step_after_the_first()
+        {
+            // Fail-before mirror of rig SMHOLD 20261221-182943-c5d9: smelt/refine done=1 stop=materials.
+            var stepper = new FlagReadingStepper();
+            var run = new HoldRun(HoldAction.Smelt, stepper);
+            Assert.Equal(1, RunWithSuppression(stepper, run, 5));
+            Assert.Equal(BulkStop.Materials, run.Stop);
+        }
+
+        [Fact]
+        public void The_refresh_before_each_check_restores_the_real_state_so_the_suppression_never_decides()
+        {
+            var stepper = new FlagReadingStepper();
+            int refreshes = 0;
+            var run = new HoldRun(HoldAction.Refine, stepper, beforeCheck: () =>
+            {
+                refreshes++;
+                stepper.MainActionEnabled = true; // vanilla's UpdateAll recomputes the real state
+            });
+
+            Assert.Equal(5, RunWithSuppression(stepper, run, 5));
+            Assert.False(run.IsOver);
+            Assert.Equal(5, refreshes);
+
+            // The real reason still ends it: the stock runs out.
+            RunWithSuppression(stepper, run, 20);
+            Assert.Equal(10, run.Done);
+            Assert.Equal(BulkStop.Materials, run.Stop);
+        }
+
+        [Theory]
+        [InlineData(true, false, false, false, true)]
+        [InlineData(false, false, false, false, false)]
+        [InlineData(true, true, false, false, false)]
+        [InlineData(true, false, true, false, false)]
+        [InlineData(true, false, false, true, false)]
+        public void A_question_is_shown_only_after_the_suppression_with_the_physical_key_up_and_no_other_inquiry(
+            bool pending, bool suppressing, bool rawKeyDown, bool inquiryOpen, bool expected)
+        {
+            Assert.Equal(expected, HoldPolicy.MayAsk(pending, suppressing, rawKeyDown, inquiryOpen));
+        }
+
+        [Fact]
+        public void A_quick_second_press_in_the_settle_window_keeps_the_question_pending_until_the_key_is_up()
+        {
+            var repeat = new HoldRepeat();
+            long now = 0;
+            repeat.Tick(now += Frame, false, true);
+            while (repeat.Tick(now += Frame, true, true) != HoldSignal.Begin)
+            {
+            }
+
+            repeat.Stop(); // the hold asks instead of running
+            repeat.Tick(now += Frame, false, true); // released
+            bool asked = false;
+            for (int i = 0; i < 10; i++)
+            {
+                bool rawDown = i < 6; // pressed again at once, held through the settle window and beyond
+                repeat.Tick(now += Frame, rawDown, true);
+                if (HoldPolicy.MayAsk(true, repeat.SuppressesVanillaConfirm, rawDown, false))
+                {
+                    asked = true;
+                    Assert.False(rawDown);
+                    break;
+                }
+            }
+
+            Assert.True(asked);
+        }
+
         [Fact]
         public void Hold_stop_codes_are_lower_case()
         {

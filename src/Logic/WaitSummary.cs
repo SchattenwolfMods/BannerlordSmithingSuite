@@ -77,6 +77,23 @@ namespace SmithingSuite.Logic
             }
         }
 
+        /// <summary>
+        /// Adds the work of a tick that threw: only counts are known then (no material snapshot), so the iron tiers stay
+        /// untouched. Adds nothing when no refine or smelt was done.
+        /// </summary>
+        public void AddCounts(int refined, int smelted, int staminaSpent)
+        {
+            if (refined <= 0 && smelted <= 0)
+            {
+                return;
+            }
+
+            _ticks++;
+            _refined += refined;
+            _smelted += smelted;
+            _staminaSpent += staminaSpent;
+        }
+
         public WaitSummaryData Snapshot()
         {
             return new WaitSummaryData(_refined, _smelted, _staminaSpent, _ironGain, _ticks);

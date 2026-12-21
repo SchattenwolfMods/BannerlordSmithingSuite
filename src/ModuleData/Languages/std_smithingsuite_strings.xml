@@ -5,8 +5,8 @@
   </tags>
   <strings>
     <string id="SmithingSuite_WaitSummary" text="While you waited, your smiths {WORK}, spending {STAMINA} stamina." />
-    <string id="SmithingSuite_WaitSummary_Refined" text="refined {REFINED} {?(REFINED &gt; 1)}bars{?}bar{\?}" />
-    <string id="SmithingSuite_WaitSummary_Tiers" text=" ({TIERS})" />
+    <string id="SmithingSuite_WaitSummary_Refined" text="refined {REFINED} {?(REFINED &gt; 1)}times{?}time{\?}" />
+    <string id="SmithingSuite_WaitSummary_Tiers" text="({TIERS})" />
     <string id="SmithingSuite_WaitSummary_Tier" text="Iron {TIER}: +{COUNT}" />
     <string id="SmithingSuite_WaitSummary_Smelted" text="smelted {SMELTED} {?(SMELTED &gt; 1)}weapons{?}weapon{\?}" />
     <string id="SmithingSuite_WaitSummary_And" text="{FIRST} and {SECOND}" />

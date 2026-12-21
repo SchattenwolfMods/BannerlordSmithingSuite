@@ -12,6 +12,15 @@ namespace SmithingSuite.Logic
         public int Smelted { get; private set; }
         public int Refined { get; private set; }
 
+        /// <summary>
+        /// Smelts, refines and stamina of the actions handed to <see cref="ActionsPerformed"/>, summed over all calls.
+        /// Used when a run throws: the run only reports the actions done so far through this hook (no report, no
+        /// material snapshot), so only these counts - no stamina before/after or material changes - are available.
+        /// </summary>
+        public int PerformedSmelted { get; private set; }
+        public int PerformedRefined { get; private set; }
+        public int PerformedStamina { get; private set; }
+
         /// <summary>The run report, when the run produced one (something was executed).</summary>
         public RunReport Report { get; private set; }
 
@@ -32,6 +41,16 @@ namespace SmithingSuite.Logic
         public void RefineSmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
         public void MaterialStockSnapshot(string label, MaterialStock stock) { }
         public void RefinePlanResult(RefinePlan plan, IReadOnlyList<SmithSnapshot> smiths) { }
-        public void ActionsPerformed(ProofActionLog actions) { }
+        public void ActionsPerformed(ProofActionLog actions)
+        {
+            if (actions == null)
+            {
+                return;
+            }
+
+            PerformedSmelted += actions.SmeltCount;
+            PerformedRefined += actions.RefineCount;
+            PerformedStamina += actions.StaminaSpent;
+        }
     }
 }

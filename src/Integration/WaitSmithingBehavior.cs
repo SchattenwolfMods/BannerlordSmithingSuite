@@ -42,6 +42,9 @@ namespace SmithingSuite.Integration
         private string _settlement = "?";
         private bool _errorLogged;
 
+        // The silent trace of the tick in flight; null once its outcome is committed. A throwing run leaves its done work here.
+        private WaitTrace _tickTrace;
+
         public WaitSmithingBehavior(ISmithingConnector connector)
         {
             _connector = connector;
@@ -89,23 +92,27 @@ namespace SmithingSuite.Integration
 
         private void OnHourlyTick()
         {
-            // Bridged on every tick like TravelStaminaBehavior: a toggle flipped in MCM mid-session must take effect now.
-            SmithingSuiteMcmSettings.Apply();
-
-            bool enabled = SmithingSuiteConfig.WaitSmithingEnabled;
-            if (!enabled && !HasPending)
-            {
-                return;
-            }
-
             try
             {
+                // Bridged on every tick like TravelStaminaBehavior: a toggle flipped in MCM mid-session must take effect now.
+                SmithingSuiteMcmSettings.Apply();
+
+                bool enabled = SmithingSuiteConfig.WaitSmithingEnabled;
+                if (!enabled && !HasPending)
+                {
+                    // No wait to report: stale skips must not leak into the next wait.
+                    _skips.Clear();
+                    return;
+                }
+
+                _tickTrace = null;
                 Tick(enabled);
                 _failSafe.RecordSuccess();
             }
             catch (Exception ex)
             {
                 // The party may already have changed by the actions done before the exception; the next tick re-plans from live state.
+                RecordWorkBeforeError();
                 bool nowDisabled = _failSafe.RecordFailure();
                 LogOnce("WaitSmithingBehavior: hourly smithing failed (logged once per campaign load): " + ex);
                 if (nowDisabled)
@@ -113,6 +120,39 @@ namespace SmithingSuite.Integration
                     SmithingLog.Error("WaitSmithingBehavior: " + WaitSmithing.MaxConsecutiveFailures
                         + " failures in a row - smithing while waiting is switched off until the next load.");
                 }
+            }
+        }
+
+        // Books what a throwing run had already executed (the trace hook of SmithingRun.Execute) into the summary, the
+        // counters and a WAIT line with stop=error. Only counts are known: no report, so no iron tiers and no material
+        // change; the stamina after is read live and the stamina before is derived (after + spent). Never throws.
+        private void RecordWorkBeforeError()
+        {
+            WaitTrace trace = _tickTrace;
+            _tickTrace = null;
+            if (trace == null || trace.PerformedRefined + trace.PerformedSmelted <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                _summary.AddCounts(trace.PerformedRefined, trace.PerformedSmelted, trace.PerformedStamina);
+                _ticks++;
+                _refined += trace.PerformedRefined;
+                _smelted += trace.PerformedSmelted;
+                _spent += trace.PerformedStamina;
+
+                int staminaAfter = TotalStamina(_connector.GetSmiths());
+                CampaignTime now = CampaignTime.Now;
+                WaitScope scope = SmithingSuiteConfig.WaitSmithingAlsoSmelt ? WaitScope.RefineAndSmelt : WaitScope.RefineOnly;
+                ProofLog.WaitTick(now.GetDayOfSeason + 1, (int)now.CurrentHourInDay, _settlement, scope,
+                    staminaAfter + trace.PerformedStamina, staminaAfter, trace.PerformedRefined, trace.PerformedSmelted,
+                    trace.PerformedStamina, null, null, 0, "error");
+            }
+            catch (Exception ex)
+            {
+                LogOnce("WaitSmithingBehavior: recording the work before the failure failed (logged once per campaign load): " + ex);
             }
         }
 
@@ -151,7 +191,16 @@ namespace SmithingSuite.Integration
             WaitGateDecision decision = WaitSmithingGate.Decide(ReadGate(true, _failSafe.IsDisabled));
             if (!decision.Run)
             {
-                _skips.Add(decision.Reason);
+                if (decision.Reason.EndsWait())
+                {
+                    // The wait is over or was left (an interrupted wait never selects wait_leave): report now.
+                    EndWait();
+                }
+                else
+                {
+                    _skips.Add(decision.Reason);
+                }
+
                 return;
             }
 
@@ -199,6 +248,7 @@ namespace SmithingSuite.Integration
 
             var floorConnector = new StaminaFloorConnector(_connector, SmithingSuiteConfig.WaitSmithingKeepStamina);
             var trace = new WaitTrace();
+            _tickTrace = trace;
             var watch = Stopwatch.StartNew();
 
             RunPreview preview = SmithingRun.Preview(floorConnector, options, trace, SmithingSession.ExcludedStacks);
@@ -212,7 +262,13 @@ namespace SmithingSuite.Integration
             RunOutcome outcome = SmithingRun.Execute(floorConnector, preview, options, trace, WaitSmithing.MaxActionsPerTick);
             watch.Stop();
 
-            if (outcome.IsStale || outcome.Report == null || outcome.Report.NothingHappened)
+            if (outcome.IsStale)
+            {
+                _skips.AddStale();
+                return;
+            }
+
+            if (outcome.Report == null || outcome.Report.NothingHappened)
             {
                 _skips.AddNothing();
                 return;
@@ -234,6 +290,7 @@ namespace SmithingSuite.Integration
                 return;
             }
 
+            _tickTrace = null; // committed below; an exception after this point must not book the work twice
             _summary.Add(outcome);
             _ticks++;
             _refined += refined;
@@ -261,19 +318,25 @@ namespace SmithingSuite.Integration
         // Ends the current wait: one green player message and one WAIT-END proof line, then back to a clean slate.
         private void EndWait()
         {
-            if (_summary.HasContent)
+            try
             {
-                _connector.Report(SummaryMessage(_summary.Snapshot()), ReportTone.Positive);
+                if (_summary.HasContent)
+                {
+                    _connector.Report(SummaryMessage(_summary.Snapshot()), ReportTone.Positive);
+                }
+
+                if (_ticks > 0)
+                {
+                    ProofLog.WaitEnd(_settlement, _ticks, _refined, _smelted, _spent, _skips.Format());
+                }
+            }
+            finally
+            {
+                // Also when Report throws: a stuck HasPending would throw again every hour.
                 _summary.Clear();
+                _skips.Clear();
+                ResetCounters();
             }
-
-            if (_ticks > 0)
-            {
-                ProofLog.WaitEnd(_settlement, _ticks, _refined, _smelted, _spent, _skips.Format());
-            }
-
-            _skips.Clear();
-            ResetCounters();
         }
 
         private void ResetCounters()
@@ -284,7 +347,7 @@ namespace SmithingSuite.Integration
             _spent = 0;
         }
 
-        // "While you waited, your smiths refined 41 bars (Iron 2: +9, Iron 3: +12) and smelted 12 weapons, spending 480 stamina."
+        // "While you waited, your smiths refined 41 times (Iron 2: +9, Iron 3: +12) and smelted 12 weapons, spending 480 stamina."
         // Clauses with a zero count are left out; only tiers with a positive gain are listed.
         internal static string SummaryMessage(WaitSummaryData data)
         {
@@ -304,12 +367,12 @@ namespace SmithingSuite.Integration
                     }
                 }
 
-                work = new TextObject("{=SmithingSuite_WaitSummary_Refined}refined {REFINED} {?(REFINED > 1)}bars{?}bar{\\?}", null)
+                work = new TextObject("{=SmithingSuite_WaitSummary_Refined}refined {REFINED} {?(REFINED > 1)}times{?}time{\\?}", null)
                     .SetTextVariable("REFINED", data.Refined)
                     .ToString();
                 if (tiers.Count > 0)
                 {
-                    work += new TextObject("{=SmithingSuite_WaitSummary_Tiers} ({TIERS})", null)
+                    work += " " + new TextObject("{=SmithingSuite_WaitSummary_Tiers}({TIERS})", null)
                         .SetTextVariable("TIERS", string.Join(", ", tiers))
                         .ToString();
                 }

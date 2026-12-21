@@ -372,6 +372,72 @@ namespace SmithingSuite.Tests
                 ProofFormat.WaitEnd(Ts, "Epicrotea", 8, 41, 12, 480, "off:2,nothing:5"));
         }
 
+        [Theory]
+        [InlineData(WaitSkipReason.NotWaiting, true)]
+        [InlineData(WaitSkipReason.NotInTown, true)]
+        [InlineData(WaitSkipReason.Screen, false)]
+        [InlineData(WaitSkipReason.CannotCraft, false)]
+        [InlineData(WaitSkipReason.Siege, false)]
+        [InlineData(WaitSkipReason.SelfDisabled, false)]
+        public void EndsWait_only_for_reasons_that_mean_the_wait_is_over(WaitSkipReason reason, bool ends)
+        {
+            Assert.Equal(ends, reason.EndsWait());
+        }
+
+        [Fact]
+        public void WaitTrace_accumulates_performed_actions_silently_over_calls()
+        {
+            var rig = RefineRig(stamina: 60);
+            var trace = new WaitTrace();
+            Assert.Equal(0, trace.PerformedRefined);
+
+            RunOutcome outcome = SmithingRun.Execute(rig, SmithingRun.Preview(rig, RefineOnly(), trace), RefineOnly(), trace);
+
+            Assert.Equal(10, trace.PerformedRefined);
+            Assert.Equal(0, trace.PerformedSmelted);
+            Assert.Equal(60, trace.PerformedStamina);
+            Assert.Equal(outcome.Report.Entries.Sum(e => e.Refined), trace.PerformedRefined);
+
+            var log = new ProofActionLog();
+            log.Add(Smith("a", 60), false, "Iron 2");
+            log.Add(Smith("a", 60), true, "Axe");
+            trace.ActionsPerformed(log);
+            trace.ActionsPerformed(null);
+            Assert.Equal(11, trace.PerformedRefined);
+            Assert.Equal(1, trace.PerformedSmelted);
+            Assert.Equal(60 + log.StaminaSpent, trace.PerformedStamina);
+        }
+
+        [Fact]
+        public void Summary_AddCounts_books_work_of_a_failed_tick_without_tiers()
+        {
+            var summary = new WaitSummary();
+            summary.AddCounts(0, 0, 0);
+            Assert.False(summary.HasContent);
+
+            summary.AddCounts(3, 1, 24);
+            WaitSummaryData data = summary.Snapshot();
+            Assert.True(summary.HasContent);
+            Assert.Equal(1, data.Ticks);
+            Assert.Equal(3, data.Refined);
+            Assert.Equal(1, data.Smelted);
+            Assert.Equal(24, data.StaminaSpent);
+            Assert.All(data.IronGainByTier, g => Assert.Equal(0, g));
+        }
+
+        [Fact]
+        public void SkipCounter_labels_stale_ticks_separately_after_nothing()
+        {
+            var counter = new WaitSkipCounter();
+            counter.AddStale();
+            counter.AddNothing();
+            counter.AddStale();
+
+            Assert.Equal("nothing:1,stale:2", counter.Format());
+            counter.Clear();
+            Assert.Equal("-", counter.Format());
+        }
+
         [Fact]
         public void SkipCounter_formats_in_fixed_order_and_dash_when_empty()
         {

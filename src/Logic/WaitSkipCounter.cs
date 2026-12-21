@@ -14,6 +14,7 @@ namespace SmithingSuite.Logic
 
         private readonly Dictionary<WaitSkipReason, int> _gate = new Dictionary<WaitSkipReason, int>();
         private int _nothing;
+        private int _stale;
 
         public void Add(WaitSkipReason reason)
         {
@@ -33,6 +34,12 @@ namespace SmithingSuite.Logic
             _nothing++;
         }
 
+        /// <summary>A tick whose plan went stale before it could run.</summary>
+        public void AddStale()
+        {
+            _stale++;
+        }
+
         public static string Code(WaitSkipReason reason)
         {
             switch (reason)
@@ -48,7 +55,7 @@ namespace SmithingSuite.Logic
             }
         }
 
-        /// <summary>Gate reasons in fixed order, then "nothing"; "-" when no skip was counted.</summary>
+        /// <summary>Gate reasons in fixed order, then "nothing", then "stale"; "-" when no skip was counted.</summary>
         public string Format()
         {
             var parts = new List<string>();
@@ -66,6 +73,11 @@ namespace SmithingSuite.Logic
                 parts.Add("nothing:" + _nothing.ToString(CultureInfo.InvariantCulture));
             }
 
+            if (_stale > 0)
+            {
+                parts.Add("stale:" + _stale.ToString(CultureInfo.InvariantCulture));
+            }
+
             return parts.Count == 0 ? "-" : string.Join(",", parts);
         }
 
@@ -73,6 +85,7 @@ namespace SmithingSuite.Logic
         {
             _gate.Clear();
             _nothing = 0;
+            _stale = 0;
         }
     }
 }

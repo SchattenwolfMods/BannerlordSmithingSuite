@@ -5,8 +5,8 @@
   </tags>
   <strings>
     <string id="SmithingSuite_WaitSummary" text="Während du gewartet hast, haben deine Schmiede {WORK} und dabei {STAMINA} Ausdauer verbraucht." />
-    <string id="SmithingSuite_WaitSummary_Refined" text="{REFINED} Barren veredelt" />
-    <string id="SmithingSuite_WaitSummary_Tiers" text=" ({TIERS})" />
+    <string id="SmithingSuite_WaitSummary_Refined" text="{REFINED}-mal veredelt" />
+    <string id="SmithingSuite_WaitSummary_Tiers" text="({TIERS})" />
     <string id="SmithingSuite_WaitSummary_Tier" text="Eisen {TIER}: +{COUNT}" />
     <string id="SmithingSuite_WaitSummary_Smelted" text="{SMELTED} {?(SMELTED &gt; 1)}Waffen{?}Waffe{\?} eingeschmolzen" />
     <string id="SmithingSuite_WaitSummary_And" text="{FIRST} und {SECOND}" />

@@ -13,6 +13,18 @@ namespace SmithingSuite.Logic
         SelfDisabled
     }
 
+    public static class WaitSkipReasonExtensions
+    {
+        /// <summary>
+        /// The reason means the wait is over or was left (not waiting / not in the town wait menu, not in a town), so the
+        /// pending summary must be reported now. Screen, CannotCraft, Siege, SelfDisabled are transient and keep the wait.
+        /// </summary>
+        public static bool EndsWait(this WaitSkipReason reason)
+        {
+            return reason == WaitSkipReason.NotWaiting || reason == WaitSkipReason.NotInTown;
+        }
+    }
+
     /// <summary>The engine facts the gate decides on, read by the behavior once per hourly tick. Immutable.</summary>
     public sealed class WaitGateInput
     {

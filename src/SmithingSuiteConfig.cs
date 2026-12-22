@@ -17,10 +17,10 @@ namespace SmithingSuite
         /// <summary>
         /// When true, <see cref="Integration.ProofLog"/> writes the proof lines (RUN, SMELT, REFINE, RUN-END, DAY,
         /// UI, SLIDER, ADVISOR): what is needed to show from the log that a feature worked. Independent of
-        /// <see cref="VerboseLogging"/>; errors and the session header are always written. Default ON until the
-        /// public release.
+        /// <see cref="VerboseLogging"/>; errors and the session header are always written. Default ON in dev and rig
+        /// builds, OFF in a public release build (<see cref="Logic.BuildDefaults.ProofLogDefault"/>).
         /// </summary>
-        public static bool ProofLog { get; set; } = true;
+        public static bool ProofLog { get; set; } = Logic.BuildDefaults.ProofLogDefault;
 
         /// <summary>
         /// When true, <see cref="Integration.SmithingLog"/> also posts short phase messages to

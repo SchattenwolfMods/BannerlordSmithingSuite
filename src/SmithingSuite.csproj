@@ -37,6 +37,11 @@
     <ErrorReport>prompt</ErrorReport>
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
+  <!-- Public release builds (-p:PublicRelease=true, see tools/package.ps1): all optional logging defaults to OFF
+       (Logic/BuildDefaults.cs). Placed after the configuration groups so their constants are kept. -->
+  <PropertyGroup Condition="'$(PublicRelease)' == 'true'">
+    <DefineConstants>$(DefineConstants);PUBLIC_RELEASE</DefineConstants>
+  </PropertyGroup>
   <!-- Debug configuration: start Bannerlord with this module enabled when debugging. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <StartAction>Program</StartAction>
@@ -122,6 +127,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Logic\BuildDefaults.cs" />
     <Compile Include="Logic\LogMarkers.cs" />
     <Compile Include="Logic\BulkRepeat.cs" />
     <Compile Include="Logic\BulkReserve.cs" />

@@ -173,6 +173,14 @@ namespace SmithingSuite.Scenarios
                     "clicking AdvisorContextButton flips the mounted context, a second click restores it",
                     "before " + mountedBefore + ", flipped " + mountedFlipped + ", after " + mixin.AdvisorIsMounted + "; " + toggled.Note + " / " + toggledBack.Note);
 
+                // T-0620: a size-only change (vanilla's slider property) must re-rate the design; the blade stays at
+                // +10 so the suggest line's seed has to carry 110 (checked in CheckProofLog).
+                string axesAtDefaultSize = AxesOf(mixin);
+                design.BladeSize = 10;
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("size.slider-rerates", AxesOf(mixin) != axesAtDefaultSize, "advisor axis values change after a blade size change",
+                    "before " + axesAtDefaultSize + " / after " + AxesOf(mixin));
+
                 // The suggestion: runs the optimizer on the real engine, may take a moment.
                 var suggested = new ClickResult();
                 foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, suggested))
@@ -658,6 +666,12 @@ namespace SmithingSuite.Scenarios
                 && int.TryParse(found.Field("evals"), out evals) && evals > 0 && (found.Field("budget_exhausted") == "yes" || found.Field("budget_exhausted") == "no");
             ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest best_found=yes with score, evals > 0 and budget_exhausted",
                 found == null ? "no best_found=yes line (" + suggests.Count + " suggest lines)" : found.Raw);
+
+            ProofLine rated = advisor.FirstOrDefault(l => l.Has("action", "rate") && (l.Field("blade") ?? string.Empty).EndsWith("@110", StringComparison.Ordinal));
+            ctx.Check("proof.advisor-rate-size", rated != null, "ADVISOR action=rate with the blade at @110 after the size change",
+                rated == null ? "no such line" : rated.Raw);
+            ctx.Check("proof.advisor-seed-size", found != null && (found.Field("seed") ?? string.Empty).Contains("@110"),
+                "the suggest line's seed carries the changed size @110", found == null ? "no suggest line" : found.Raw);
 
             ProofLine applied = advisor.FirstOrDefault(l => l.Has("action", "apply") && l.Has("result", "ok"));
             int pieces;

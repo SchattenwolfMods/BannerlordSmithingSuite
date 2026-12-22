@@ -70,7 +70,7 @@
     <string id="SmithingSuite_Advisor_Axis_SaleValue" text="Sale Value" />
 
     <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Best mode: {MODE}, {RAW_DAMAGE} {DAMAGE_TYPE} damage.&#10;Light armour ({ARMOUR_LIGHT}): {EFFECTIVE_LIGHT} effective&#10;Medium armour ({ARMOUR_MEDIUM}, scored): {EFFECTIVE_MEDIUM} effective&#10;Heavy armour ({ARMOUR_HEAVY}): {EFFECTIVE_HEAVY} effective" />
-    <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="{MODE} speed is {SPEED} - the mode reported here is the one chosen above because it penetrates better at medium armour." />
+    <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="{MODE} speed is {SPEED} - shown for the mode with the best damage against medium armour." />
     <string id="SmithingSuite_Advisor_Reason_Reach" text="Weapon length is {LENGTH} - more reach means hitting the opponent before they can hit back." />
     <string id="SmithingSuite_Advisor_Reason_Handling" text="Handling is {HANDLING} - how quickly the weapon can be redirected between attacks." />
     <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Sells for {GOLD} gold. Not part of the combat score." />

@@ -66,7 +66,7 @@
     <string id="SmithingSuite_Advisor_Axis_Handling" text="Handhabung" />
     <string id="SmithingSuite_Advisor_Axis_SaleValue" text="Verkaufswert" />
     <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Bester Modus: {MODE}, {RAW_DAMAGE} {DAMAGE_TYPE}-Schaden.&#10;Leichte Rüstung ({ARMOUR_LIGHT}): {EFFECTIVE_LIGHT} effektiv&#10;Mittlere Rüstung ({ARMOUR_MEDIUM}, gewertet): {EFFECTIVE_MEDIUM} effektiv&#10;Schwere Rüstung ({ARMOUR_HEAVY}): {EFFECTIVE_HEAVY} effektiv" />
-    <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="Die Geschwindigkeit im Modus {MODE} beträgt {SPEED} - gezeigt wird der oben gewählte Modus, weil er mittlere Rüstung besser durchdringt." />
+    <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="Die Geschwindigkeit im Modus {MODE} beträgt {SPEED} - gezeigt wird der Modus mit dem höchsten Schaden gegen mittlere Rüstung." />
     <string id="SmithingSuite_Advisor_Reason_Reach" text="Die Waffenlänge beträgt {LENGTH} - mehr Reichweite heißt, den Gegner zu treffen, bevor er zurückschlagen kann." />
     <string id="SmithingSuite_Advisor_Reason_Handling" text="Die Handhabung beträgt {HANDLING} - wie schnell sich die Waffe zwischen Angriffen umlenken lässt." />
     <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Verkauft sich für {GOLD} Gold. Zählt nicht zur Kampfwertung." />

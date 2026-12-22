@@ -255,9 +255,8 @@ namespace SmithingSuite.UI
         private static string AttackSpeedReason(AxisReason reason)
         {
             var text = new TextObject(
-                "{=SmithingSuite_Advisor_Reason_AttackSpeed}{MODE} speed is {SPEED} - the mode "
-                + "reported here is the one chosen above because it penetrates better at medium "
-                + "armour.", null);
+                "{=SmithingSuite_Advisor_Reason_AttackSpeed}{MODE} speed is {SPEED} - shown for the "
+                + "mode with the best damage against medium armour.", null);
             text.SetTextVariable("MODE", ModeWord(reason.Mode));
             text.SetTextVariable("SPEED", Whole(reason.Stat));
             return text.ToString();

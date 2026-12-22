@@ -1494,10 +1494,6 @@ namespace SmithingSuite.UI
     /// One scored axis row in the advisor popup. A plain <see cref="ViewModel"/> (not the mixin
     /// itself) because <see cref="MBBindingList{T}"/> item templates bind against real view-model
     /// instances - one per <see cref="WeaponScore.Axes"/> entry, rebuilt whenever the design changes.
-    ///
-    /// The two hover commands are handled here rather than through a <c>..\..\</c> parent path in the
-    /// prefab (which vanilla does use, but which silently breaks the moment the row's nesting depth
-    /// changes) and are forwarded to the mixin through callbacks handed in at construction.
     /// </summary>
     public sealed class AdvisorAxisItemVM : ViewModel
     {

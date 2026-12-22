@@ -15,9 +15,9 @@ namespace SmithingSuite.Tests
     public class McmLocalizationIdTests
     {
         private static readonly Regex Id = new Regex(@"^\{=\w+\}", RegexOptions.Compiled);
-        private static readonly Regex SettingName = new Regex("\\[SettingProperty(?!Group)\\w*\\(\\s*(?<arg>\"(?:[^\"\\\\]|\\\\.)*\"|[^,)]+)", RegexOptions.Compiled);
+        private static readonly Regex SettingName = new Regex("\\bSettingProperty(?!Group)\\w*\\(\\s*(?<arg>\"(?:[^\"\\\\]|\\\\.)*\"|[^,)]+)", RegexOptions.Compiled);
         private static readonly Regex Hint = new Regex("HintText\\s*=\\s*(?<arg>\"(?:[^\"\\\\]|\\\\.)*\"|[^,)]+)", RegexOptions.Compiled);
-        private static readonly Regex Group = new Regex("\\[SettingPropertyGroup\\(\\s*(?<arg>\"(?:[^\"\\\\]|\\\\.)*\"|[^,)]+)", RegexOptions.Compiled);
+        private static readonly Regex Group = new Regex("\\bSettingPropertyGroup\\(\\s*(?<arg>\"(?:[^\"\\\\]|\\\\.)*\"|[^,)]+)", RegexOptions.Compiled);
         private static readonly Regex Constant = new Regex("const\\s+string\\s+(?<name>\\w+)\\s*=\\s*(?<arg>\"(?:[^\"\\\\]|\\\\.)*\")", RegexOptions.Compiled);
 
         private static string Source()

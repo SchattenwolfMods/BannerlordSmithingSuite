@@ -39,7 +39,7 @@ The UI looks as if TaleWorlds built it: same frames, fonts, colours, sprites.
 
   | Need | Vanilla name (file) |
   |---|---|
-  | Mid-size window | sprite `StdAssets\Popup\canvas` + `canvas_gradient`, border brush `Popup.Frame` (`Native\GUI\Brushes\Popup.xml`); good example: SmithingSuite `src/UI/Prefabs/AdvisorPopup.xml` |
+  | Mid-size window | sprite `StdAssets\Popup\canvas` + `canvas_gradient`, frame `Sprite="frame_9"` extended 18 on all sides; good example: SmithingSuite `src/UI/Prefabs/AdvisorPopup.xml` |
   | Full-screen panel | `Standard.TopPanel` + `Standard.DialogCloseButtons` (as `SandBox\GUI\Prefabs\Clan\ClanScreen.xml`) |
   | Title | `Popup.Title.Text` or `Clan.NameTitle.Text` |
   | Section header | `Clan.Subtitle.Text`, `InventoryHeaderFontBrush` |
@@ -174,3 +174,16 @@ A window is done only when someone has seen it in the running game.
   screenshots of third-party mods.
 - Checkable: the rig job (or the maintainer's screenshot) for the reviewed commit exists, with filled and empty state per
   window, and the `design-reviewer` report references it.
+
+## 11. Spacing and proportions
+
+White space is part of the native look.
+
+- Side margin of popups: 30.
+- Text padding inside cards: at least 12.
+- Gap between buttons: at least 10 (also between a stat label and its bar).
+- Data rows: at least 36 high, 59 with an image.
+- Character portraits: width/height 1.36 to 1.50.
+- Item images: width/height 2.0 to 2.2.
+- Window frame: sprite `frame_9` with `ExtendLeft/Top/Right/Bottom="18"`.
+- Checkable: the prefab values meet these numbers; on the screenshot no text touches a border and no two controls touch.

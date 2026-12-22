@@ -236,11 +236,10 @@ namespace SmithingSuite.UI
         private static string EffectiveDamageReason(AxisReason reason)
         {
             var text = new TextObject(
-                "{=SmithingSuite_Advisor_Reason_EffectiveDamage}Best mode is {MODE} ({RAW_DAMAGE} "
-                + "{DAMAGE_TYPE} dmg): {EFFECTIVE_LIGHT} effective dmg vs light armour "
-                + "({ARMOUR_LIGHT}), {EFFECTIVE_MEDIUM} vs medium armour ({ARMOUR_MEDIUM}, the "
-                + "score's baseline), {EFFECTIVE_HEAVY} vs heavy armour ({ARMOUR_HEAVY}) - computed "
-                + "via the engine's verified armour formula, never the raw damage number.", null);
+                "{=SmithingSuite_Advisor_Reason_EffectiveDamage}Best mode: {MODE}, {RAW_DAMAGE} {DAMAGE_TYPE} damage.\n"
+                + "Light armour ({ARMOUR_LIGHT}): {EFFECTIVE_LIGHT} effective\n"
+                + "Medium armour ({ARMOUR_MEDIUM}, scored): {EFFECTIVE_MEDIUM} effective\n"
+                + "Heavy armour ({ARMOUR_HEAVY}): {EFFECTIVE_HEAVY} effective", null);
             text.SetTextVariable("MODE", ModeWord(reason.Mode));
             text.SetTextVariable("RAW_DAMAGE", Whole(reason.RawDamage));
             text.SetTextVariable("DAMAGE_TYPE", DamageTypeWord(reason.DamageType));
@@ -285,9 +284,7 @@ namespace SmithingSuite.UI
         private static string SaleValueReason(AxisReason reason)
         {
             var text = new TextObject(
-                "{=SmithingSuite_Advisor_Reason_SaleValue}Sells for {GOLD} gold - kept as its own "
-                + "axis, never folded into the combat score, because a good fighter and a good "
-                + "earner are not always the same weapon.", null);
+                "{=SmithingSuite_Advisor_Reason_SaleValue}Sells for {GOLD} gold. Not part of the combat score.", null);
             text.SetTextVariable("GOLD", Gold(reason.Stat));
             return text.ToString();
         }
@@ -297,14 +294,19 @@ namespace SmithingSuite.UI
         public static string Verdict(VerdictData verdict)
         {
             var text = new TextObject(
-                "{=SmithingSuite_Advisor_Verdict}Combat score ({CONTEXT}): {COMBAT_TOTAL} - sale "
-                + "value {GOLD} gold. Axes below explain why.", null);
+                "{=SmithingSuite_Advisor_Verdict}Combat score ({CONTEXT}): {COMBAT_TOTAL}", null);
             text.SetTextVariable("CONTEXT", ContextWord(verdict.Context));
             text.SetTextVariable("COMBAT_TOTAL", Whole(verdict.CombatTotal));
-            text.SetTextVariable("GOLD", Gold(verdict.SaleValue));
             return text.ToString();
         }
 
+        /// <summary>The line under the verdict: where the reasons are.</summary>
+        public static string VerdictDetail
+        {
+            get { return Localized("{=SmithingSuite_Advisor_VerdictDetail}Point at a row to see why."); }
+        }
+
+        /// <summary>The headline of a search result: the suggested pieces, or why there are none.</summary>
         public static string Suggestion(SuggestionData suggestion)
         {
             if (suggestion.Key == AdvisorSuggestionKey.NoImprovement)
@@ -323,12 +325,24 @@ namespace SmithingSuite.UI
                 return refusal.ToString();
             }
 
+            var text = new TextObject("{=SmithingSuite_Advisor_Suggestion}Suggested: {PIECES}.", null);
+            text.SetTextVariable("PIECES", PieceList(suggestion.Pieces));
+            return text.ToString();
+        }
+
+        /// <summary>The numbers of a suggested design; empty when the search suggests nothing.</summary>
+        public static string SuggestionDetail(SuggestionData suggestion)
+        {
+            if (suggestion.Key != AdvisorSuggestionKey.Suggestion)
+            {
+                return string.Empty;
+            }
+
             var text = new TextObject(
-                "{=SmithingSuite_Advisor_Suggestion}Suggested: {PIECES} -> combat score "
-                + "{COMBAT_TOTAL}, sale value {GOLD} gold, difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}.", null);
+                "{=SmithingSuite_Advisor_SuggestionResult}Combat score {COMBAT_TOTAL}, sale value {GOLD} gold, "
+                + "difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}.", null);
             text.SetTextVariable("DIFFICULTY", suggestion.Difficulty.ToString());
             text.SetTextVariable("SKILL", suggestion.Skill.ToString());
-            text.SetTextVariable("PIECES", PieceList(suggestion.Pieces));
             text.SetTextVariable("COMBAT_TOTAL", Whole(suggestion.CombatTotal));
             text.SetTextVariable("GOLD", Gold(suggestion.SaleValue));
             // The separating space is concatenated OUTSIDE the localised literal: a "{=id}" value
@@ -345,10 +359,12 @@ namespace SmithingSuite.UI
             return string.Join(", ", pieces.Select(RenderPiece));
         }
 
+        /// <summary>One piece; its size is named only when it is not the normal 100 %.</summary>
         private static string RenderPiece(SuggestionPiece piece)
         {
-            var text = new TextObject(
-                "{=SmithingSuite_Advisor_SuggestionPiece}{PIECE_KIND} {PIECE_NAME} @{SCALE}%", null);
+            var text = new TextObject(piece.ScalePercentage == 100
+                ? "{=SmithingSuite_Advisor_SuggestionPiece}{PIECE_KIND} {PIECE_NAME}"
+                : "{=SmithingSuite_Advisor_SuggestionPieceScaled}{PIECE_KIND} {PIECE_NAME} ({SCALE}%)", null);
             text.SetTextVariable("PIECE_KIND", PieceKindWord(piece.Kind));
             // Display name, id when the engine gave none (SuggestionPiece.ShownName).
             text.SetTextVariable("PIECE_NAME", piece.ShownName);

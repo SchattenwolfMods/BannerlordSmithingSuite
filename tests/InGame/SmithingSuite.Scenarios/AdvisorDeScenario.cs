@@ -176,15 +176,15 @@ namespace SmithingSuite.Scenarios
 
                 // Effective Damage is the first axis. The hover is raised on the row's view model, so no mouse is needed.
                 AdvisorAxisItemVM damageRow = mixin.AdvisorAxes.FirstOrDefault();
-                damageRow?.ExecuteHoverAxis();
-                yield return ScenarioStep.Ticks(3);
-                ctx.Check("de.damage-reason", damageRow != null && mixin.AdvisorExplanationText == damageRow.Reason,
-                    "explanation block shows the Effective Damage reason", "'" + mixin.AdvisorExplanationText + "'");
+                damageRow?.Hint.ExecuteBeginHint();
+                yield return ScenarioStep.Ticks(10);
+                ctx.Check("de.damage-reason", damageRow != null && !string.IsNullOrEmpty(damageRow.Reason),
+                    "the Effective Damage row has a reason for its hover hint", "'" + damageRow?.Reason + "'");
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-popup-de"))
                 {
                     yield return step;
                 }
-                damageRow?.ExecuteUnhoverAxis();
+                damageRow?.Hint.ExecuteEndHint();
 
                 var footerClosed = new ClickResult();
                 foreach (ScenarioStep step in CraftingEntry.Press(root, "AdvisorFooterCloseButton", true, footerClosed))
@@ -197,9 +197,33 @@ namespace SmithingSuite.Scenarios
                     "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
 
                 craftingVm.ExecuteCancel();
-                for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is TaleWorlds.CampaignSystem.GameState.MapState); tick++)
+                foreach (ScenarioStep step in WaitForMap())
                 {
-                    yield return ScenarioStep.Ticks(1);
+                    yield return step;
+                }
+
+                // Both languages again at 32:9 (2560x720 has the UI units of 5120x1440). Kept in this small suite
+                // because the main one is at the screenshot cap.
+                using (DisplaySession display = ctx.Display())
+                {
+                    foreach (ScenarioStep step in display.Switch(2560, 720))
+                    {
+                        yield return step;
+                    }
+
+                    foreach (string language in new[] { GermanId, originalLanguage })
+                    {
+                        MBTextManager.ChangeLanguage(language);
+                        foreach (ScenarioStep step in Shoot32x9(ctx, template, language == GermanId ? "de" : "en"))
+                        {
+                            yield return step;
+                        }
+                    }
+
+                    foreach (ScenarioStep step in display.Restore())
+                    {
+                        yield return step;
+                    }
                 }
 
                 foreach (ScenarioStep step in TownFixture.LeaveTown())
@@ -226,6 +250,65 @@ namespace SmithingSuite.Scenarios
                     ctx.Check("restore.language", restored && MBTextManager.ActiveTextLanguage == originalLanguage,
                         "active language back to " + originalLanguage, restored + ", active = " + MBTextManager.ActiveTextLanguage);
                 });
+            }
+        }
+
+        private static IEnumerable<ScenarioStep> WaitForMap()
+        {
+            for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is TaleWorlds.CampaignSystem.GameState.MapState); tick++)
+            {
+                yield return ScenarioStep.Ticks(1);
+            }
+        }
+
+        /// <summary>Opens the advisor on a suggestion, checks it stays inside its frame and takes one screenshot.</summary>
+        private static IEnumerable<ScenarioStep> Shoot32x9(IScenarioContext ctx, CraftingTemplate template, string tag)
+        {
+            CraftingHelper.OpenCrafting(template);
+            CraftingVM craftingVm = null;
+            WeaponDesignAdvisorMixin mixin = null;
+            for (int tick = 0; tick < WaitTicks && mixin == null; tick++)
+            {
+                yield return ScenarioStep.Ticks(1);
+                craftingVm = AdvisorApplyScenario.DataSource(ScreenManager.TopScreen);
+                mixin = craftingVm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(craftingVm.WeaponDesign);
+                if (mixin != null && mixin.AdvisorAxes.Count == 0)
+                {
+                    mixin = null;
+                }
+            }
+
+            Widget root = mixin == null ? null : AdvisorApplyScenario.FindRoot(ScreenManager.TopScreen);
+            ctx.Check("32x9.screen-" + tag, root != null, "crafting screen with the advisor at 32:9", root != null ? "ok" : "not ready");
+            if (root == null)
+            {
+                yield break;
+            }
+
+            foreach (string button in new[] { "SmithingSuiteAdvisorButton", "AdvisorSuggestButton" })
+            {
+                var click = new ClickResult();
+                foreach (ScenarioStep step in CraftingEntry.Press(root, button, true, click))
+                {
+                    yield return step;
+                }
+
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("32x9." + button + "-" + tag, click.Clicked, button + " clicked", click.Note);
+            }
+
+            yield return ScenarioStep.Ticks(WaitTicks);
+            GeometryChecks.CheckInside(ctx, "geometry.advisor-32x9-" + tag, root.FindChild("AdvisorPopupContainer", true));
+            foreach (ScenarioStep step in ctx.Screenshot("advisor-32x9-" + tag))
+            {
+                yield return step;
+            }
+
+            mixin.ExecuteCloseAdvisorFooter();
+            craftingVm.ExecuteCancel();
+            foreach (ScenarioStep step in WaitForMap())
+            {
+                yield return step;
             }
         }
     }

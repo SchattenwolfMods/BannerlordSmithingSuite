@@ -69,18 +69,21 @@
     <string id="SmithingSuite_Advisor_Axis_Handling" text="Handling" />
     <string id="SmithingSuite_Advisor_Axis_SaleValue" text="Sale Value" />
 
-    <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Best mode is {MODE} ({RAW_DAMAGE} {DAMAGE_TYPE} dmg): {EFFECTIVE_LIGHT} effective dmg vs light armour ({ARMOUR_LIGHT}), {EFFECTIVE_MEDIUM} vs medium armour ({ARMOUR_MEDIUM}, the score's baseline), {EFFECTIVE_HEAVY} vs heavy armour ({ARMOUR_HEAVY}) - computed via the engine's verified armour formula, never the raw damage number." />
+    <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Best mode: {MODE}, {RAW_DAMAGE} {DAMAGE_TYPE} damage.&#10;Light armour ({ARMOUR_LIGHT}): {EFFECTIVE_LIGHT} effective&#10;Medium armour ({ARMOUR_MEDIUM}, scored): {EFFECTIVE_MEDIUM} effective&#10;Heavy armour ({ARMOUR_HEAVY}): {EFFECTIVE_HEAVY} effective" />
     <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="{MODE} speed is {SPEED} - the mode reported here is the one chosen above because it penetrates better at medium armour." />
     <string id="SmithingSuite_Advisor_Reason_Reach" text="Weapon length is {LENGTH} - more reach means hitting the opponent before they can hit back." />
     <string id="SmithingSuite_Advisor_Reason_Handling" text="Handling is {HANDLING} - how quickly the weapon can be redirected between attacks." />
-    <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Sells for {GOLD} gold - kept as its own axis, never folded into the combat score, because a good fighter and a good earner are not always the same weapon." />
+    <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Sells for {GOLD} gold. Not part of the combat score." />
 
-    <string id="SmithingSuite_Advisor_Verdict" text="Combat score ({CONTEXT}): {COMBAT_TOTAL} - sale value {GOLD} gold. Axes below explain why." />
+    <string id="SmithingSuite_Advisor_Verdict" text="Combat score ({CONTEXT}): {COMBAT_TOTAL}" />
+    <string id="SmithingSuite_Advisor_VerdictDetail" text="Point at a row to see why." />
     <string id="SmithingSuite_Advisor_NoImprovement" text="No craftable improvement was found within the current smithing skill and unlocked parts." />
     <string id="SmithingSuite_Advisor_NoDesignWithinSkill" text="No design from your unlocked parts is within this smith's crafting skill ({SKILL}) - pick another smith or unlock easier parts." />
-    <string id="SmithingSuite_Advisor_Suggestion" text="Suggested: {PIECES} -&gt; combat score {COMBAT_TOTAL}, sale value {GOLD} gold, difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}." />
+    <string id="SmithingSuite_Advisor_Suggestion" text="Suggested: {PIECES}." />
+    <string id="SmithingSuite_Advisor_SuggestionResult" text="Combat score {COMBAT_TOTAL}, sale value {GOLD} gold, difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_BudgetExhausted" text="(search budget exhausted - best found so far)" />
-    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME} @{SCALE}%" />
+    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME}" />
+    <string id="SmithingSuite_Advisor_SuggestionPieceScaled" text="{PIECE_KIND} {PIECE_NAME} ({SCALE}%)" />
 
     <string id="SmithingSuite_Advisor_Piece_Blade" text="Blade" />
     <string id="SmithingSuite_Advisor_Piece_Guard" text="Guard" />

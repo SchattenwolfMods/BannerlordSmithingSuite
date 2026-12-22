@@ -98,14 +98,9 @@ namespace SmithingSuite.UI
         // type, so comparing it on every refresh allocates nothing.
         private DesignFingerprint _lastDesign;
 
-        // What the single explanation block falls back to when the pointer is not over any axis row.
-        // Held separately from AdvisorExplanationText so that un-hovering an axis restores whatever
-        // was last shown - the verdict, or the suggestion if a search has since produced one -
-        // instead of silently discarding it.
-        private string _baseExplanation;
-
         private bool _advisorIsPopupOpen;
         private string _advisorExplanationText = string.Empty;
+        private string _advisorDetailText = string.Empty;
         private MBBindingList<AdvisorAxisItemVM> _advisorAxes;
         private bool _advisorIsBusy;
         private bool _advisorIsSuggestButtonEnabled = true;
@@ -158,8 +153,7 @@ namespace SmithingSuite.UI
             AdvisorTitleText = AdvisorTextRenderer.Title;
             AdvisorSuggestButtonText = AdvisorTextRenderer.SuggestButton;
             _advisorContextButtonText = AdvisorTextRenderer.ContextButtonLabel(MountedContext.OnFoot);
-            _baseExplanation = AdvisorTextRenderer.NoDesign;
-            _advisorExplanationText = _baseExplanation;
+            _advisorExplanationText = AdvisorTextRenderer.NoDesign;
 
             // Hints are built once and reused: BasicTooltipViewModel takes a delegate that the
             // tooltip system calls at hover time, so a single instance per button stays correct even
@@ -351,10 +345,7 @@ namespace SmithingSuite.UI
             }
         }
 
-        /// <summary>
-        /// The single explanation block under the axis rows: the verdict (or the latest suggestion)
-        /// by default, and the hovered axis's reason for as long as the pointer stays on that row.
-        /// </summary>
+        /// <summary>The headline under the axis rows: the verdict, the latest suggestion or a status message.</summary>
         [DataSourceProperty]
         public string AdvisorExplanationText
         {
@@ -364,6 +355,21 @@ namespace SmithingSuite.UI
                 if (value != _advisorExplanationText)
                 {
                     _advisorExplanationText = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>The second line under the headline (the suggestion's numbers), empty for plain messages.</summary>
+        [DataSourceProperty]
+        public string AdvisorDetailText
+        {
+            get { return _advisorDetailText; }
+            set
+            {
+                if (value != _advisorDetailText)
+                {
+                    _advisorDetailText = value;
                     OnPropertyChanged();
                 }
             }
@@ -623,7 +629,7 @@ namespace SmithingSuite.UI
                 string templateId = crafting?.CurrentCraftingTemplate?.StringId;
                 if (string.IsNullOrEmpty(templateId))
                 {
-                    SetBaseExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
+                    SetExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
                     ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no crafting");
                     return;
                 }
@@ -631,7 +637,7 @@ namespace SmithingSuite.UI
                 PieceCatalogue catalogue = BuildCatalogue(vm, templateId);
                 if (catalogue.AvailablePieces.Count == 0)
                 {
-                    SetBaseExplanation(AdvisorTextRenderer.NoUnlockedPieces);
+                    SetExplanation(AdvisorTextRenderer.NoUnlockedPieces);
                     ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no unlocked pieces");
                     return;
                 }
@@ -664,7 +670,7 @@ namespace SmithingSuite.UI
                 LogIfAbortedOnTime(result, searchClock.ElapsedMilliseconds, timeBudgetMs, evaluationBudget);
 
                 SuggestionData described = DescribeSuggestion(result, skill);
-                SetBaseExplanation(AdvisorTextRenderer.Suggestion(described));
+                SetExplanation(AdvisorTextRenderer.Suggestion(described), AdvisorTextRenderer.SuggestionDetail(described));
                 // Only a verified, legal design may ever be applied (FINDING 1): a refusal clears it.
                 _lastSuggestion = described.Key == AdvisorSuggestionKey.Suggestion ? result.Best : null;
                 _lastSuggestionSmithId = CurrentSmithId();
@@ -715,7 +721,7 @@ namespace SmithingSuite.UI
                 {
                     // A click can arrive on a stale enabled button (e.g. the smith changed): say why
                     // nothing happens instead of ignoring it silently.
-                    SetBaseExplanation(AdvisorTextRenderer.ApplyHint(plan.Availability));
+                    SetExplanation(AdvisorTextRenderer.ApplyHint(plan.Availability));
                     ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "denied", "reason", plan.Availability.ToString());
                     return;
                 }
@@ -794,7 +800,7 @@ namespace SmithingSuite.UI
                         + postEx.GetType().Name + ": " + postEx.Message);
                     try
                     {
-                        SetBaseExplanation(AdvisorTextRenderer.ApplyDoneStaleDisplay);
+                        SetExplanation(AdvisorTextRenderer.ApplyDoneStaleDisplay);
                     }
                     catch (Exception textEx)
                     {
@@ -970,7 +976,7 @@ namespace SmithingSuite.UI
                 // Score whatever is on screen NOW, so a later RefreshItem sees no change and cannot
                 // replace the failure message with a verdict.
                 RefreshFromCurrentItem(force: false);
-                SetBaseExplanation(designRestored ? AdvisorTextRenderer.ApplyFailed
+                SetExplanation(designRestored ? AdvisorTextRenderer.ApplyFailed
                     : undoBaseline ? AdvisorTextRenderer.ApplyFailedNotRestored : AdvisorTextRenderer.ApplyFailedNoUndo);
                 UpdateApplyState();
             }
@@ -1040,40 +1046,6 @@ namespace SmithingSuite.UI
             return piece == null || !element.IsValid
                 ? default(SlotPiece)
                 : new SlotPiece(piece.StringId, piece.PieceTier, element.ScalePercentage);
-        }
-
-        /// <summary>
-        /// Called from an axis row's hover catcher (via <see cref="AdvisorAxisItemVM"/>) to swap the
-        /// single explanation block to that axis's reason. Hover is a per-frame-ish event on the
-        /// render thread, so this does nothing but assign a string.
-        /// </summary>
-        private void ShowAxisReason(AdvisorAxisItemVM axis)
-        {
-            try
-            {
-                if (axis != null)
-                {
-                    AdvisorExplanationText = axis.Reason;
-                }
-            }
-            catch (Exception ex)
-            {
-                AdvisorIsPopupOpen = false;
-                LogFailureOnce(ex);
-            }
-        }
-
-        private void RestoreBaseExplanation()
-        {
-            try
-            {
-                AdvisorExplanationText = _baseExplanation;
-            }
-            catch (Exception ex)
-            {
-                AdvisorIsPopupOpen = false;
-                LogFailureOnce(ex);
-            }
         }
 
         /// <summary>
@@ -1180,7 +1152,7 @@ namespace SmithingSuite.UI
                 UpdateAxes(score, crafting);
                 // The design (or context) changed - any previously computed suggestion no longer
                 // describes what is on screen, so the explanation falls back to the fresh verdict.
-                SetBaseExplanation(AdvisorTextRenderer.Verdict(BuildVerdict(score, context)));
+                SetExplanation(AdvisorTextRenderer.Verdict(BuildVerdict(score, context)), AdvisorTextRenderer.VerdictDetail);
 
                 if (!_hasLoggedFirstSuccess)
                 {
@@ -1304,9 +1276,7 @@ namespace SmithingSuite.UI
                     AdvisorTextRenderer.AxisName(axis.Kind),
                     AdvisorTextRenderer.AxisValue(axis.Kind, axis.Value),
                     AdvisorTextRenderer.Reason(axis.Reason),
-                    fillRatio,
-                    ShowAxisReason,
-                    RestoreBaseExplanation));
+                    fillRatio));
             }
         }
 
@@ -1412,10 +1382,10 @@ namespace SmithingSuite.UI
             return ratio > 1f ? 1f : ratio;
         }
 
-        private void SetBaseExplanation(string text)
+        private void SetExplanation(string text, string detail = "")
         {
-            _baseExplanation = text;
             AdvisorExplanationText = text;
+            AdvisorDetailText = detail;
         }
 
         /// <summary>
@@ -1531,22 +1501,28 @@ namespace SmithingSuite.UI
     /// </summary>
     public sealed class AdvisorAxisItemVM : ViewModel
     {
-        private readonly Action<AdvisorAxisItemVM> _onHoverBegin;
-        private readonly Action _onHoverEnd;
         private string _name;
         private string _valueText;
         private string _reason;
         private float _fillRatio;
 
-        public AdvisorAxisItemVM(string name, string valueText, string reason, float fillRatio,
-            Action<AdvisorAxisItemVM> onHoverBegin, Action onHoverEnd)
+        private readonly BasicTooltipViewModel _hint;
+
+        public AdvisorAxisItemVM(string name, string valueText, string reason, float fillRatio)
         {
             _name = name;
             _valueText = valueText;
             _reason = reason;
             _fillRatio = fillRatio;
-            _onHoverBegin = onHoverBegin;
-            _onHoverEnd = onHoverEnd;
+            // Evaluated at hover time, so the tooltip always shows the current reason.
+            _hint = new BasicTooltipViewModel(() => _reason);
+        }
+
+        /// <summary>The row's tooltip: why this axis has this value.</summary>
+        [DataSourceProperty]
+        public BasicTooltipViewModel Hint
+        {
+            get { return _hint; }
         }
 
         [DataSourceProperty]
@@ -1603,22 +1579,6 @@ namespace SmithingSuite.UI
                     _fillRatio = value;
                     OnPropertyChangedWithValue(value, "FillRatio");
                 }
-            }
-        }
-
-        public void ExecuteHoverAxis()
-        {
-            if (_onHoverBegin != null)
-            {
-                _onHoverBegin(this);
-            }
-        }
-
-        public void ExecuteUnhoverAxis()
-        {
-            if (_onHoverEnd != null)
-            {
-                _onHoverEnd();
             }
         }
     }

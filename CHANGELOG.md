@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Crafting advisor: calmer, game-like layout (native popup title, more white space, three buttons in one row). The reason
+  for each value is now a tooltip on its row, and suggestions read as plain sentences.
+
 ## [1.0.0] - first public release
 
 - Release builds (`PublicRelease=true`) ship with the proof log off; builds from source keep it on.

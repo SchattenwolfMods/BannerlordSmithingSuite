@@ -203,7 +203,7 @@ namespace SmithingSuite.Scenarios
                 }
 
                 // AC14: real names and "difficulty D / skill S".
-                string text = mixin.AdvisorExplanationText ?? string.Empty;
+                string text = mixin.AdvisorExplanationText + " " + mixin.AdvisorDetailText;
                 Match m = Regex.Match(text, @"difficulty (\d+) / skill (\d+)");
                 ctx.Check("ac14.difficulty-skill", m.Success && int.Parse(m.Groups[2].Value) == SetupSkill && int.Parse(m.Groups[1].Value) <= SetupSkill,
                     "text has 'difficulty D / skill " + SetupSkill + "' with D <= skill", m.Success ? m.Value : "no match in: " + text);

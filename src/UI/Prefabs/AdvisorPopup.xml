@@ -25,7 +25,7 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.6" />
 
     <!--Popup container - CraftingHeroPopup.xml line 24.-->
-    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="685" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center">
       <Children>
 
         <!--Contents container, inset so the close button can overhang the corner - CraftingHeroPopup.xml line 27.-->
@@ -36,32 +36,31 @@
             <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="StdAssets\Popup\canvas_gradient" />
 
             <!--Title + divider - CraftingHistoryPopup.xml lines 29 and 31.-->
-            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="65" MarginTop="5" Text="@AdvisorTitleText" Brush="Crafting.Popup.Title.Text" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="65" MarginTop="5" Text="@AdvisorTitleText" Brush="Popup.Title.Text" />
             <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" MarginTop="65" MarginLeft="-10" MarginRight="-10" Sprite="StdAssets\Popup\divider" />
 
             <ListPanel Id="AdvisorBody" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Top" MarginTop="100" MarginLeft="30" MarginRight="30" StackLayout.LayoutMethod="VerticalTopToBottom">
               <Children>
 
                 <!--
-                Scored axes. Each row is CraftingPropertyList.xml's stat row (lines 14-38): a 185
-                wide right-aligned label container, a 240x17 progress-bar frame (280 in vanilla, narrowed so the value column fits six digits plus the unit) at AlphaFactor 0.5,
-                and a 150 wide right-aligned value column (vanilla: 50). The row lives inside a plain Widget so the hover catcher
-                below it can overlay the whole row instead of being laid out as another column - the
-                same wrapper-plus-overlay shape vanilla uses for its own hint overlays (Crafting.xml
-                lines 34-51).
+                Scored axes. Each row is CraftingPropertyList.xml's stat row (lines 14-38): a right-aligned
+                label, the progress-bar frame at AlphaFactor 0.5 and a right-aligned value column, with a
+                10 px gap between label and bar. The row has a fixed height of 36 and a hover overlay on
+                top that shows the axis's reason as a tooltip; the fixed height keeps the StretchToParent
+                overlay from inflating the row.
                 -->
                 <ListPanel DataSource="{AdvisorAxes}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                   <ItemTemplate>
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="8">
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="36">
                       <Children>
 
-                        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="14" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
                           <Children>
 
                             <!--Name-->
-                            <Widget Id="LabelContainer" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="185">
+                            <Widget Id="LabelContainer" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="230" MarginRight="10">
                               <Children>
-                                <TextWidget Id="Label" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MaxWidth="185" Text="@Name" Brush="Crafting.Property.Name.Text" HorizontalAlignment="Right" Brush.TextHorizontalAlignment="Right" />
+                                <TextWidget Id="Label" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MaxWidth="230" Text="@Name" Brush="Crafting.Property.Name.Text" HorizontalAlignment="Right" Brush.TextHorizontalAlignment="Right" />
                               </Children>
                             </Widget>
 
@@ -76,7 +75,7 @@
                             filler geometry stays identical to the crafting row while the driving
                             logic stays one we can actually satisfy.
                             -->
-                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="17" HorizontalAlignment="Right" VerticalAlignment="Center" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="17" HorizontalAlignment="Right" VerticalAlignment="Center" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
                               <Children>
                                 <FillBarWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" FillWidget="Filler" MaxAmountAsFloat="1" InitialAmountAsFloat="@FillRatio">
                                   <Children>
@@ -87,19 +86,17 @@
                             </Widget>
 
                             <!--Value - CraftingPropertyList.xml line 38.-->
-                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="150" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="170" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
 
                           </Children>
                         </ListPanel>
 
-                        <!--
-                        Hover catcher: swaps the explanation block below to this axis's reason. Its
-                        height is fixed (about the row's own height) on purpose: a StretchToParent height
-                        inside this CoverChildren wrapper makes Gauntlet measure every row as tall as the
-                        whole popup body, so only the first row fit and the rest (and the explanation and
-                        all buttons) were pushed below the frame.
-                        -->
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" Command.HoverBegin="ExecuteHoverAxis" Command.HoverEnd="ExecuteUnhoverAxis" />
+                        <!--Hover overlay: a HintWidget only fires on its direct parent's hover.-->
+                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                          <Children>
+                            <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                          </Children>
+                        </Widget>
 
                       </Children>
                     </Widget>
@@ -107,24 +104,30 @@
                 </ListPanel>
 
                 <!--
-                The one explanation block. Shows the verdict by default and whichever axis the
-                pointer is over while it is over it, so the reasons never compete with the numbers
-                for vertical space and the popup's height never depends on how long a reason is. The slot
-                holds the two long, variable-length texts: the German effective-damage reason (about six lines) and
-                the suggestion with its piece list (Suggestion in UI\AdvisorTextRenderer.cs); shorter texts are
-                centred in it so the spare room is split above and below instead of piling up over the buttons.
+                Verdict or suggestion: a headline and a detail line, each at most two lines long, centred
+                in a slot of fixed height so the buttons never move.
                 -->
-                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="140" MarginTop="12" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" Brush.TextVerticalAlignment="Center" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="120" MarginTop="16">
+                  <Children>
+                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <Children>
+                        <TextWidget Id="AdvisorExplanation" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" />
+                        <TextWidget Id="AdvisorDetail" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" Text="@AdvisorDetailText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextAlphaFactor="0.75" />
+                      </Children>
+                    </ListPanel>
+                  </Children>
+                </Widget>
 
                 <NavigationScopeTargeter ScopeID="SmithingSuiteAdvisorPopupScope" ScopeParent="..\AdvisorButtons" ScopeMovements="Horizontal" />
-                <ListPanel Id="AdvisorButtons" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                <ListPanel Id="AdvisorButtons" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="16" StackLayout.LayoutMethod="HorizontalLeftToRight">
                   <Children>
 
                     <!--
                     269x41 is the native size of Crafting\order_mode_button_default, the sprite
                     behind Crafting.Order.CraftingModeButton (SandBoxSpriteData.xml line 8625) - the
                     same size vanilla gives its own two buttons with this brush (CraftingCategory.xml
-                    lines 115 and 133). The label margins are copied from there too.
+                    lines 115 and 133), narrowed to 260 so all three fit one row with 10 px gaps.
+                    The label margins are copied from there too.
                     -->
                     <!--
                     Each button sits in an always-enabled fixed-size wrapper (same shape as
@@ -135,7 +138,7 @@
                     fixed size, so the StretchToParent children inside it do not feed back into the
                     CoverChildren row (the layout trap behind the axis rows' fixed-height catcher).
                     -->
-                    <Widget Id="AdvisorSuggestWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41" MarginRight="10">
+                    <Widget Id="AdvisorSuggestWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="41" MarginRight="10">
                       <Children>
                     <ButtonWidget Id="AdvisorSuggestButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteSuggestBest" IsEnabled="@AdvisorIsSuggestButtonEnabled" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="0">
                       <Children>
@@ -147,7 +150,7 @@
                       </Children>
                     </Widget>
 
-                    <Widget Id="AdvisorContextWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41">
+                    <Widget Id="AdvisorContextWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="41" MarginRight="10">
                       <Children>
                     <ButtonWidget Id="AdvisorContextButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteToggleMountedContext" IsSelected="@AdvisorIsMounted" DominantSelectedState="true" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="1">
                       <Children>
@@ -159,22 +162,10 @@
                       </Children>
                     </Widget>
 
-                  </Children>
-                </ListPanel>
-
-                <!--
-                Apply gets its own row: two 269 wide buttons already fill the body width. Same brush and
-                size as the row above. Disabled (greyed) when there is nothing to apply; the hint
-                then says why, so the player is never left guessing - shown by the HintWidget on the
-                always-enabled wrapper, because a disabled button gets no hover (see the wrapper note above).
-                -->
-                <NavigationScopeTargeter ScopeID="SmithingSuiteAdvisorApplyScope" ScopeParent="..\AdvisorApplyRow" ScopeMovements="Horizontal" />
-                <ListPanel Id="AdvisorApplyRow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
-                  <Children>
-
-                    <Widget Id="AdvisorApplyWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="269" SuggestedHeight="41">
+                    <!--Apply: disabled when there is nothing to apply; the wrapper hint then says why.-->
+                    <Widget Id="AdvisorApplyWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="41">
                       <Children>
-                    <ButtonWidget Id="AdvisorApplyButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteApplySuggestion" IsEnabled="@AdvisorIsApplyEnabled" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="0">
+                    <ButtonWidget Id="AdvisorApplyButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.Order.CraftingModeButton" Command.Click="ExecuteApplySuggestion" IsEnabled="@AdvisorIsApplyEnabled" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" GamepadNavigationIndex="2">
                       <Children>
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="5" MarginBottom="3" MarginLeft="3" MarginRight="3" Text="@AdvisorApplyButtonText" Brush="Crafting.Mode.Selection.Text" />
                         <HintWidget DataSource="{AdvisorApplyHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
@@ -194,8 +185,8 @@
             Footer Close (UI principle 2: the window closes with the footer button too). Same brush and
             size as SmithingSuiteOverview.xml's CloseButton, bottom-centred and absolutely placed so it
             never takes part in the body's flow and cannot move or cover the Suggest/Context/Apply rows
-            (layout arithmetic: content 650 high, button
-            occupies y 568..632, body ends at about y 544).
+            (layout arithmetic: content 585 high, button
+            occupies y 503..567, body ends at about y 465).
             -->
             <ButtonWidget Id="AdvisorFooterCloseButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="250" SuggestedHeight="64" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="18" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteCloseAdvisorFooter">
               <Children>
@@ -204,7 +195,7 @@
             </ButtonWidget>
 
             <!--Frame last so it draws over the content edges - CraftingHistoryPopup.xml line 113.-->
-            <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="-20" MarginTop="-20" MarginRight="-20" MarginBottom="-20" Sprite="frame_9" />
+            <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="frame_9" ExtendLeft="18" ExtendTop="18" ExtendRight="18" ExtendBottom="18" />
 
           </Children>
         </Widget>

@@ -65,17 +65,20 @@
     <string id="SmithingSuite_Advisor_Axis_Reach" text="Reichweite" />
     <string id="SmithingSuite_Advisor_Axis_Handling" text="Handhabung" />
     <string id="SmithingSuite_Advisor_Axis_SaleValue" text="Verkaufswert" />
-    <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Bester Modus ist {MODE} ({RAW_DAMAGE} {DAMAGE_TYPE}-Schaden): {EFFECTIVE_LIGHT} effektiver Schaden gegen leichte Rüstung ({ARMOUR_LIGHT}), {EFFECTIVE_MEDIUM} gegen mittlere Rüstung ({ARMOUR_MEDIUM}, Bezugswert der Wertung), {EFFECTIVE_HEAVY} gegen schwere Rüstung ({ARMOUR_HEAVY}) - berechnet mit der geprüften Rüstungsformel der Engine, nie mit dem rohen Schadenswert." />
+    <string id="SmithingSuite_Advisor_Reason_EffectiveDamage" text="Bester Modus: {MODE}, {RAW_DAMAGE} {DAMAGE_TYPE}-Schaden.&#10;Leichte Rüstung ({ARMOUR_LIGHT}): {EFFECTIVE_LIGHT} effektiv&#10;Mittlere Rüstung ({ARMOUR_MEDIUM}, gewertet): {EFFECTIVE_MEDIUM} effektiv&#10;Schwere Rüstung ({ARMOUR_HEAVY}): {EFFECTIVE_HEAVY} effektiv" />
     <string id="SmithingSuite_Advisor_Reason_AttackSpeed" text="Die Geschwindigkeit im Modus {MODE} beträgt {SPEED} - gezeigt wird der oben gewählte Modus, weil er mittlere Rüstung besser durchdringt." />
     <string id="SmithingSuite_Advisor_Reason_Reach" text="Die Waffenlänge beträgt {LENGTH} - mehr Reichweite heißt, den Gegner zu treffen, bevor er zurückschlagen kann." />
     <string id="SmithingSuite_Advisor_Reason_Handling" text="Die Handhabung beträgt {HANDLING} - wie schnell sich die Waffe zwischen Angriffen umlenken lässt." />
-    <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Verkauft sich für {GOLD} Gold - bewusst eine eigene Achse und nie in die Kampfwertung eingerechnet, weil ein guter Kämpfer und ein guter Verdiener nicht immer dieselbe Waffe sind." />
-    <string id="SmithingSuite_Advisor_Verdict" text="Kampfwertung ({CONTEXT}): {COMBAT_TOTAL} - Verkaufswert {GOLD} Gold. Die Achsen unten erklären warum." />
+    <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Verkauft sich für {GOLD} Gold. Zählt nicht zur Kampfwertung." />
+    <string id="SmithingSuite_Advisor_Verdict" text="Kampfwertung ({CONTEXT}): {COMBAT_TOTAL}" />
+    <string id="SmithingSuite_Advisor_VerdictDetail" text="Zeige auf eine Zeile, um die Begründung zu sehen." />
     <string id="SmithingSuite_Advisor_NoImprovement" text="Mit der aktuellen Schmiedefertigkeit und den freigeschalteten Teilen wurde keine herstellbare Verbesserung gefunden." />
     <string id="SmithingSuite_Advisor_NoDesignWithinSkill" text="Kein Entwurf aus deinen freigeschalteten Teilen liegt innerhalb der Schmiedefertigkeit dieses Schmieds ({SKILL}) - wähle einen anderen Schmied oder schalte leichtere Teile frei." />
-    <string id="SmithingSuite_Advisor_Suggestion" text="Vorschlag: {PIECES} -&gt; Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold, Schwierigkeit {DIFFICULTY} / Fertigkeit {SKILL}{BUDGET_NOTE}." />
+    <string id="SmithingSuite_Advisor_Suggestion" text="Vorschlag: {PIECES}." />
+    <string id="SmithingSuite_Advisor_SuggestionResult" text="Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold, Schwierigkeit {DIFFICULTY} / Fertigkeit {SKILL}{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_BudgetExhausted" text="(Suchbudget aufgebraucht - bester bisher gefundener Entwurf)" />
-    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME} @{SCALE}%" />
+    <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME}" />
+    <string id="SmithingSuite_Advisor_SuggestionPieceScaled" text="{PIECE_KIND} {PIECE_NAME} ({SCALE} %)" />
     <string id="SmithingSuite_Advisor_Piece_Blade" text="Klinge" />
     <string id="SmithingSuite_Advisor_Piece_Guard" text="Parierstange" />
     <string id="SmithingSuite_Advisor_Piece_Handle" text="Griff" />

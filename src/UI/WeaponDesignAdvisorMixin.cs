@@ -457,8 +457,8 @@ namespace SmithingSuite.UI
             bool changed = RefreshFromCurrentItem(force: false);
             // Apply's availability depends on the live design including piece sizes, which the change
             // check covers, so it is re-planned only on a change (planning allocates) and only once a
-            // suggestion exists. A smith switch re-plans in OnViewModelIntPropertyChanged; the click
-            // itself always re-plans.
+            // suggestion exists. A smith switch re-plans in OnViewModelIntPropertyChanged only when the
+            // new smith's skill differs; the click itself always re-plans and refuses another smith.
             if (changed && _lastSuggestion != null)
             {
                 try
@@ -1119,6 +1119,9 @@ namespace SmithingSuite.UI
         /// <returns>True when the design (or skill) differs from the last scored one.</returns>
         private bool RefreshFromCurrentItem(bool force)
         {
+            // Outside the try: if publishing the new rating throws, OnRefresh must still re-plan
+            // Apply for the changed design instead of keeping the previous button state.
+            bool changed = false;
             try
             {
                 WeaponDesignVM vm = ViewModel;
@@ -1129,7 +1132,7 @@ namespace SmithingSuite.UI
 
                 Crafting crafting = ResolveCrafting();
                 DesignFingerprint live = ReadLiveDesign(crafting, vm.CurrentHeroCraftingSkill);
-                bool changed = !live.Equals(_lastDesign);
+                changed = !live.Equals(_lastDesign);
                 if (!force && !changed)
                 {
                     return false;
@@ -1195,7 +1198,7 @@ namespace SmithingSuite.UI
             {
                 AdvisorIsPopupOpen = false;
                 LogFailureOnce(ex);
-                return false;
+                return changed;
             }
         }
 

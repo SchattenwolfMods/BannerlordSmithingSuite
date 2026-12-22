@@ -110,7 +110,8 @@
                 The one explanation block. Shows the verdict by default and whichever axis the
                 pointer is over while it is over it, so the reasons never compete with the numbers
                 for vertical space and the popup's height never depends on how long a reason is. The slot
-                holds the longest text (the German effective-damage reason, about six lines); shorter texts are
+                holds the two long, variable-length texts: the German effective-damage reason (about six lines) and
+                the suggestion with its piece list (Suggestion in UI\AdvisorTextRenderer.cs); shorter texts are
                 centred in it so the spare room is split above and below instead of piling up over the buttons.
                 -->
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="140" MarginTop="12" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" Brush.TextVerticalAlignment="Center" />

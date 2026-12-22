@@ -87,7 +87,7 @@
                             </Widget>
 
                             <!--Value - CraftingPropertyList.xml line 38.-->
-                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="150" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Property.Value.Text" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="150" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
 
                           </Children>
                         </ListPanel>

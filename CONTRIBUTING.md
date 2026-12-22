@@ -124,7 +124,10 @@ to the workflow run).
 3. Open a pull request from `develop` to `main` and merge it.
 
 The push to `main` uploads the zip to Nexus Mods and then creates the GitHub Release `vX.Y.Z`. If the tag
-`vX.Y.Z` already exists, nothing is published. It needs the repository secret `NEXUSMODS_API_KEY`
+`vX.Y.Z` already exists, nothing is published; a version lower than an existing tag or than the newest version on
+Nexus Mods fails the run. If Nexus Mods already has this version but there is no tag (manual upload, or the
+release step failed), nothing is published either: create the release by hand with tag `vX.Y.Z`, the CHANGELOG
+section and the file that is on Nexus Mods (normally the zip artifact of the run). The workflow needs the repository secret `NEXUSMODS_API_KEY`
 ([Nexus Mods API key](https://www.nexusmods.com/settings/api-keys)).
 
 CI builds without the game, against NuGet reference assemblies. To do the same locally:
@@ -137,7 +140,8 @@ After a game, MCM or UIExtenderEx update, change the package versions in `src/Sm
 
 ### Steam Workshop
 
-The Workshop is updated by hand from your own PC, after the GitHub Release exists, with
+The Workshop is updated by hand from your own PC. The script takes the zip of a GitHub Release, so the release
+has to exist; otherwise pass a local zip with `-ZipPath`. It uses
 [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD):
 
 ```

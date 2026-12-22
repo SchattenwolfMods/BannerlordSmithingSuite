@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Takes the zip of a public GitHub Release (or a local zip), unpacks it into a new temporary folder, checks the
-    module id and version (and the private terms, if tools\private-terms.local.txt exists), writes a
+    module id, version and DLL, checks for user folder paths (and the private terms, if
+    tools\private-terms.local.txt exists), writes a
     workshop_build_item VDF and runs SteamCMD. Only content and change note are sent: title, description,
     visibility, preview image and tags stay as they are. SteamCMD asks for the password and the Steam Guard code
     itself; this script never handles them. The Workshop item must already exist. The temporary folder is removed.
@@ -107,18 +108,19 @@ try {
     $moduleVersion = $subModule.Module.Version.value -replace '^v', ''
     if ($Version -and $moduleVersion -ne $Version) { throw "The zip holds version $moduleVersion, expected $Version." }
     $Version = $moduleVersion
+    if (-not (Test-Path -LiteralPath (Join-Path $module 'bin\Win64_Shipping_Client\SmithingSuite.dll') -PathType Leaf)) {
+        throw 'The zip holds no SmithingSuite\bin\Win64_Shipping_Client\SmithingSuite.dll.'
+    }
     Write-Output "Verified: SmithingSuite $Version"
 
+    # User folder paths are always checked, the private terms only where the untracked list exists.
+    . (Join-Path $PSScriptRoot 'forbidden-text.ps1')
     $termsFile = Join-Path $PSScriptRoot 'private-terms.local.txt'
-    if (Test-Path -LiteralPath $termsFile -PathType Leaf) {
-        . (Join-Path $PSScriptRoot 'forbidden-text.ps1')
-        $files = @(Get-ChildItem -LiteralPath $unpacked -Recurse -File | ForEach-Object { $_.FullName })
-        Test-ForbiddenText -Files $files -PrivateTerms @(Get-PrivateTerms $termsFile)
-        Write-Output 'Verified: no private text'
-    }
-    else {
-        Write-Output 'Skipped the private text check (no tools\private-terms.local.txt)'
-    }
+    $privateTerms = @()
+    if (Test-Path -LiteralPath $termsFile -PathType Leaf) { $privateTerms = @(Get-PrivateTerms $termsFile) }
+    $files = @(Get-ChildItem -LiteralPath $unpacked -Recurse -File | ForEach-Object { $_.FullName })
+    Test-ForbiddenText -Files $files -PrivateTerms $privateTerms
+    Write-Output "Verified: no user folder paths, $($privateTerms.Count) private terms checked"
 
     # --- VDF -----------------------------------------------------------------
     if (-not $ChangeNote) { $ChangeNote = "Version $Version" }

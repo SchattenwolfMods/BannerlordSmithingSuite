@@ -40,6 +40,8 @@ jobs:
         run: |
           $version = ([xml](Get-Content src/SubModule.xml -Raw)).Module.Version.value -replace '^v', ''
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected version '$version' in src/SubModule.xml." }
+          $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), '(?ms)^## \[' + [regex]::Escape($version) + '\][^\n]*\n(.*?)(?=^## |\z)')
+          if (-not $section.Success -or -not $section.Groups[1].Value.Trim()) { throw "CHANGELOG.md has no section '## [$version]' with text." }
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,16 +72,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check whether this version is already released
+      # Publishes only a version above every v* tag. An existing tag ends the job green; a lower version (old run
+      # started again, reverted version number) fails it.
+      - name: Check the version against the release tags
         id: tag
+        shell: bash # with pipefail
         run: |
-          status=0
-          git ls-remote --exit-code --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$TAG" || status=$?
-          case "$status" in
-            0) echo "::notice::Tag $TAG already exists: nothing to publish." ;;
-            2) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
-            *) echo "::error::git ls-remote failed with exit code $status." ; exit 1 ;;
-          esac
+          refs=$(git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/v*')
+          released=$(sed -nE 's#^.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' <<< "$refs")
+          highest=$(printf '%s\n' "$released" "$VERSION" | sort -V | tail -n 1)
+          if grep -qxF "$VERSION" <<< "$released"; then
+            echo "::notice::Tag $TAG already exists: nothing to publish."
+          elif [ "$highest" != "$VERSION" ]; then
+            echo "::error::Version $VERSION is lower than the released version $highest. Nothing was published."
+            exit 1
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # Everything that can fail without side effects runs before the first upload.
       - name: Check the API key
@@ -110,8 +119,8 @@ jobs:
         with:
           name: SmithingSuite-${{ needs.build.outputs.version }}
 
-      # A version that is already on Nexus (manual upload, or a re-run after a failed GitHub release) is not
-      # uploaded a second time; only the GitHub release is created then.
+      # A version that is already on Nexus (manual upload, or a re-run after a failed GitHub release) is neither
+      # uploaded again nor released on GitHub: the release must not carry a different file than Nexus.
       - name: Find the Nexus Mods file
         id: nexus
         if: steps.tag.outputs.publish == 'true'
@@ -126,12 +135,18 @@ jobs:
           file_id=$(nexus "games/$NEXUS_GAME/mod-file-versions/$NEXUS_FILE_VERSION" | jq -er '.data.file.id')
           echo "file_id=$file_id" >> "$GITHUB_OUTPUT"
           nexus "mod-files/$file_id/versions" > "$RUNNER_TEMP/versions.json"
-          count=$(jq -er --arg v "$VERSION" \
-            '[.data.versions[] | select(.version == $v and .category != "removed")] | length' "$RUNNER_TEMP/versions.json")
-          if [ "$count" = "0" ]; then
-            echo "upload=true" >> "$GITHUB_OUTPUT"
+          on_nexus=$(jq -r '.data.versions[] | select(.category != "removed") | .version' "$RUNNER_TEMP/versions.json" |
+            sed -nE 's/^v?([0-9]+(\.[0-9]+)*)\r?$/\1/p')
+          highest=$(printf '%s\n' "$on_nexus" "$VERSION" | sort -V | tail -n 1)
+          if [ "$highest" != "$VERSION" ]; then
+            echo "::error::Version $VERSION is lower than version $highest on Nexus Mods. Nothing was published."
+            exit 1
+          elif grep -qxF "$VERSION" <<< "$on_nexus"; then
+            message="Version $VERSION is already on Nexus Mods and there is no tag $TAG: nothing was published. To create the GitHub release by hand, download the artifact SmithingSuite-$VERSION from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID, then create a release with tag $TAG on commit $GITHUB_SHA, attach $ZIP and paste the CHANGELOG.md section. If the file on Nexus Mods did not come from this run, attach that file instead."
+            echo "::notice::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::Version $VERSION is already on Nexus Mods: not uploading it again."
+            echo "upload=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Upload to Nexus Mods
@@ -148,7 +163,7 @@ jobs:
           update_mod_version: 'true'
 
       - name: Create the GitHub release
-        if: steps.tag.outputs.publish == 'true'
+        if: steps.nexus.outputs.upload == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

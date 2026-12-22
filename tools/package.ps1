@@ -96,6 +96,12 @@ if ((Get-Item -LiteralPath $PreviewImage).Length -ge 1MB) { throw "Preview image
 [xml]$project = Get-Content -LiteralPath (Join-Path $src 'SmithingSuite.csproj') -Raw
 $version = @($project.Project.PropertyGroup | ForEach-Object { $_.SelectSingleNode('*[local-name()="ModVersion"]') } | Where-Object { $_ })[0].InnerText
 if ($subModule.Module.Version.value -ne "v$version") { throw "SubModule.xml version does not match ModVersion $version." }
+$assemblyInfo = Get-Content -LiteralPath (Join-Path $src 'Properties\AssemblyInfo.cs') -Raw
+foreach ($attribute in 'AssemblyVersion', 'AssemblyFileVersion') {
+    if ($assemblyInfo -notmatch ('(?m)^\s*\[assembly:\s*' + $attribute + '\("' + [regex]::Escape("$version.0") + '"\)\]')) {
+        throw "$attribute in Properties\AssemblyInfo.cs does not match ModVersion $version (expected $version.0)."
+    }
+}
 $gameVersion = @($subModule.Module.DependedModules.DependedModule | Where-Object { $_.Id -eq 'Native' })[0].DependentVersion
 if (-not $ChangeNotes) { $ChangeNotes = "Version $version" }
 

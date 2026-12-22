@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
+  waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
 - Smithy overview and crafting advisor: framed section panels and row plates, hero portraits on the smith cards, one
   size for all overview buttons with the footer centred, and the close button inside the window frame.
 - Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and status messages sit

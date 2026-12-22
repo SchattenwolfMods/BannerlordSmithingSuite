@@ -137,7 +137,9 @@ Rate**, to make smithing cost more effective stamina. In test runs about 70 % of
 
 ### Smithing while waiting
 
-Off by default. With **Smith While Waiting** on, every in-game hour of "Wait here for some time" in a **town** the smiths in your
+Off by default. Switch it on in the game: the "Wait here for some time" menu of a town has the entry **Smithing while
+waiting: on/off** and, while it is on, **Also smelt weapons: on/off**. Both change the same settings as the MCM page, are
+saved, and count from the next hourly tick. With **Smith While Waiting** on, every in-game hour of "Wait here for some time" in a **town** the smiths in your
 party run the same plan as the Auto key with the stamina they have at that moment, so you no longer have to stop waiting to
 spend it. Castles and villages are out, and so are besieged towns and any hour while an inventory or crafting screen is open.
 The run is silent: no message per hour, no per-action proof lines; when the wait ends you get one green line with the totals

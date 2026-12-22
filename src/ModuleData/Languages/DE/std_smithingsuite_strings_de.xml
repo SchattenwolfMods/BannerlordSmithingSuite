@@ -10,6 +10,10 @@
     <string id="SmithingSuite_WaitSummary_Tier" text="Eisen {TIER}: +{COUNT}" />
     <string id="SmithingSuite_WaitSummary_Smelted" text="{SMELTED} {?(SMELTED &gt; 1)}Waffen{?}Waffe{\?} eingeschmolzen" />
     <string id="SmithingSuite_WaitSummary_And" text="{FIRST} und {SECOND}" />
+    <string id="SmithingSuite_WaitMenu_SmithingOn" text="Beim Warten schmieden: an" />
+    <string id="SmithingSuite_WaitMenu_SmithingOff" text="Beim Warten schmieden: aus" />
+    <string id="SmithingSuite_WaitMenu_AlsoSmeltOn" text="Auch Waffen einschmelzen: an" />
+    <string id="SmithingSuite_WaitMenu_AlsoSmeltOff" text="Auch Waffen einschmelzen: aus" />
     <string id="SmithingSuite_HeroSummaryDetails" text="Details: Schmiede-Übersicht in der Schmiede." />
     <string id="SmithingSuite_HeroSummary" text="{HERO} hat {SMELTED} {?(SMELTED &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen und {REFINED} {?(REFINED &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt und dabei {STAMINA} Ausdauer verbraucht." />
     <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />

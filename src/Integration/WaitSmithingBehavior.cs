@@ -69,6 +69,7 @@ namespace SmithingSuite.Integration
             _skips.Clear();
             ResetCounters();
             _errorLogged = false;
+            WaitMenuEntries.Register(starter);
         }
 
         private void OnMenuOptionSelected(GameMenu menu, GameMenuOption option)

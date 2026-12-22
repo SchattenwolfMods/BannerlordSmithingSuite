@@ -169,6 +169,7 @@
     <Compile Include="Logic\WaitSummary.cs" />
     <Compile Include="Logic\WaitFailSafe.cs" />
     <Compile Include="Logic\WaitSkipCounter.cs" />
+    <Compile Include="Logic\WaitMenuToggles.cs" />
     <Compile Include="Logic\RefineWhy.cs" />
     <Compile Include="Logic\RefinePlanner.cs" />
     <Compile Include="Logic\RefineRouting.cs" />
@@ -228,6 +229,7 @@
     <Compile Include="Integration\SmithingLogTrace.cs" />
     <Compile Include="Integration\TravelStaminaBehavior.cs" />
     <Compile Include="Integration\WaitSmithingBehavior.cs" />
+    <Compile Include="Integration\WaitMenuEntries.cs" />
     <Compile Include="SmithingSuiteSubModule.cs" />
     <Compile Include="SmithingSuiteConfig.cs" />
     <Compile Include="SmithingSuiteMcmSettings.cs" />

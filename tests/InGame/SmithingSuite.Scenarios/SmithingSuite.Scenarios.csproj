@@ -145,6 +145,7 @@
     <Compile Include="DesignMissingScenario.cs" />
     <Compile Include="HoldEnterScenario.cs" />
     <Compile Include="WaitSmithingScenario.cs" />
+    <Compile Include="WaitMenuToggleScenario.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="SubModule.xml">

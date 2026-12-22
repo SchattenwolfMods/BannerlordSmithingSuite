@@ -25,7 +25,7 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.6" />
 
     <!--Popup container - CraftingHeroPopup.xml line 24.-->
-    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="940" SuggestedHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center">
       <Children>
 
         <!--Contents container, inset so the close button can overhang the corner - CraftingHeroPopup.xml line 27.-->
@@ -39,7 +39,8 @@
             <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="65" MarginTop="5" Text="@AdvisorTitleText" Brush="Popup.Title.Text" />
             <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" MarginTop="65" MarginLeft="-10" MarginRight="-10" Sprite="StdAssets\Popup\divider" />
 
-            <ListPanel Id="AdvisorBody" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Top" MarginTop="100" MarginLeft="30" MarginRight="30" StackLayout.LayoutMethod="VerticalTopToBottom">
+            <!--The canvas sprite has a transparent border of about 18 units, so 50 here gives the visible 30 px side margin.-->
+            <ListPanel Id="AdvisorBody" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Top" MarginTop="100" MarginLeft="50" MarginRight="50" StackLayout.LayoutMethod="VerticalTopToBottom">
               <Children>
 
                 <!--
@@ -111,8 +112,8 @@
                   <Children>
                     <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom">
                       <Children>
-                        <TextWidget Id="AdvisorExplanation" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" />
-                        <TextWidget Id="AdvisorDetail" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" Text="@AdvisorDetailText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextAlphaFactor="0.75" />
+                        <TextWidget Id="AdvisorExplanation" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" Brush.TextHorizontalAlignment="Center" />
+                        <TextWidget Id="AdvisorDetail" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" Text="@AdvisorDetailText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Center" Brush.TextAlphaFactor="0.75" />
                       </Children>
                     </ListPanel>
                   </Children>

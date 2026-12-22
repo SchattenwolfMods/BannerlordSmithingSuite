@@ -133,7 +133,7 @@ namespace SmithingSuite.Tests
         private static readonly Dictionary<string, string> StretchingRootAllowlist = new Dictionary<string, string>
         {
             { "SmithingSuiteBulkHint.xml", "inserted into MainActionButtonWidget, which stretches over MainActionParent, a Fixed 355x50 widget (Crafting.xml:568, 1.5.7)" },
-            { "AdvisorPopup.xml", "full-screen dim backdrop appended to CraftingScreenWidget (screen root); its content sits in a Fixed 900x620 centered container" }
+            { "AdvisorPopup.xml", "full-screen dim backdrop appended to CraftingScreenWidget (screen root); its content sits in a Fixed 940x620 centered container" }
         };
 
         internal static bool RootStretches(string xml)

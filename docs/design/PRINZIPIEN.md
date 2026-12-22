@@ -179,7 +179,8 @@ A window is done only when someone has seen it in the running game.
 
 White space is part of the native look.
 
-- Side margin of popups: 30.
+- Side margin of popups: 30, measured from the visible panel (`canvas` has a transparent border of
+  about 18 units on the left and right, so the prefab margin is about 50).
 - Text padding inside cards: at least 12.
 - Gap between buttons: at least 10 (also between a stat label and its bar).
 - Data rows: at least 36 high, 59 with an image.

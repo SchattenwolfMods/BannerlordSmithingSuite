@@ -329,7 +329,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("apply.click", applied.Clicked, "Apply button AdvisorApplyButton found, enabled and clicked", applied.Note);
                 string designAfter = DesignOf(crafting);
                 string axesAfter = AxesOf(mixin);
-                // W4: a scale-only change is invisible to the cheap refresh check, so Apply must force it.
+                // W4: the axes must follow Apply, including a scale-only change.
                 ctx.Check("apply.axes-refreshed", axesAfter != axesBefore, "advisor axis values changed after Apply",
                     axesAfter == axesBefore ? "unchanged: " + axesAfter : "before " + axesBefore + " / after " + axesAfter);
                 ctx.Check("ac15.design-equals-suggestion", designAfter == expected, "design pieces and scales equal the suggestion",

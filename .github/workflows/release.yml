@@ -54,6 +54,11 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Lists the run under "Deployments" on the repository, linked to the mod page. A run that finds nothing new to
+    # publish is listed too.
+    environment:
+      name: NexusMods and GitHub Release
+      url: https://www.nexusmods.com/mountandblade2bannerlord/mods/15809
     permissions:
       contents: write
     concurrency:

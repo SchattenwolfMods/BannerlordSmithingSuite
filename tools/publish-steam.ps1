@@ -9,6 +9,8 @@
     workshop_build_item VDF and runs SteamCMD. Only content and change note are sent: title, description,
     visibility, preview image and tags stay as they are. SteamCMD asks for the password and the Steam Guard code
     itself; this script never handles them. The Workshop item must already exist. The temporary folder is removed.
+    After a successful upload it records a GitHub deployment "Steam Workshop" for the tag of the version with the
+    GitHub CLI (gh, signed in with write access to the repository); if that fails, it only warns.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-steam.ps1 -Account <steam account>
@@ -146,6 +148,29 @@ try {
     & $SteamCmd +login $Account +workshop_build_item $vdf +quit
     if ($LASTEXITCODE -ne 0) { throw "SteamCMD failed with exit code $LASTEXITCODE." }
     Write-Output "SteamCMD finished. Check the change note on the Workshop page: https://steamcommunity.com/sharedfiles/filedetails/changelog/$ItemId"
+
+    # Shows the upload under "Deployments" on the GitHub repository. The upload is done, so a failure only warns.
+    # gh uses its own sign-in.
+    try {
+        $body = Join-Path $temp 'deployment.json'
+        function Send-GitHub([string]$Path, [hashtable]$Data) {
+            [IO.File]::WriteAllText($body, (ConvertTo-Json -InputObject $Data), (New-Object System.Text.UTF8Encoding($false)))
+            $response = & gh api --method POST "repos/$githubRepo/$Path" --input $body
+            if ($LASTEXITCODE -ne 0) { throw "gh api failed with exit code $LASTEXITCODE." }
+            return ($response -join "`n" | ConvertFrom-Json)
+        }
+        $deployment = Send-GitHub 'deployments' @{
+            ref = "v$Version"; environment = 'Steam Workshop'; description = "Version $Version"
+            auto_merge = $false; required_contexts = @()
+        }
+        Send-GitHub "deployments/$($deployment.id)/statuses" @{
+            state = 'success'; environment_url = "https://steamcommunity.com/sharedfiles/filedetails/?id=$ItemId"
+        } | Out-Null
+        Write-Output 'Recorded the GitHub deployment "Steam Workshop".'
+    }
+    catch {
+        Write-Warning "The Workshop upload succeeded, but the GitHub deployment was not recorded: $($_.Exception.Message)"
+    }
 }
 finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }

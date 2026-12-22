@@ -129,6 +129,7 @@ Nexus Mods fails the run. If Nexus Mods already has this version but there is no
 release step failed), nothing is published either: create the release by hand with tag `vX.Y.Z`, the CHANGELOG
 section and the file that is on Nexus Mods (normally the zip artifact of the run). The workflow needs the repository secret `NEXUSMODS_API_KEY`
 ([Nexus Mods API key](https://www.nexusmods.com/settings/api-keys)).
+The run is listed under "Deployments" on the repository as `NexusMods and GitHub Release`.
 
 CI builds without the game, against NuGet reference assemblies. To do the same locally:
 
@@ -153,6 +154,9 @@ shows what would be uploaded. The Workshop item has to be created once first (`t
 `WorkshopCreate.xml` for the official uploader); then put its id into `docs/release/steam-item-id.txt` or pass
 `-ItemId`. According to third-party reports SteamCMD does not set the game version tags, so update those on the
 Workshop page by hand.
+
+After the upload the script lists it under "Deployments" as `Steam Workshop`. That needs the
+[GitHub CLI](https://cli.github.com), signed in with write access; without it the script only warns.
 
 ## License
 

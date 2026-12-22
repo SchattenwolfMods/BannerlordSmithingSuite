@@ -1,0 +1,42 @@
+[size=6][b]Smithing Suite[/b][/size]
+Takes the tedium out of smithing without taking the game out of it. By Schattenwolf.
+
+It never smithes cheaper than you can: the automation calls the game's own smelting and refining and pays the same stamina and charcoal.
+
+[size=4][b]Features[/b][/size]
+[list]
+[*][b]One click in town:[/b] "Smelt and refine automatically" works through every smith in your party, routes work by perks and stops when stamina is spent.
+[*][b]Smithy overview:[/b] see the whole run before it happens: per smith, per smelt and refine, with the reason, materials before and after, and protected stacks. Untick a weapon to keep it.
+[*][b]Missing for this design:[/b] the forging tab names the materials you lack, and "Refine missing" refines exactly that.
+[*][b]Crafting advisor:[/b] scores your design and suggests parts and sizes for the weapon type you chose. The weighting is an opinion and adjustable.
+[*][b]Shift / Ctrl[/b] on Smelt and Refine repeats up to 5 times or as long as possible. [b]Hold Enter[/b] to keep smelting, refining or crafting.
+[*][b]Smithing while waiting[/b] (off by default, towns only): your smiths refine each hour while you wait.
+[*][b]Balanced refining[/b] with targets per iron tier and reserves for charcoal, hardwood and ore.
+[*][b]Travel stamina recovery[/b] (a mod addition, ON by default): crafting stamina also recovers while travelling. One switch turns it off.
+[/list]
+It never smelts a weapon stack you locked, a weapon you smithed yourself, or anything of Fine quality or better. Smelting cannot be undone.
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*]Bannerlord v1.5.7 (singleplayer). Built and tested with War Sails; not tested without it.
+[*]Harmony, ButterLib (needs BLSE.AssemblyResolver), UIExtenderEx and Mod Configuration Menu v5 (required).
+[*]UIExtenderEx powers the smithing screen features (overview, missing materials, advisor, Shift/Ctrl, hold Enter).
+[/list]
+Load order: Smithing Suite after Harmony, ButterLib, UIExtenderEx and MCM.
+
+[size=4][b]Save games[/b][/size]
+The mod stores none of its own data in your save and adds no new item or object types. You can add it to a running campaign. You can also remove it mid-campaign: weapons and materials are normal game items, and stamina already recovered stays. The game may warn that a module is missing when you load; keep a backup save. This was checked in the code, not by a load test in game.
+
+[size=4][b]Settings and logs[/b][/size]
+All settings are in the Mod Options (MCM). Errors and a short session header are written to Documents\Mount and Blade II Bannerlord\SmithingSuite. The detailed proof log is off by default; turn it on for bug reports.
+
+[size=4][b]Known limits[/b][/size]
+[list]
+[*]Weapons you untick in the overview are remembered only until you load or start a campaign. Lock a stack in the inventory to protect it for good.
+[*]Smithing while waiting works in towns only, not in castles, villages or besieged towns.
+[*]Bulk smelting takes only the selected kind of weapon.
+[*]Mods that rebuild the smithing screen or change smithing rules are not tested.
+[*]Languages: English and German.
+[/list]
+
+Source code (MIT): https://github.com/SchattenwolfMods/BannerlordSmithingSuite

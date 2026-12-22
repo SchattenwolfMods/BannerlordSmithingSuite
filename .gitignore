@@ -6,6 +6,9 @@ TestResults/
 # Local machine paths (game install location differs per developer)
 paths.props.user
 
+# Personal terms tools/package.ps1 keeps out of release files
+tools/private-terms.local.txt
+
 # Visual Studio / Rider
 .vs/
 .idea/

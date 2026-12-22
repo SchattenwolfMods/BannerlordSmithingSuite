@@ -82,7 +82,8 @@ from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weig
 
 ## Requirements
 
-- Mount & Blade II: Bannerlord v1.5.7 (War Sails)
+- Mount & Blade II: Bannerlord v1.5.7 (built and tested with War Sails; not tested without)
+- Harmony, ButterLib and UIExtenderEx, which Mod Configuration Menu depends on
 - [Mod Configuration Menu v5](https://steamcommunity.com/sharedfiles/filedetails/?id=2859238197) (required)
 - [UIExtenderEx](https://steamcommunity.com/sharedfiles/filedetails/?id=2859222409) (optional — the
   crafting-screen features need it: overview button, advisor, Shift/Ctrl bulk and hold Enter; the town option works without it)
@@ -90,11 +91,12 @@ from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weig
 ## Installation
 
 There is no Workshop or Nexus release yet — build from source until the first release. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for setup and build instructions.
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup and build instructions. Release packages are built with
+`tools/package.ps1`; store texts and images are in [docs/release/](docs/release/).
 
 ## Settings
 
-Configured via MCM, in five groups: **General** switches the proof log (default on) and the verbose developer log on or off. **Production**
+Configured via MCM, in five groups: **General** switches the proof log (off by default in released builds, on in builds from source) and the verbose developer log on or off. **Production**
 controls how a smith's crafting stamina is split between smelting and refining, an optional
 value limit above which weapons are never smelted (0 = off), and how refining is balanced
 (see the table below). **Travel** toggles
@@ -163,7 +165,8 @@ Please attach the log to a bug report.
 
 ## Save safety
 
-Nothing is persisted in the save. The one lasting side effect of removal: heroes keep whatever
+No mod data is persisted in the save (the game only records an empty entry per campaign behavior). Checked in the
+code, not by a load test. The one lasting side effect of removal: heroes keep whatever
 crafting stamina they recovered while travelling; vanilla simply stops topping it up outside
 settlements.
 

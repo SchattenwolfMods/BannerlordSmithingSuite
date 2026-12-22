@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - first public release
+
+- Release builds (`PublicRelease=true`) ship with the proof log off; builds from source keep it on.
+- Publisher name Schattenwolf; packaging script and store texts added.
+
 ### Fix - bulk smelting follows the protection rules
 
 - Shift/Ctrl bulk smelting and hold-Enter smelting now follow the protection rules of automatic smithing (locked, smithed by you,

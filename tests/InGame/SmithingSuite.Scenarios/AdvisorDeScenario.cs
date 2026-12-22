@@ -151,10 +151,40 @@ namespace SmithingSuite.Scenarios
                     "sale value text is '<whole number> Gold' (no ',' and no trailing '.0')",
                     sale == null ? "no axis rows" : "'" + sale + "'");
 
+                // The two long texts of the explanation slot, in German: first the suggestion, then the effective-damage
+                // reason. Suggest Best spends nothing.
+                var suggested = new ClickResult();
+                foreach (ScenarioStep step in CraftingEntry.Press(root, "AdvisorSuggestButton", true, suggested))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(3);
+                for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                }
+                ctx.Check("de.suggestion", suggested.Clicked && mixin.LastSuggestion != null && mixin.LastSuggestion.Pieces.Count > 0,
+                    "Suggest Best clicked and a suggestion with pieces shown",
+                    suggested.Note + ", '" + mixin.AdvisorExplanationText + "'");
+
+                // Same reason as in AdvisorApplyScenario: the forge scene behind the popup appears late (T-0715).
+                yield return ScenarioStep.Ticks(WaitTicks);
+                foreach (ScenarioStep step in ctx.Screenshot("advisor-suggestion-de"))
+                {
+                    yield return step;
+                }
+
+                // Effective Damage is the first axis. The hover is raised on the row's view model, so no mouse is needed.
+                AdvisorAxisItemVM damageRow = mixin.AdvisorAxes.FirstOrDefault();
+                damageRow?.ExecuteHoverAxis();
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("de.damage-reason", damageRow != null && mixin.AdvisorExplanationText == damageRow.Reason,
+                    "explanation block shows the Effective Damage reason", "'" + mixin.AdvisorExplanationText + "'");
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-popup-de"))
                 {
                     yield return step;
                 }
+                damageRow?.ExecuteUnhoverAxis();
 
                 var footerClosed = new ClickResult();
                 foreach (ScenarioStep step in CraftingEntry.Press(root, "AdvisorFooterCloseButton", true, footerClosed))

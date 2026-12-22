@@ -315,6 +315,9 @@ namespace SmithingSuite.Scenarios
                     "Suggest, Context and Apply buttons lie inside the popup content frame",
                     misplaced.Count == 0 ? "ok" : string.Join("; ", misplaced));
                 GeometryChecks.CheckInside(ctx, "geometry.advisor-popup-inside", root.FindChild("AdvisorPopupContainer", true));
+                // The forge scene and weapon preview behind the popup appear some time after the screen opens;
+                // without this wait the screenshot shows a black background (T-0715).
+                yield return ScenarioStep.Ticks(WaitTicks);
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-popup"))
                 {
                     yield return step;

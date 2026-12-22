@@ -25,7 +25,7 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.6" />
 
     <!--Popup container - CraftingHeroPopup.xml line 24.-->
-    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="720" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Widget Id="AdvisorPopupContainer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="700" SuggestedHeight="685" VerticalAlignment="Center" HorizontalAlignment="Center">
       <Children>
 
         <!--Contents container, inset so the close button can overhang the corner - CraftingHeroPopup.xml line 27.-->
@@ -109,9 +109,12 @@
                 <!--
                 The one explanation block. Shows the verdict by default and whichever axis the
                 pointer is over while it is over it, so the reasons never compete with the numbers
-                for vertical space and the popup's height never depends on how long a reason is.
+                for vertical space and the popup's height never depends on how long a reason is. The slot
+                holds the two long, variable-length texts: the German effective-damage reason (about six lines) and
+                the suggestion with its piece list (Suggestion in UI\AdvisorTextRenderer.cs); shorter texts are
+                centred in it so the spare room is split above and below instead of piling up over the buttons.
                 -->
-                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="150" MarginTop="20" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" Brush.TextVerticalAlignment="Top" />
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="140" MarginTop="12" Text="@AdvisorExplanationText" Brush="Crafting.Popup.Property.Name.Text" Brush.TextVerticalAlignment="Center" />
 
                 <NavigationScopeTargeter ScopeID="SmithingSuiteAdvisorPopupScope" ScopeParent="..\AdvisorButtons" ScopeMovements="Horizontal" />
                 <ListPanel Id="AdvisorButtons" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
@@ -191,8 +194,8 @@
             Footer Close (UI principle 2: the window closes with the footer button too). Same brush and
             size as SmithingSuiteOverview.xml's CloseButton, bottom-centred and absolutely placed so it
             never takes part in the body's flow and cannot move or cover the Suggest/Context/Apply rows
-            (layout arithmetic: content 685 high, button
-            occupies y 603..667, body ends at about y 562).
+            (layout arithmetic: content 650 high, button
+            occupies y 568..632, body ends at about y 544).
             -->
             <ButtonWidget Id="AdvisorFooterCloseButton" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="250" SuggestedHeight="64" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="18" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteCloseAdvisorFooter">
               <Children>

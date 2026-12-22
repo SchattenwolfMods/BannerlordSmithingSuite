@@ -169,16 +169,17 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void DescribeSuggestion_WhenNothingFitsTheSkill_SaysSoInsteadOfGenericRefusal() // AC9
+        public void DescribeSuggestion_WhenTheClosestDesignIsAboveSkill_IsASuggestionNamingBothNumbers() // AC9
         {
-            var seed = Candidate("one-handed-sword", new DesignPiece("blade-basic", BladeType, 1, 100));
-            var result = new OptimizationResult(seed, false, null, 4, false, exceededDifficultyCap: true);
+            var best = Candidate("one-handed-sword", new DesignPiece("blade-basic", BladeType, 1, 100));
+            var result = new OptimizationResult(best, true, Score(), 4, false, bestDifficulty: 50, exceededDifficultyCap: true);
 
-            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 30);
+            var suggestion = AdvisorPresentation.DescribeSuggestion(result, skill: 45);
 
-            Assert.Equal(AdvisorSuggestionKey.NoDesignWithinSkill, suggestion.Key);
-            Assert.Equal(30, suggestion.Skill);
-            Assert.Empty(suggestion.Pieces);
+            Assert.Equal(AdvisorSuggestionKey.Suggestion, suggestion.Key);
+            Assert.Equal(50, suggestion.Difficulty);
+            Assert.Equal(45, suggestion.Skill);
+            Assert.Single(suggestion.Pieces);
         }
 
         [Fact]

@@ -44,11 +44,12 @@
     <string id="SmithingSuite_Advisor_NoDesign" text="Noch kein Entwurf zu bewerten - wähle Teile für diese Waffe, dann bewertet der Berater, was du baust." />
     <string id="SmithingSuite_Advisor_NoPieces" text="Für diese Vorlage sind keine freigeschalteten Teile verfügbar." />
     <string id="SmithingSuite_Advisor_TriggerHint" text="Öffnet den Schmiedeberater: bewertete Achsen mit einer verständlichen Begründung für den Entwurf, den du gerade baust." />
-    <string id="SmithingSuite_Advisor_SuggestHint" text="Durchsucht die freigeschalteten Teile dieser Vorlage nach dem bestbewerteten Entwurf, den dein Schmied tatsächlich fertigen kann. Läuft mit Zeitbudget und meldet den besten gefundenen Entwurf." />
+    <string id="SmithingSuite_Advisor_SuggestHint" text="Durchsucht die freigeschalteten Teile dieser Vorlage nach dem bestbewerteten Entwurf innerhalb der Fertigkeit deines Schmieds, sonst nach dem nächstliegenden darüber. Läuft mit Zeitbudget." />
     <string id="SmithingSuite_Advisor_ContextHint" text="Wechselt die Bewertungsgewichte zwischen Kampf zu Fuß und Kampf zu Pferd." />
     <string id="SmithingSuite_Advisor_CloseHint" text="Schließt den Berater und kehrt zum Entwurf zurück." />
     <string id="SmithingSuite_Advisor_Close" text="Schließen" />
     <string id="SmithingSuite_Advisor_GoldAmount" text="{GOLD} Gold" />
+    <string id="SmithingSuite_Advisor_CurrentDesign" text="Dein aktueller Entwurf" />
     <string id="SmithingSuite_Advisor_Apply" text="Anwenden" />
     <string id="SmithingSuite_Advisor_ApplyHint" text="Setzt die vorgeschlagenen Teile und Größen auf deinen Entwurf. Es wird nichts verbraucht, und ein Rückgängig stellt deinen bisherigen Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_ApplyHint_OtherTemplate" text="Der Vorschlag gilt für einen anderen Waffentyp. Drücke erneut auf Bestes vorschlagen." />
@@ -77,7 +78,7 @@
     <string id="SmithingSuite_Advisor_Verdict" text="Kampfwertung ({CONTEXT}): {COMBAT_TOTAL}" />
     <string id="SmithingSuite_Advisor_VerdictDetail" text="Zeige auf eine Zeile, um die Begründung zu sehen." />
     <string id="SmithingSuite_Advisor_NoImprovement" text="Mit der aktuellen Schmiedefertigkeit und den freigeschalteten Teilen wurde keine herstellbare Verbesserung gefunden." />
-    <string id="SmithingSuite_Advisor_NoDesignWithinSkill" text="Kein Entwurf aus deinen freigeschalteten Teilen liegt innerhalb der Schmiedefertigkeit dieses Schmieds ({SKILL}) - wähle einen anderen Schmied oder schalte leichtere Teile frei." />
+    <string id="SmithingSuite_Advisor_SuggestionAboveSkill" text="Braucht Schmiedefertigkeit {DIFFICULTY}, dieser Schmied hat {SKILL}: die Qualität leidet. Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_Suggestion" text="Vorschlag: {PIECES}." />
     <string id="SmithingSuite_Advisor_SuggestionResult" text="Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold, Schwierigkeit {DIFFICULTY} / Fertigkeit {SKILL}{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_BudgetExhausted" text="(Suchbudget aufgebraucht - bester bisher gefundener Entwurf)" />

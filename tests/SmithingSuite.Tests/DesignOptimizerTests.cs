@@ -173,23 +173,36 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Optimize_WhenEveryDesignIsAboveTheCap_ReportsNoLegalResultBecauseOfDifficulty() // AC9
+        public void Optimize_WhenEveryDesignIsAboveTheCap_OffersTheBestDesignAtTheLowestReachableDifficulty() // AC9
         {
-            var seed = Candidate(
-                "dagger",
-                Piece("blade-a", BladeType, tier: 5),
-                Piece("guard-a", GuardType, tier: 1));
+            // The live case: smith skill 45, every piece tier >= 1 and vanilla difficulty = tier * 50,
+            // so 50 is the floor. Among the difficulty-50 designs the best-scoring one must win; the
+            // stronger tier-2 blade must not (it is further from the smith's skill).
+            var seed = Candidate("mace", Piece("blade-2", BladeType, 2), Piece("handle-2", HandleType, 2));
             var catalogue = new PieceCatalogue(
-                "dagger",
-                new[] { Piece("blade-a", BladeType, tier: 5), Piece("blade-b", BladeType, tier: 6), Piece("guard-a", GuardType, tier: 1) },
+                "mace",
+                new[]
+                {
+                    Piece("blade-weak", BladeType, 1), Piece("blade-strong", BladeType, 1), Piece("blade-2", BladeType, 2),
+                    Piece("handle-1", HandleType, 1), Piece("handle-2", HandleType, 2),
+                },
                 new[] { 100 });
-            var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 200));
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+            var evaluator = new FakeDesignEvaluator(c =>
+            {
+                var blade = c.Pieces.First(p => p.PieceType == BladeType);
+                var handle = c.Pieces.First(p => p.PieceType == HandleType);
+                var damage = blade.PieceId == "blade-weak" ? 10f : blade.PieceId == "blade-strong" ? 30f : 80f;
+                return new DesignEvaluation(Stats(damage), difficulty: 25 * (blade.PieceTier + handle.PieceTier));
+            });
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 45);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
-            Assert.False(result.HasLegalResult);
-            Assert.True(result.ExceededDifficultyCap);
+            Assert.True(result.HasLegalResult); // verified against the catalogue: may be applied
+            Assert.True(result.ExceededDifficultyCap); // ... but above the smith's skill
+            Assert.Equal(50, result.BestDifficulty);
+            Assert.Equal("blade-strong", result.Best.Pieces.First(p => p.PieceType == BladeType).PieceId);
+            Assert.Equal("handle-1", result.Best.Pieces.First(p => p.PieceType == HandleType).PieceId);
         }
 
         [Fact]
@@ -222,7 +235,7 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Optimize_WhenBudgetAbortsBeforeFindingALegalDesign_DoesNotClaimNothingFitsTheSkill() // K2
+        public void Optimize_WhenBudgetAbortsBeforeFindingADesignWithinSkill_OffersWhatItVerified() // K2
         {
             var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 5), Piece("guard-a", GuardType, tier: 1));
             var catalogue = new PieceCatalogue(
@@ -235,9 +248,11 @@ namespace SmithingSuite.Tests
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
-            Assert.False(result.HasLegalResult);
+            // The verified seed is still offered, marked above skill and as a budget-limited result.
+            Assert.True(result.HasLegalResult);
             Assert.True(result.BudgetExhausted);
-            Assert.False(result.ExceededDifficultyCap);
+            Assert.True(result.ExceededDifficultyCap);
+            Assert.Equal(200, result.BestDifficulty);
         }
 
         [Fact]

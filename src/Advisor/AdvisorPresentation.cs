@@ -10,14 +10,7 @@ namespace SmithingSuite.Advisor
         Suggestion = 0,
 
         /// <summary>Nothing legal was found - the refusal case (FINDING 1), never a design.</summary>
-        NoImprovement = 1,
-
-        /// <summary>
-        /// Every design made of unlocked pieces - the current one included - is harder than the
-        /// selected smith's crafting skill, so none was offered. Distinct from
-        /// <see cref="NoImprovement"/> so the player learns the cause (smith skill, not parts).
-        /// </summary>
-        NoDesignWithinSkill = 2
+        NoImprovement = 1
     }
 
     /// <summary>One piece of a suggested design, as the player needs to read it back on the screen.</summary>
@@ -91,7 +84,7 @@ namespace SmithingSuite.Advisor
         /// <summary>Difficulty of the suggested design; 0 unless <see cref="Key"/> is <see cref="AdvisorSuggestionKey.Suggestion"/>.</summary>
         public int Difficulty { get; }
 
-        /// <summary>The selected smith's crafting skill the search was capped at (the "/ skill S" part of the text).</summary>
+        /// <summary>The selected smith's crafting skill. A <see cref="Difficulty"/> above it costs quality odds.</summary>
         public int Skill { get; }
 
         private SuggestionData(AdvisorSuggestionKey key, IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
@@ -115,11 +108,6 @@ namespace SmithingSuite.Advisor
         public static SuggestionData NoImprovement()
         {
             return new SuggestionData(AdvisorSuggestionKey.NoImprovement, new SuggestionPiece[0], 0f, 0f, false, 0, 0);
-        }
-
-        public static SuggestionData NoDesignWithinSkill(int skill)
-        {
-            return new SuggestionData(AdvisorSuggestionKey.NoDesignWithinSkill, new SuggestionPiece[0], 0f, 0f, false, 0, skill);
         }
     }
 
@@ -150,11 +138,7 @@ namespace SmithingSuite.Advisor
             // all, rather than trusting a non-null Score to imply legality.
             if (result == null || !result.HasLegalResult || result.Score == null)
             {
-                // The skill-specific refusal is only honest when the difficulty cap was the actual
-                // reason (result.ExceededDifficultyCap), never a guess from the missing result.
-                return result != null && result.ExceededDifficultyCap
-                    ? SuggestionData.NoDesignWithinSkill(skill)
-                    : SuggestionData.NoImprovement();
+                return SuggestionData.NoImprovement();
             }
 
             var pieces = result.Best.Pieces

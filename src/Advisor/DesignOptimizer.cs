@@ -80,7 +80,8 @@ namespace SmithingSuite.Advisor
     public sealed class OptimizationResult
     {
         /// <summary>
-        /// Never null (see class doc) - but legal (AC4) and within the catalogue (AC3) ONLY when
+        /// Never null (see class doc) - but verified against the catalogue (AC3) and within the cap
+        /// (AC4; unless <see cref="ExceededDifficultyCap"/>) ONLY when
         /// <see cref="HasLegalResult"/> is true. When it is false, this is the unverified seed
         /// candidate, returned purely so callers never see a null <c>Best</c>; it must NOT be
         /// presented to the player as a craftable suggestion (FINDING 1).
@@ -88,8 +89,8 @@ namespace SmithingSuite.Advisor
         public DesignCandidate Best { get; }
 
         /// <summary>
-        /// True when <see cref="Best"/> is a genuinely legal, catalogue-verified design found during
-        /// the search. False when no legal candidate was ever found - e.g. an illegal seed piece
+        /// True when <see cref="Best"/> is a catalogue-verified design found during the search, so it
+        /// may be applied. False when no such candidate was ever found - e.g. an illegal seed piece
         /// sitting in a slot the catalogue offers no candidates for, or a budget too small to verify
         /// even the seed - in which case <see cref="Best"/> is merely the unverified seed.
         /// </summary>
@@ -117,12 +118,9 @@ namespace SmithingSuite.Advisor
         public int BestDifficulty { get; }
 
         /// <summary>
-        /// True only when the search ran to completion (not budget-aborted) without finding a legal
-        /// design AND at least one evaluated design made only of catalogue pieces was rejected purely
-        /// for exceeding <see cref="OptimizerOptions.MaxDifficulty"/>. An aborted search proves
-        /// nothing about the unexplored designs, so it never claims "nothing fits".
-        /// Lets the presentation tell "nothing within this smith's skill" apart from the other
-        /// no-result causes (empty slot in the catalogue, budget too small to verify anything).
+        /// True when no design within <see cref="OptimizerOptions.MaxDifficulty"/> was found and
+        /// <see cref="Best"/> is therefore the best-scoring design at the lowest difficulty reached
+        /// above it. With <see cref="BudgetExhausted"/> an easier design may remain unexplored.
         /// </summary>
         public bool ExceededDifficultyCap { get; }
 
@@ -191,30 +189,48 @@ namespace SmithingSuite.Advisor
 
             var state = new SearchState(_evaluator, catalogue, options);
 
+            SearchStages(seed, catalogue, state);
+
+            // Nothing within the smith's skill, but a verified design exists above it: vanilla lets
+            // the smith craft that too (only the quality odds drop), so raise the cap to the lowest
+            // difficulty reached and search again from that design for the best score there (from the
+            // seed, the per-slot climb would again pick pieces by difficulty alone).
+            DesignCandidate closest;
+            if (state.TryRaiseCapToClosestDesign(out closest))
+            {
+                SearchStages(closest, catalogue, state);
+            }
+
+            return state.BuildResult(seed);
+        }
+
+        /// <summary>One run of the staged search from <paramref name="seed"/>; repeated designs come from the cache.</summary>
+        private static void SearchStages(DesignCandidate seed, PieceCatalogue catalogue, SearchState state)
+        {
             var current = seed;
             var seedEvaluation = state.TryEvaluate(current);
             state.ConsiderForBestLegal(current, seedEvaluation);
 
             // Only proceed into the staged search if the budget survived even the seed's own
             // evaluation - with a budget that small there is nothing left to search with anyway.
-            if (seedEvaluation != null)
+            if (seedEvaluation == null)
             {
-                foreach (var slotType in SlotSearchOrder)
-                {
-                    if (state.BudgetExhausted)
-                    {
-                        break;
-                    }
-                    current = OptimizeSlot(current, slotType, catalogue, state);
-                }
-
-                if (!state.BudgetExhausted)
-                {
-                    current = OptimizeScale(current, catalogue, state);
-                }
+                return;
             }
 
-            return state.BuildResult(seed);
+            foreach (var slotType in SlotSearchOrder)
+            {
+                if (state.BudgetExhausted)
+                {
+                    break;
+                }
+                current = OptimizeSlot(current, slotType, catalogue, state);
+            }
+
+            if (!state.BudgetExhausted)
+            {
+                OptimizeScale(current, catalogue, state);
+            }
         }
 
         /// <summary>
@@ -432,7 +448,13 @@ namespace SmithingSuite.Advisor
             private DesignCandidate _bestLegalCandidate;
             private DesignEvaluation _bestLegalEvaluation;
             private float _bestLegalScore = float.NegativeInfinity;
-            private bool _sawDesignAboveCap;
+            private int _difficultyCap;
+            private bool _capRaised;
+
+            // The catalogue-only design closest to the cap from above: lowest difficulty, then score.
+            private DesignCandidate _closestAboveCap;
+            private DesignEvaluation _closestAboveCapEvaluation;
+            private float _closestAboveCapScore;
 
             public int EvaluationsUsed { get; private set; }
             public bool BudgetExhausted { get; private set; }
@@ -441,6 +463,7 @@ namespace SmithingSuite.Advisor
             {
                 _evaluator = evaluator;
                 _options = options;
+                _difficultyCap = options.MaxDifficulty;
                 _availablePieceIds = new HashSet<string>(catalogue.AvailablePieces.Select(p => p.PieceId));
             }
 
@@ -510,7 +533,7 @@ namespace SmithingSuite.Advisor
             /// </summary>
             public bool IsLegal(DesignCandidate candidate, DesignEvaluation evaluation)
             {
-                return evaluation.Difficulty <= _options.MaxDifficulty && AllPiecesInCatalogue(candidate);
+                return evaluation.Difficulty <= _difficultyCap && AllPiecesInCatalogue(candidate);
             }
 
             private bool AllPiecesInCatalogue(DesignCandidate candidate)
@@ -527,11 +550,9 @@ namespace SmithingSuite.Advisor
 
                 if (!IsLegal(candidate, evaluation))
                 {
-                    // Remember that the difficulty cap - not the catalogue - was the reason, so the
-                    // player can be told "nothing within your skill" instead of a generic refusal.
-                    if (evaluation.Difficulty > _options.MaxDifficulty && AllPiecesInCatalogue(candidate))
+                    if (AllPiecesInCatalogue(candidate))
                     {
-                        _sawDesignAboveCap = true;
+                        ConsiderAsClosestAboveCap(candidate, evaluation);
                     }
                     return;
                 }
@@ -543,6 +564,37 @@ namespace SmithingSuite.Advisor
                     _bestLegalEvaluation = evaluation;
                     _bestLegalScore = score;
                 }
+            }
+
+            private void ConsiderAsClosestAboveCap(DesignCandidate candidate, DesignEvaluation evaluation)
+            {
+                var score = CombatScoreOf(evaluation);
+                if (_closestAboveCap == null
+                    || evaluation.Difficulty < _closestAboveCapEvaluation.Difficulty
+                    || (evaluation.Difficulty == _closestAboveCapEvaluation.Difficulty && score > _closestAboveCapScore))
+                {
+                    _closestAboveCap = candidate;
+                    _closestAboveCapEvaluation = evaluation;
+                    _closestAboveCapScore = score;
+                }
+            }
+
+            /// <summary>
+            /// When nothing within the smith's skill was found, makes the closest design above it the
+            /// best one so far and raises the cap to its difficulty. False when there is no such design.
+            /// </summary>
+            public bool TryRaiseCapToClosestDesign(out DesignCandidate closest)
+            {
+                closest = _closestAboveCap;
+                if (_bestLegalCandidate != null || _closestAboveCap == null)
+                {
+                    return false;
+                }
+
+                _capRaised = true;
+                _difficultyCap = _closestAboveCapEvaluation.Difficulty;
+                ConsiderForBestLegal(_closestAboveCap, _closestAboveCapEvaluation);
+                return true;
             }
 
             /// <summary>
@@ -558,15 +610,14 @@ namespace SmithingSuite.Advisor
                 {
                     var score = WeaponScorer.Score(_bestLegalEvaluation.Stats, _options.Context, _options.Weights);
                     return new OptimizationResult(_bestLegalCandidate, true, score, EvaluationsUsed, BudgetExhausted,
-                        bestDifficulty: _bestLegalEvaluation.Difficulty);
+                        bestDifficulty: _bestLegalEvaluation.Difficulty, exceededDifficultyCap: _capRaised);
                 }
 
                 var seedEvaluation = TryEvaluate(seed);
                 var seedScore = seedEvaluation != null
                     ? WeaponScorer.Score(seedEvaluation.Stats, _options.Context, _options.Weights)
                     : null;
-                return new OptimizationResult(seed, false, seedScore, EvaluationsUsed, BudgetExhausted,
-                    exceededDifficultyCap: _sawDesignAboveCap && !BudgetExhausted);
+                return new OptimizationResult(seed, false, seedScore, EvaluationsUsed, BudgetExhausted);
             }
         }
     }

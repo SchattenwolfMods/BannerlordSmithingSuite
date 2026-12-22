@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Crafting advisor: when no design is within the smith's skill, it now suggests the closest one and says which skill it
+  needs, instead of refusing and leaving **Apply** greyed out. The value bars are captioned as your current design.
 - Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
   waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
   Switching smithing on from that menu always starts with smelting off.

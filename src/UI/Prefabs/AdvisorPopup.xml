@@ -50,68 +50,73 @@
                 <!--
                 Scored axes. Each row is CraftingPropertyList.xml's stat row (lines 14-38): a right-aligned
                 label, the progress-bar frame at AlphaFactor 0.5 and a right-aligned value column, with a
-                10 px gap between label and bar. The row has a fixed height of 36 and a hover overlay on
+                10 px gap between label and bar. The row has a fixed height of 32 and a hover overlay on
                 top that shows the axis's reason as a tooltip; the fixed height keeps the StretchToParent
                 overlay from inflating the row.
                 -->
-                <!--Section panel around the stat list: five axes of 36 + 1, 8 above and below.-->
+                <!--Section panel around the stat list: a caption of 22 and five axes of 32 + 1, 7 above and below.-->
                 <Widget Id="AdvisorStatPanel" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="201" Sprite="Frame1_canvas">
                   <Children>
                     <Widget Id="AdvisorStatPanelFrame" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="frame_small_9" />
-                    <ListPanel DataSource="{AdvisorAxes}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" MarginLeft="9" MarginRight="9" StackLayout.LayoutMethod="VerticalTopToBottom">
-                      <ItemTemplate>
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="36" MarginBottom="1">
-                          <Children>
-
-                            <BrushWidget Id="AdvisorRowPlate" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.History.Tuple" />
-
-                            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" MarginLeft="9" MarginRight="9" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <Children>
+                        <TextWidget Id="AdvisorCurrentDesign" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" Text="@AdvisorCurrentDesignText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Center" Brush.TextAlphaFactor="0.75" />
+                        <ListPanel DataSource="{AdvisorAxes}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                          <ItemTemplate>
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginBottom="1">
                               <Children>
 
-                                <!--Name-->
-                                <Widget Id="LabelContainer" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="180" MarginRight="10">
-                                  <Children>
-                                    <TextWidget Id="Label" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MaxWidth="180" Text="@Name" Brush="Crafting.Property.Name.Text" HorizontalAlignment="Right" Brush.TextHorizontalAlignment="Right" />
-                                  </Children>
-                                </Widget>
+                                <BrushWidget Id="AdvisorRowPlate" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Crafting.History.Tuple" />
 
-                                <!--
-                                Bar. Vanilla drives its stat bars with CraftingItemStatSliderWidget, but
-                                that widget also needs the crafting order's target/valid-value bindings
-                                and sibling paths to the value and label text widgets so it can push
-                                Bonus/Penalty brush states onto them - none of which an advisor axis has
-                                an equivalent for. FillBarWidget is vanilla's own driver for a plain
-                                horizontal bar with no target marker (CharacterDeveloper.xml line 270)
-                                and clamps InitialAmountAsFloat/MaxAmountAsFloat to 0..1 itself, so the
-                                filler geometry stays identical to the crafting row while the driving
-                                logic stays one we can actually satisfy.
-                                -->
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="17" HorizontalAlignment="Right" VerticalAlignment="Center" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
+                                <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                   <Children>
-                                    <FillBarWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" FillWidget="Filler" MaxAmountAsFloat="1" InitialAmountAsFloat="@FillRatio">
+
+                                    <!--Name-->
+                                    <Widget Id="LabelContainer" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="180" MarginRight="10">
                                       <Children>
-                                        <Widget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="11" SuggestedHeight="10" MarginTop="1" HorizontalAlignment="Left" VerticalAlignment="Center" Sprite="crafting_little_progressbar_fill_9" ClipContents="true" />
+                                        <TextWidget Id="Label" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MaxWidth="180" Text="@Name" Brush="Crafting.Property.Name.Text" HorizontalAlignment="Right" Brush.TextHorizontalAlignment="Right" />
                                       </Children>
-                                    </FillBarWidget>
+                                    </Widget>
+
+                                    <!--
+                                    Bar. Vanilla drives its stat bars with CraftingItemStatSliderWidget, but
+                                    that widget also needs the crafting order's target/valid-value bindings
+                                    and sibling paths to the value and label text widgets so it can push
+                                    Bonus/Penalty brush states onto them - none of which an advisor axis has
+                                    an equivalent for. FillBarWidget is vanilla's own driver for a plain
+                                    horizontal bar with no target marker (CharacterDeveloper.xml line 270)
+                                    and clamps InitialAmountAsFloat/MaxAmountAsFloat to 0..1 itself, so the
+                                    filler geometry stays identical to the crafting row while the driving
+                                    logic stays one we can actually satisfy.
+                                    -->
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="17" HorizontalAlignment="Right" VerticalAlignment="Center" Sprite="crafting_little_progressbar_frame_9" AlphaFactor="0.5">
+                                      <Children>
+                                        <FillBarWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" FillWidget="Filler" MaxAmountAsFloat="1" InitialAmountAsFloat="@FillRatio">
+                                          <Children>
+                                            <Widget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="11" SuggestedHeight="10" MarginTop="1" HorizontalAlignment="Left" VerticalAlignment="Center" Sprite="crafting_little_progressbar_fill_9" ClipContents="true" />
+                                          </Children>
+                                        </FillBarWidget>
+                                      </Children>
+                                    </Widget>
+
+                                    <!--Value - CraftingPropertyList.xml line 38.-->
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="96" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
+
+                                  </Children>
+                                </ListPanel>
+
+                                <!--Hover overlay: a HintWidget only fires on its direct parent's hover.-->
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                                  <Children>
+                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                                   </Children>
                                 </Widget>
 
-                                <!--Value - CraftingPropertyList.xml line 38.-->
-                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="96" MarginLeft="5" VerticalAlignment="Center" Text="@ValueText" Brush="Crafting.Popup.Property.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.TextAlphaFactor="0.75" />
-
-                              </Children>
-                            </ListPanel>
-
-                            <!--Hover overlay: a HintWidget only fires on its direct parent's hover.-->
-                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
-                              <Children>
-                                <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                               </Children>
                             </Widget>
-
-                          </Children>
-                        </Widget>
-                      </ItemTemplate>
+                          </ItemTemplate>
+                        </ListPanel>
+                      </Children>
                     </ListPanel>
                   </Children>
                 </Widget>

@@ -74,8 +74,8 @@ namespace SmithingSuite.UI
             get
             {
                 return Localized("{=SmithingSuite_Advisor_SuggestHint}Search this template's "
-                    + "unlocked pieces for the best-scoring design your smith can actually craft. "
-                    + "Runs under a time budget and reports the best design found.");
+                    + "unlocked pieces for the best-scoring design within your smith's skill, or else the "
+                    + "closest one above it. Runs under a time budget.");
             }
         }
 
@@ -100,6 +100,12 @@ namespace SmithingSuite.UI
         public static string FooterCloseButton
         {
             get { return Localized("{=SmithingSuite_Advisor_Close}Close"); }
+        }
+
+        /// <summary>Caption over the axis rows: they rate the design on screen, not a suggestion.</summary>
+        public static string CurrentDesignCaption
+        {
+            get { return Localized("{=SmithingSuite_Advisor_CurrentDesign}Your current design"); }
         }
 
         public static string ApplyButton
@@ -314,16 +320,6 @@ namespace SmithingSuite.UI
                     + "was found within the current smithing skill and unlocked parts.");
             }
 
-            if (suggestion.Key == AdvisorSuggestionKey.NoDesignWithinSkill)
-            {
-                var refusal = new TextObject(
-                    "{=SmithingSuite_Advisor_NoDesignWithinSkill}No design from your unlocked parts is "
-                    + "within this smith's crafting skill ({SKILL}) - pick another smith or unlock "
-                    + "easier parts.", null);
-                refusal.SetTextVariable("SKILL", suggestion.Skill.ToString());
-                return refusal.ToString();
-            }
-
             var text = new TextObject("{=SmithingSuite_Advisor_Suggestion}Suggested: {PIECES}.", null);
             text.SetTextVariable("PIECES", PieceList(suggestion.Pieces));
             return text.ToString();
@@ -337,9 +333,13 @@ namespace SmithingSuite.UI
                 return string.Empty;
             }
 
-            var text = new TextObject(
-                "{=SmithingSuite_Advisor_SuggestionResult}Combat score {COMBAT_TOTAL}, sale value {GOLD} gold, "
-                + "difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}.", null);
+            var text = suggestion.Difficulty > suggestion.Skill
+                ? new TextObject(
+                    "{=SmithingSuite_Advisor_SuggestionAboveSkill}Needs crafting skill {DIFFICULTY}, this smith has "
+                    + "{SKILL}: quality will suffer. Combat score {COMBAT_TOTAL}, sale value {GOLD} gold{BUDGET_NOTE}.", null)
+                : new TextObject(
+                    "{=SmithingSuite_Advisor_SuggestionResult}Combat score {COMBAT_TOTAL}, sale value {GOLD} gold, "
+                    + "difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}.", null);
             text.SetTextVariable("DIFFICULTY", suggestion.Difficulty.ToString());
             text.SetTextVariable("SKILL", suggestion.Skill.ToString());
             text.SetTextVariable("COMBAT_TOTAL", Whole(suggestion.CombatTotal));

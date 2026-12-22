@@ -124,6 +124,7 @@ namespace SmithingSuite.UI
         private bool _advisorIsApplyEnabled;
         private string _advisorApplyButtonText;
         private string _advisorFooterCloseText;
+        private string _advisorCurrentDesignText;
         private BasicTooltipViewModel _advisorApplyHint;
         // The smith (active crafting hero id) the suggestion was computed for; null when unknown.
         private string _lastSuggestionSmithId;
@@ -170,6 +171,7 @@ namespace SmithingSuite.UI
             AdvisorContextHint = Hint(AdvisorTextRenderer.ContextHint);
             AdvisorCloseHint = Hint(AdvisorTextRenderer.CloseHint);
             AdvisorApplyButtonText = AdvisorTextRenderer.ApplyButton;
+            AdvisorCurrentDesignText = AdvisorTextRenderer.CurrentDesignCaption;
             AdvisorFooterCloseText = AdvisorTextRenderer.FooterCloseButton;
             // Evaluated at hover time, so the one instance always explains the CURRENT state. The
             // popup shows it from an always-enabled wrapper (a disabled button gets no hover).
@@ -319,6 +321,20 @@ namespace SmithingSuite.UI
                 if (value != _advisorFooterCloseText)
                 {
                     _advisorFooterCloseText = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorCurrentDesignText
+        {
+            get { return _advisorCurrentDesignText; }
+            set
+            {
+                if (value != _advisorCurrentDesignText)
+                {
+                    _advisorCurrentDesignText = value;
                     OnPropertyChanged();
                 }
             }
@@ -652,8 +668,8 @@ namespace SmithingSuite.UI
                 }
 
                 // Capped at the SELECTED smith's crafting skill, not vm.MaxDifficulty (a constant 300):
-                // vanilla never blocks a harder design, but above skill it only costs quality odds, so
-                // a suggestion above skill is not one this smith can craft well. [V-BIN] public int,
+                // vanilla never blocks a harder design, but above skill it costs quality odds, so the
+                // optimizer goes above it only when nothing within it exists, and the text says so. [V-BIN] public int,
                 // refreshed whenever the crafting screen's smith changes.
                 int skill = vm.CurrentHeroCraftingSkill;
                 DesignFingerprint live = ReadLiveDesign(crafting, skill);

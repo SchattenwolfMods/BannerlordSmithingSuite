@@ -550,7 +550,8 @@ namespace SmithingSuite.Advisor
 
                 if (!IsLegal(candidate, evaluation))
                 {
-                    if (AllPiecesInCatalogue(candidate))
+                    // int.MaxValue = the evaluator could not build the design: nothing to offer.
+                    if (evaluation.Difficulty != int.MaxValue && AllPiecesInCatalogue(candidate))
                     {
                         ConsiderAsClosestAboveCap(candidate, evaluation);
                     }

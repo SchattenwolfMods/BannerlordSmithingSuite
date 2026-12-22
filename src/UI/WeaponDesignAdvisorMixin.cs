@@ -705,6 +705,8 @@ namespace SmithingSuite.UI
                 ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton",
                     "best_found", _lastSuggestion != null ? "yes" : "no",
                     "score", _lastSuggestion != null ? ProofFormat.Number(result.Score.CombatTotal) : "-",
+                    "difficulty", _lastSuggestion != null ? result.BestDifficulty.ToString() : "-",
+                    "skill", skill.ToString(),
                     "evals", result.EvaluationsUsed.ToString(),
                     "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
                     "context", context == MountedContext.Mounted ? "mounted" : "on-foot",

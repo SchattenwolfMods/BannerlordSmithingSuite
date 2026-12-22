@@ -235,6 +235,21 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void Optimize_WhenTheEngineCanEvaluateNoDesign_OffersNothing()
+        {
+            // int.MaxValue is the evaluator's "unusable design" answer: never a closest-above-skill offer.
+            var seed = Candidate("mace", Piece("blade-a", BladeType, 1));
+            var catalogue = new PieceCatalogue("mace", new[] { Piece("blade-a", BladeType, 1) }, new[] { 100 });
+            var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(0f), difficulty: int.MaxValue));
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 45);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
+
+            Assert.False(result.HasLegalResult);
+            Assert.False(result.ExceededDifficultyCap);
+        }
+
+        [Fact]
         public void Optimize_WhenBudgetAbortsBeforeFindingADesignWithinSkill_OffersWhatItVerified() // K2
         {
             var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 5), Piece("guard-a", GuardType, tier: 1));

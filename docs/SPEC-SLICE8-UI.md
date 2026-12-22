@@ -183,6 +183,8 @@ replays the preview. No planner logic is duplicated.
   crafting screen) instead of `vm.MaxDifficulty`. The suggestion text shows "difficulty D / skill S".
   If no design (including the current one) is within skill, a new `AdvisorSuggestionKey.NoDesignWithinSkill`
   says so. The cached "design unchanged" check also keys on the skill, so switching smith re-searches.
+  Superseded 2026-12-22 (T-0751): instead of that refusal the advisor offers the best design at the lowest
+  difficulty reached above the skill and the text names the needed skill.
 
 ### If G0 fails
 

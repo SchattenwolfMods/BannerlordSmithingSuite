@@ -1,0 +1,155 @@
+# Pull requests and develop: build, test, package. A push to main also publishes the version in
+# src/SubModule.xml, unless the tag vX.Y.Z already exists. See "Releasing" in CONTRIBUTING.md.
+name: release
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Unit tests
+        run: dotnet test tests/SmithingSuite.Tests/SmithingSuite.Tests.csproj
+
+      # No game on the runner: NuGet reference assemblies. No private terms: nothing personal to check against.
+      - name: Package
+        shell: powershell
+        run: |
+          .\tools\package.ps1 -UseReferenceAssemblies -SkipPrivateTerms -OutDir "$env:RUNNER_TEMP\release"
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/SubModule.xml -Raw)).Module.Version.value -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected version '$version' in src/SubModule.xml." }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SmithingSuite-${{ steps.version.outputs.version }}
+          path: ${{ runner.temp }}\release\SmithingSuite-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: v${{ needs.build.outputs.version }}
+      ZIP: SmithingSuite-${{ needs.build.outputs.version }}.zip
+      NEXUS_GAME: mountandblade2bannerlord
+      # Id of one file version on the mod page (https://www.nexusmods.com/mountandblade2bannerlord/mods/15809,
+      # version 1.0.0). It names the mod file that new versions are added to.
+      NEXUS_FILE_VERSION: '77571'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check whether this version is already released
+        id: tag
+        run: |
+          status=0
+          git ls-remote --exit-code --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$TAG" || status=$?
+          case "$status" in
+            0) echo "::notice::Tag $TAG already exists: nothing to publish." ;;
+            2) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::git ls-remote failed with exit code $status." ; exit 1 ;;
+          esac
+
+      # Everything that can fail without side effects runs before the first upload.
+      - name: Check the API key
+        if: steps.tag.outputs.publish == 'true'
+        env:
+          NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+        run: |
+          if [ -z "$NEXUSMODS_API_KEY" ]; then
+            echo "::error::The repository secret NEXUSMODS_API_KEY is empty. Nothing was published."
+            exit 1
+          fi
+
+      - name: Release notes from CHANGELOG.md
+        if: steps.tag.outputs.publish == 'true'
+        run: |
+          awk -v head="## [$VERSION]" '
+            { sub(/\r$/, "") }
+            /^## / { inside = (index($0, head) == 1); next }
+            inside { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no section '## [$VERSION]' with text. Nothing was published."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.tag.outputs.publish == 'true'
+        with:
+          name: SmithingSuite-${{ needs.build.outputs.version }}
+
+      # A version that is already on Nexus (manual upload, or a re-run after a failed GitHub release) is not
+      # uploaded a second time; only the GitHub release is created then.
+      - name: Find the Nexus Mods file
+        id: nexus
+        if: steps.tag.outputs.publish == 'true'
+        env:
+          NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+        run: |
+          nexus() {
+            curl --silent --show-error --fail-with-body -H "apikey: $NEXUSMODS_API_KEY" \
+              -H "User-Agent: release-workflow" "https://api.nexusmods.com/v3/$1"
+          }
+          file_id=$(nexus "games/$NEXUS_GAME/mod-file-versions/$NEXUS_FILE_VERSION" | jq -er '.data.file.id')
+          echo "file_id=$file_id" >> "$GITHUB_OUTPUT"
+          nexus "mod-files/$file_id/versions" > "$RUNNER_TEMP/versions.json"
+          count=$(jq -er --arg v "$VERSION" \
+            '[.data.versions[] | select(.version == $v and .category != "removed")] | length' "$RUNNER_TEMP/versions.json")
+          if [ "$count" = "0" ]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Version $VERSION is already on Nexus Mods: not uploading it again."
+          fi
+
+      - name: Upload to Nexus Mods
+        if: steps.nexus.outputs.upload == 'true'
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ steps.nexus.outputs.file_id }}
+          filename: ${{ env.ZIP }}
+          version: ${{ env.VERSION }}
+          display_name: Smithing Suite ${{ env.VERSION }}
+          category: main
+          primary_mod_manager_download: 'true'
+          update_mod_version: 'true'
+
+      - name: Create the GitHub release
+        if: steps.tag.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$ZIP" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Smithing Suite $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

@@ -105,9 +105,9 @@ from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weig
 
 ## Installation
 
-There is no Workshop or Nexus release yet — build from source until the first release. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for setup and build instructions. Release packages are built with
-`tools/package.ps1`; store texts and images are in [docs/release/](docs/release/).
+Download Smithing Suite from [Nexus Mods](https://www.nexusmods.com/mountandblade2bannerlord/mods/15809).
+It is not on the Steam Workshop yet. To build from source instead, see [CONTRIBUTING.md](CONTRIBUTING.md);
+store texts and images are in [docs/release/](docs/release/).
 
 ## Settings
 

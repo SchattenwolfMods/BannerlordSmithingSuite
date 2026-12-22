@@ -28,7 +28,17 @@
     <UIExtenderBinPath>$(BannerlordPath)\..\..\workshop\content\261550\2859222409\bin\Win64_Shipping_Client</UIExtenderBinPath>
   </PropertyGroup>
 
-  <Target Name="ValidateBannerlordPath" BeforeTargets="BeforeBuild">
+  <!--
+    -p:UseReferenceAssemblies=true (CI) builds without a game installation, against NuGet reference assemblies
+    (see SmithingSuite.csproj). Such a build never deploys into a game folder: the default Modules folder is a
+    local stage under bin\. Its own obj folder keeps the NuGet restore files away from normal builds.
+  -->
+  <PropertyGroup Condition="'$(UseReferenceAssemblies)' == 'true'">
+    <BaseIntermediateOutputPath>obj\ref\</BaseIntermediateOutputPath>
+    <BannerlordModulesPath>$(MSBuildThisFileDirectory)bin\ref-modules</BannerlordModulesPath>
+  </PropertyGroup>
+
+  <Target Name="ValidateBannerlordPath" BeforeTargets="BeforeBuild" Condition="'$(UseReferenceAssemblies)' != 'true'">
     <Error Condition="'$(BannerlordPath)' == ''"
            Text="Bannerlord installation path not found. Create 'paths.props.user' and set BannerlordPath (see paths.props.user.template)." />
     <Error Condition="!Exists('$(BannerlordBinPath)')"

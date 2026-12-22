@@ -112,6 +112,44 @@ The mod targets **C# 7.3** (`LangVersion` in the csproj, matching Bannerlord's o
 toolchain). Avoid newer C# syntax (e.g. records, pattern-matching features beyond 7.x, top-level
 statements) in `src/` — it will fail to build even though the test project's modern SDK accepts it.
 
+## Releasing
+
+Releases are made by `.github/workflows/release.yml`. Work happens on `develop`; a pull request into `main`
+and its merge publish. Pull requests and pushes to `develop` only build, test and package (the zip is attached
+to the workflow run).
+
+1. Set the new version in all places: `ModVersion` in `src/SmithingSuite.csproj`, `<Version value="vX.Y.Z"/>`
+   in `src/SubModule.xml`, and `AssemblyVersion` / `AssemblyFileVersion` in `src/Properties/AssemblyInfo.cs`.
+2. Add a `## [X.Y.Z]` section to `CHANGELOG.md`; it becomes the release notes.
+3. Open a pull request from `develop` to `main` and merge it.
+
+The push to `main` uploads the zip to Nexus Mods and then creates the GitHub Release `vX.Y.Z`. If the tag
+`vX.Y.Z` already exists, nothing is published. It needs the repository secret `NEXUSMODS_API_KEY`
+([Nexus Mods API key](https://www.nexusmods.com/settings/api-keys)).
+
+CI builds without the game, against NuGet reference assemblies. To do the same locally:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -UseReferenceAssemblies -OutDir <folder>
+```
+
+After a game, MCM or UIExtenderEx update, change the package versions in `src/SmithingSuite.csproj`.
+
+### Steam Workshop
+
+The Workshop is updated by hand from your own PC, after the GitHub Release exists, with
+[SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD):
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-steam.ps1 -Account <steam account> -SteamCmd <path to steamcmd.exe>
+```
+
+SteamCMD asks for the password and Steam Guard code itself. `-Version X.Y.Z` picks an older release, `-DryRun`
+shows what would be uploaded. The Workshop item has to be created once first (`tools/package.ps1` writes
+`WorkshopCreate.xml` for the official uploader); then put its id into `docs/release/steam-item-id.txt` or pass
+`-ItemId`. According to third-party reports SteamCMD does not set the game version tags, so update those on the
+Workshop page by hand.
+
 ## License
 
 By contributing to this project, you agree that your contributions will be licensed under the

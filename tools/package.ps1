@@ -12,8 +12,8 @@
         <OutDir>\preview.png
     Previous outputs are only replaced when the marker file <OutDir>\.smithingsuite-package (written by this script)
     exists; other files in OutDir are left alone. An OutDir inside a Bannerlord game folder is refused.
-    It does not upload anything. Needs Bannerlord, MCM and UIExtenderEx installed (src\Directory.Build.props)
-    and the Visual Studio Build Tools (MSBuild).
+    It does not upload anything. Needs Bannerlord, MCM and UIExtenderEx installed (src\Directory.Build.props),
+    unless -UseReferenceAssemblies is set, and the Visual Studio Build Tools (MSBuild).
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1
@@ -24,6 +24,12 @@
 
 .PARAMETER AllowDirty
     For testing only: package although the git tree has uncommitted or untracked files.
+
+.PARAMETER SkipPrivateTerms
+    For CI only: do not require tools\private-terms.local.txt. The user folder path checks still run.
+
+.PARAMETER UseReferenceAssemblies
+    Build against the NuGet reference assemblies instead of an installed game.
 
 .PARAMETER DescriptionFile
     Workshop description, default docs\release\steam-workshop-description.txt (max 8000 characters).
@@ -38,7 +44,9 @@ param(
     [string]$PreviewImage,
     [string]$ChangeNotes,
     [ValidatePattern('^\d*$')]
-    [string]$ItemId
+    [string]$ItemId,
+    [switch]$SkipPrivateTerms,
+    [switch]$UseReferenceAssemblies
 )
 
 Set-StrictMode -Version 2.0
@@ -67,12 +75,15 @@ if (-not $AllowDirty) {
 }
 
 # Names and addresses that must not ship. They are personal, so they live in an untracked file, not in this script.
-$termsFile = Join-Path $PSScriptRoot 'private-terms.local.txt'
-if (-not (Test-Path -LiteralPath $termsFile -PathType Leaf)) {
-    throw "Missing $termsFile (one private term per line: names, mail parts, local folder names). Create it before packaging."
+. (Join-Path $PSScriptRoot 'forbidden-text.ps1')
+$privateTerms = @()
+if (-not $SkipPrivateTerms) {
+    $termsFile = Join-Path $PSScriptRoot 'private-terms.local.txt'
+    if (-not (Test-Path -LiteralPath $termsFile -PathType Leaf)) {
+        throw "Missing $termsFile (one private term per line: names, mail parts, local folder names). Create it before packaging."
+    }
+    $privateTerms = @(Get-PrivateTerms $termsFile)
 }
-$privateTerms = @(Get-Content -LiteralPath $termsFile -Encoding utf8 | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($privateTerms.Count -eq 0) { throw "No terms in $termsFile; the private text check would check nothing." }
 
 if (-not (Test-Path -LiteralPath $DescriptionFile -PathType Leaf)) { throw "Workshop description missing: $DescriptionFile" }
 $description = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $DescriptionFile).ProviderPath, [Text.Encoding]::UTF8).Replace("`r`n", "`n").Trim()
@@ -99,19 +110,6 @@ if (-not (Test-Path -LiteralPath $msbuild)) {
 }
 
 # --- Helpers -----------------------------------------------------------------
-function Test-ForbiddenText([string[]]$Files) {
-    $pattern = [regex]('(?i)' + (@('[\\/]Users[\\/]') + @($privateTerms | ForEach-Object { [regex]::Escape($_) }) -join '|'))
-    $bad = @()
-    foreach ($file in $Files) {
-        $bytes = [IO.File]::ReadAllBytes($file)
-        $texts = @([Text.Encoding]::GetEncoding(28591).GetString($bytes), [Text.Encoding]::Unicode.GetString($bytes))
-        if ($bytes.Length -gt 1) { $texts += [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1) }
-        $hits = @($texts | ForEach-Object { $pattern.Matches($_) } | ForEach-Object { $_.Value } | Sort-Object -Unique)
-        if ($hits.Count -gt 0) { $bad += '{0}: {1}' -f (Split-Path -Leaf $file), ($hits -join ', ') }
-    }
-    if ($bad.Count -gt 0) { throw "Private text found in release files:`n$($bad -join "`n")" }
-}
-
 function Write-TaskXml([string]$Path, [string]$ModuleFolder, [bool]$Create) {
     $settings = New-Object System.Xml.XmlWriterSettings
     $settings.Indent = $true
@@ -189,7 +187,8 @@ try {
     & $msbuild (Join-Path $src 'SmithingSuite.csproj') -restore -t:Rebuild -nologo -v:minimal `
         -p:Configuration=Release -p:Platform=x64 -p:PublicRelease=true `
         "-p:BannerlordModulesPath=$stageModules" "-p:OutDir=$temp/out/" "-p:BaseIntermediateOutputPath=$temp/obj/" `
-        "-p:PathMap=$src=SmithingSuite%2C$temp=SmithingSuiteBuild"
+        "-p:PathMap=$src=SmithingSuite%2C$temp=SmithingSuiteBuild" `
+        "-p:UseReferenceAssemblies=$([bool]$UseReferenceAssemblies)"
     if ($LASTEXITCODE -ne 0) { throw "MSBuild failed with exit code $LASTEXITCODE." }
 
     $stage = Join-Path $stageModules 'SmithingSuite'
@@ -208,7 +207,7 @@ try {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tests\Check-NoUserPaths.ps1') -Path $stage
     if ($LASTEXITCODE -ne 0) { throw "Check-NoUserPaths.ps1 failed with exit code $LASTEXITCODE." }
     $packaged = @(Get-ChildItem -LiteralPath $stage -Recurse -File | ForEach-Object { $_.FullName })
-    Test-ForbiddenText ($packaged + (Resolve-Path -LiteralPath $PreviewImage).ProviderPath + (Resolve-Path -LiteralPath $DescriptionFile).ProviderPath)
+    Test-ForbiddenText -Files ($packaged + (Resolve-Path -LiteralPath $PreviewImage).ProviderPath + (Resolve-Path -LiteralPath $DescriptionFile).ProviderPath) -PrivateTerms $privateTerms
 
     # --- Outputs: only this script's own files are replaced ------------------
     if (Test-Path -LiteralPath $module) {

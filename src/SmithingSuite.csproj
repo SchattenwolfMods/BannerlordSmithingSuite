@@ -51,6 +51,16 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+  </ItemGroup>
+  <!-- Builds without a game installation (-p:UseReferenceAssemblies=true, used by CI). Compile only: none of these
+       DLLs is copied next to the mod. Keep the game version in step with SubModule.xml and the MCM / UIExtenderEx
+       versions with the Workshop modules the mod is developed against. -->
+  <ItemGroup Condition="'$(UseReferenceAssemblies)' == 'true'">
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.UIExtenderEx" Version="3.0.3" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseReferenceAssemblies)' != 'true'">
     <!-- Bannerlord game DLLs via centralized paths in Directory.Build.props. -->
     <Reference Include="TaleWorlds.CampaignSystem">
       <HintPath>$(BannerlordBinPath)\TaleWorlds.CampaignSystem.dll</HintPath>

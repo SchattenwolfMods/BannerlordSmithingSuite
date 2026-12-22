@@ -85,7 +85,17 @@ namespace SmithingSuite.UI.Overview
         public string ReasonText
         {
             get { return _reasonText; }
-            private set { Set(ref _reasonText, value, "ReasonText"); }
+            private set
+            {
+                Set(ref _reasonText, value, "ReasonText");
+                OnPropertyChangedWithValue(HasReason, "HasReason");
+            }
+        }
+
+        [DataSourceProperty]
+        public bool HasReason
+        {
+            get { return !string.IsNullOrEmpty(_reasonText); }
         }
 
         [DataSourceProperty]

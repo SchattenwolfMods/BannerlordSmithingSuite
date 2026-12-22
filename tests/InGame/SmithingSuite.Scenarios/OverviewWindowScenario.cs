@@ -47,7 +47,7 @@ namespace SmithingSuite.Scenarios
 
         private static readonly string[] WidgetIds =
         {
-            "SmithyOverviewRoot", "OverviewTitle", "OverviewExplain", "OverviewHeader", "SmithSection", "SmithList", "ActionSection", "ActionList",
+            "SmithyOverviewRoot", "OverviewTitle", "OverviewTitleHint", "OverviewFrame", "OverviewHeader", "SmithSection", "SmithList", "ActionSection", "ActionList",
             "OverviewSlider", "SmeltShareSlider", "MaterialPanel", "MaterialRows", "BlockedPanel", "BlockedHeader", "BlockedToggle", "BlockedField", "BlockedList",
             "StatusLine", "ReplanButton", "ExecuteButton", "CloseButton"
         };
@@ -172,6 +172,8 @@ namespace SmithingSuite.Scenarios
                     "CanExecute " + vm.CanExecute + ", widget " + (execute == null ? "missing" : execute.IsEnabled.ToString()));
 
                 CheckTexts(ctx, vm);
+                CheckExplainHint(ctx, root, vm);
+                CheckLayout(ctx, "layout", root);
                 ctx.Check("window.reasons-filled", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "every reason line is non-empty", vm.Reasons.Count + " lines");
 
                 CheckBlockedPanel(ctx, root, vm);
@@ -255,6 +257,7 @@ namespace SmithingSuite.Scenarios
                         "CanExecute false and ExecuteButton disabled with an empty plan",
                         "CanExecute " + emptyVm.CanExecute + ", widget " + (emptyExecute == null ? "missing" : emptyExecute.IsEnabled.ToString()));
                     CheckTexts(ctx, emptyVm);
+                    CheckLayout(ctx, "empty.layout", FindLayer(emptyScreen).UIContext.Root);
                     ctx.Check("empty.status", emptyVm.StatusText == "Nothing to do right now.", "status line reads 'Nothing to do right now.'", emptyVm.StatusText);
                     ctx.Check("empty.reasons", emptyVm.Reasons.Count >= 1, ">= 1 reason line below the status line", emptyVm.Reasons.Count.ToString());
                     ctx.Check("empty.no-stamina-reason", !emptyVm.Reasons.Any(r => MentionsStamina(r.Text)), "no reason line mentions stamina (the smith has full stamina)",
@@ -451,10 +454,9 @@ namespace SmithingSuite.Scenarios
             return text.IndexOf("stamina", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        // Slice 9: the explain line, the renamed buttons (the rig runs in English).
+        // Slice 9: the renamed buttons (the rig runs in English).
         private static void CheckTexts(IScenarioContext ctx, SmithyOverviewVM vm)
         {
-            ctx.Check("texts.explain", !string.IsNullOrWhiteSpace(vm.ExplainText), "explain line is non-empty", vm.ExplainText);
             ctx.Check("texts.buttons", vm.ReplanText == "Refresh" && vm.ExecuteText == "Smelt and refine now",
                 "buttons read 'Refresh' and 'Smelt and refine now'", vm.ReplanText + " / " + vm.ExecuteText);
         }
@@ -776,6 +778,7 @@ namespace SmithingSuite.Scenarios
             yield return ScenarioStep.Ticks(2);
             ctx.Check("blocked.expands", vm.BlockedExpanded && field.IsVisible && vm.BlockedToggleText == "Hide", "after the toggle the list is visible and the button reads 'Hide'",
                 "expanded " + vm.BlockedExpanded + ", field visible " + field.IsVisible + ", button '" + vm.BlockedToggleText + "'");
+            CheckLayout(ctx, "blocked.layout", root);
             foreach (ScenarioStep step in PressOverview(ctx, "blocked.click-hide", screen, "BlockedToggle", true))
             {
                 yield return step;

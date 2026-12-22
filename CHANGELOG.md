@@ -6,8 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Crafting advisor: calmer, game-like layout (native popup title, more white space, three buttons in one row). The reason
-  for each value is now a tooltip on its row, and suggestions read as plain sentences.
+- Smithy overview and crafting advisor: framed section panels and row plates, hero portraits on the smith cards, one
+  size for all overview buttons with the footer centred, and the close button inside the window frame.
+- Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and status messages sit
+  in their own block under the plan.
+- Crafting advisor: now a panel docked next to the part tabs instead of a popup. The 3D weapon view is no longer dimmed
+  and you can keep working while it is open; a suggestion is discarded once you change the design.
+- Crafting advisor: calmer, game-like layout. The reason for each value is now a tooltip on its row, and suggestions
+  read as plain sentences.
 
 ## [1.0.0] - first public release
 

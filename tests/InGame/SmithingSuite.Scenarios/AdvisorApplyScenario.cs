@@ -236,6 +236,19 @@ namespace SmithingSuite.Scenarios
                     DesignPiece blade = suggestion.Pieces.FirstOrDefault(p => p.PieceType == 0);
                     design.BladeSize = blade != null && blade.ScalePercentage >= 105 ? -10 : 10;
                     yield return ScenarioStep.Ticks(2);
+
+                    // The nudge discards the suggestion (the panel is non-modal): ask again for the new design.
+                    foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, new ClickResult()))
+                    {
+                        yield return step;
+                    }
+                    for (int tick = 0; tick < WaitTicks && (tick < 3 || mixin.AdvisorIsBusy); tick++)
+                    {
+                        yield return ScenarioStep.Ticks(1);
+                    }
+                    ctx.Check("apply.suggest-again-after-nudge", mixin.LastSuggestion != null, "the second Suggest after the nudge produced a suggestion",
+                        mixin.LastSuggestion == null ? "none: " + mixin.AdvisorExplanationText : "ok");
+                    suggestion = mixin.LastSuggestion ?? suggestion;
                 }
 
                 ctx.Check("apply.available", mixin.ApplyState == ApplyAvailability.Available && applyButton != null && applyButton.IsEnabled,
@@ -315,6 +328,7 @@ namespace SmithingSuite.Scenarios
                     "Suggest, Context and Apply buttons lie inside the popup content frame",
                     misplaced.Count == 0 ? "ok" : string.Join("; ", misplaced));
                 GeometryChecks.CheckInside(ctx, "geometry.advisor-popup-inside", root.FindChild("AdvisorPopupContainer", true));
+                GeometryChecks.CheckAdvisorClearOfNative(ctx, "geometry.advisor-clear-of-native", root);
                 // The forge scene and weapon preview behind the popup appear some time after the screen opens;
                 // without this wait the screenshot shows a black background (T-0715).
                 yield return ScenarioStep.Ticks(WaitTicks);
@@ -322,6 +336,11 @@ namespace SmithingSuite.Scenarios
                 {
                     yield return step;
                 }
+
+                yield return ScenarioStep.Ticks(2);
+                GeometryChecks.CheckAdvisorTextInSlot(ctx, "geometry.advisor-text", root);
+                string suggestedText = mixin.AdvisorExplanationText;
+                string suggestedDetail = mixin.AdvisorDetailText;
 
                 // AC15: Apply.
                 string designBefore = DesignOf(crafting);
@@ -366,6 +385,9 @@ namespace SmithingSuite.Scenarios
                     "after undo " + designUndone + " / before " + designBefore);
                 ctx.Check("ac15.apply-available-again", mixin.ApplyState == ApplyAvailability.Available, "Apply is available again after the Undo",
                     mixin.ApplyState.ToString());
+                ctx.Check("ac15.suggestion-text-restored", mixin.AdvisorExplanationText == suggestedText && mixin.AdvisorDetailText == suggestedDetail,
+                    "after the Undo the suggestion and its detail line are shown again",
+                    "'" + mixin.AdvisorExplanationText + "' / '" + mixin.AdvisorDetailText + "' vs '" + suggestedText + "' / '" + suggestedDetail + "'");
                 string spentUndone = Spent(hero, behavior);
                 ctx.Check("ac15.undo-spent-nothing", spentUndone == spentBefore, "gold, materials and stamina still unchanged after the Undo",
                     spentUndone == spentBefore ? "identical" : "before " + spentBefore + " / after " + spentUndone);
@@ -455,6 +477,19 @@ namespace SmithingSuite.Scenarios
                         DesignPiece blade = classSuggestion.Pieces.FirstOrDefault(p => p.PieceType == 0);
                         design.BladeSize = blade != null && blade.ScalePercentage >= 105 ? -10 : 10;
                         yield return ScenarioStep.Ticks(2);
+
+                        // The nudge discards the suggestion (the panel is non-modal): ask again for the new design.
+                        foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, new ClickResult()))
+                        {
+                            yield return step;
+                        }
+                        for (int tick = 0; tick < WaitTicks && (tick < 3 || mixin.AdvisorIsBusy); tick++)
+                        {
+                            yield return ScenarioStep.Ticks(1);
+                        }
+                        ctx.Check("apply.class-suggest-again", mixin.LastSuggestion != null, "the second Suggest after the nudge produced a suggestion",
+                            mixin.LastSuggestion == null ? "none: " + mixin.AdvisorExplanationText : "ok");
+                        classSuggestion = mixin.LastSuggestion ?? classSuggestion;
                     }
 
                     var classApplied = new ClickResult();
@@ -471,6 +506,41 @@ namespace SmithingSuite.Scenarios
                     ctx.Check("apply.after-class-change-old-untouched", DesignOf(oldCrafting) == oldDesign, "the stale Crafting object was not written to",
                         "old crafting now " + DesignOf(oldCrafting) + " / before " + oldDesign);
                 }
+
+                // T-0739: the panel is non-modal - after the player changes a part no stale suggestion may remain.
+                foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, new ClickResult()))
+                {
+                    yield return step;
+                }
+                for (int tick = 0; tick < WaitTicks && (tick < 3 || mixin.AdvisorIsBusy); tick++)
+                {
+                    yield return ScenarioStep.Ticks(1);
+                }
+
+                DesignCandidate beforeChange = mixin.LastSuggestion;
+                string suggestionText = mixin.AdvisorExplanationText;
+                int bladeTarget = beforeChange?.Pieces.FirstOrDefault(p => p.PieceType == 0)?.ScalePercentage ?? 100;
+                // A size that is neither the current one nor the suggested one.
+                design.BladeSize = new[] { 5, -5, 7 }.First(size => size != design.BladeSize && 100 + size != bladeTarget);
+                yield return ScenarioStep.Ticks(3);
+                applyButton = root.FindChild("AdvisorApplyButton", true);
+                ctx.Check("stale.discarded-after-change", beforeChange != null && mixin.LastSuggestion == null
+                        && mixin.ApplyState == ApplyAvailability.NoSuggestion && applyButton != null && !applyButton.IsEnabled
+                        && mixin.AdvisorExplanationText != suggestionText,
+                    "after a part change the suggestion is gone, Apply is disabled and the text is the verdict again",
+                    "before " + (beforeChange != null) + ", now " + (mixin.LastSuggestion != null) + ", state " + mixin.ApplyState
+                        + ", text '" + mixin.AdvisorExplanationText + "'");
+
+                // T-0739: the docked panel belongs to forging; smelting mode hides it, switching back shows it.
+                Widget dock = root.FindChild("SmithingSuiteAdvisorDock", true);
+                craftingVm.ExecuteSwitchToSmelting();
+                yield return ScenarioStep.Ticks(3);
+                bool hiddenOutside = dock != null && !dock.IsVisible;
+                craftingVm.ExecuteSwitchToCrafting();
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("panel.hidden-outside-crafting", hiddenOutside && dock.IsVisible,
+                    "the advisor dock is hidden in smelting mode and visible again in crafting mode",
+                    dock == null ? "dock missing" : "hidden " + hiddenOutside + ", after return " + dock.IsVisible);
 
                 // Close the popup and the screen; the map must have focus again.
                 var closed = new ClickResult();

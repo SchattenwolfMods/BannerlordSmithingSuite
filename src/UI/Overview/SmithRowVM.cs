@@ -1,5 +1,6 @@
 using System;
 using SmithingSuite.Integration;
+using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 
@@ -13,10 +14,11 @@ namespace SmithingSuite.UI.Overview
 
         public string HeroId { get; }
 
-        public SmithRowVM(string heroId, string name, string staminaText, string countsText, string hintText, float fillNowRatio, float fillAfterRatio, Action<SmithRowVM> onSelected)
+        public SmithRowVM(string heroId, string name, CharacterImageIdentifierVM portrait, string staminaText, string countsText, string hintText, float fillNowRatio, float fillAfterRatio, Action<SmithRowVM> onSelected)
         {
             HeroId = heroId;
             NameText = name;
+            Portrait = portrait;
             StaminaText = staminaText;
             CountsText = countsText;
             FillNowRatio = fillNowRatio;
@@ -27,6 +29,10 @@ namespace SmithingSuite.UI.Overview
 
         [DataSourceProperty]
         public string NameText { get; }
+
+        /// <summary>The hero's portrait next to the name.</summary>
+        [DataSourceProperty]
+        public CharacterImageIdentifierVM Portrait { get; }
 
         [DataSourceProperty]
         public string StaminaText { get; }

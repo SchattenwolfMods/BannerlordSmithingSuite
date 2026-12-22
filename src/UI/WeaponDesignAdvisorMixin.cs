@@ -21,8 +21,9 @@ namespace SmithingSuite.UI
     /// Crafting advisor (SPEC-SLICE4-5.md Slice 5, TODO 11): a UIExtenderEx view-model mixin on
     /// vanilla's <see cref="WeaponDesignVM"/> that scores the design the player is currently building
     /// and, on request, searches for the best design within the same template. The scored result is
-    /// presented in a popup opened from the crafting screen's own control cluster - see
-    /// <c>Prefabs\AdvisorPopup.xml</c> - rather than as a panel floating over the 3D scene.
+    /// presented in a docked, non-modal panel opened from the crafting screen's own control cluster -
+    /// see <c>Prefabs\AdvisorPopup.xml</c>. The player can keep working while it is open, so a stored
+    /// suggestion is dropped as soon as the design moves away from it (<see cref="SuggestionValidity"/>).
     ///
     /// Two very different cost budgets share this class, per the spec's performance constraint:
     /// <list type="bullet">
@@ -127,6 +128,12 @@ namespace SmithingSuite.UI
         // The smith (active crafting hero id) the suggestion was computed for; null when unknown.
         private string _lastSuggestionSmithId;
         private bool _hasLoggedHistoryUnreadable;
+        // The design the suggestion was computed from, and the texts shown for it.
+        private DesignFingerprint _suggestionBaseline;
+        private string _suggestionText;
+        private string _suggestionDetail;
+        // True while Apply/restore switches pieces one by one: the half-changed designs in between are not the player's.
+        private bool _isApplying;
 
         public WeaponDesignAdvisorMixin(WeaponDesignVM vm) : base(vm)
         {
@@ -563,6 +570,8 @@ namespace SmithingSuite.UI
             {
                 AdvisorIsMounted = !AdvisorIsMounted;
                 AdvisorContextButtonText = AdvisorTextRenderer.ContextButtonLabel(CurrentContext());
+                // The suggestion was searched with the other context's weights.
+                DropSuggestion("context");
                 ProofLog.Event("ADVISOR", "action", "context", "button", "AdvisorContextButton", "context", AdvisorIsMounted ? "mounted" : "on-foot");
                 // Context flips ScoreWeights.ForContext's axis weights - force a rescore even though
                 // the design key itself has not changed, so the toggle takes visible effect
@@ -671,6 +680,9 @@ namespace SmithingSuite.UI
 
                 SuggestionData described = DescribeSuggestion(result, skill);
                 SetExplanation(AdvisorTextRenderer.Suggestion(described), AdvisorTextRenderer.SuggestionDetail(described));
+                _suggestionBaseline = live;
+                _suggestionText = AdvisorExplanationText;
+                _suggestionDetail = AdvisorDetailText;
                 // Only a verified, legal design may ever be applied (FINDING 1): a refusal clears it.
                 _lastSuggestion = described.Key == AdvisorSuggestionKey.Suggestion ? result.Best : null;
                 _lastSuggestionSmithId = CurrentSmithId();
@@ -750,6 +762,7 @@ namespace SmithingSuite.UI
 
                 List<AppliedPiece> before = ReadCurrentPieces(crafting);
                 bool baselineRecorded = false;
+                _isApplying = true;
                 try
                 {
                     // Vanilla records history after each manual change, but not after the screen's
@@ -779,8 +792,14 @@ namespace SmithingSuite.UI
                         }
                     }
 
+                    _isApplying = false;
+                    DropSuggestionIfStale(ReadLiveDesign(crafting, 0));
                     FailApply("vanilla call failed", ex, restored, baselineRecorded);
                     return;
+                }
+                finally
+                {
+                    _isApplying = false;
                 }
 
                 // The design IS applied from here on: a failure below must never claim otherwise.
@@ -790,6 +809,7 @@ namespace SmithingSuite.UI
                     // vm.RefreshItem() above already re-scored through OnRefresh; this only catches up if
                     // the crafted item was not ready then (a no-op otherwise).
                     RefreshFromCurrentItem(force: false);
+                    DropSuggestionIfStale(ReadLiveDesign(crafting, 0));
                     UpdateApplyState();
                     SmithingLog.Line("WeaponDesignAdvisorMixin: applied suggestion with " + steps.Count + " pieces");
                     SmithingLog.Flush();
@@ -1110,6 +1130,8 @@ namespace SmithingSuite.UI
                     return false;
                 }
 
+                DropSuggestionIfStale(live);
+
                 WeaponStats stats = ReadCurrentWeaponStats(crafting);
                 if (stats == null)
                 {
@@ -1153,6 +1175,12 @@ namespace SmithingSuite.UI
                 // The design (or context) changed - any previously computed suggestion no longer
                 // describes what is on screen, so the explanation falls back to the fresh verdict.
                 SetExplanation(AdvisorTextRenderer.Verdict(BuildVerdict(score, context)), AdvisorTextRenderer.VerdictDetail);
+                // Back on the design the suggestion was made for (e.g. Undo): Apply works again, so show what it would set.
+                if (_lastSuggestion != null && _lastSuggestionSmithId == CurrentSmithId()
+                    && SuggestionValidity.Assess(_lastSuggestion, _suggestionBaseline, live) == SuggestionState.Applicable)
+                {
+                    SetExplanation(_suggestionText, _suggestionDetail);
+                }
 
                 if (!_hasLoggedFirstSuccess)
                 {
@@ -1380,6 +1408,29 @@ namespace SmithingSuite.UI
             }
 
             return ratio > 1f ? 1f : ratio;
+        }
+
+        private void DropSuggestionIfStale(DesignFingerprint live)
+        {
+            if (!_isApplying && _lastSuggestion != null
+                && SuggestionValidity.Assess(_lastSuggestion, _suggestionBaseline, live) == SuggestionState.Stale)
+            {
+                DropSuggestion("design changed");
+            }
+        }
+
+        private void DropSuggestion(string reason)
+        {
+            if (_lastSuggestion == null)
+            {
+                return;
+            }
+
+            _lastSuggestion = null;
+            // No old "Suggested: ..." may stay, even when no verdict can be computed to replace it.
+            SetExplanation(string.Empty);
+            UpdateApplyState();
+            ProofLog.Event("ADVISOR", "action", "discard", "reason", reason);
         }
 
         private void SetExplanation(string text, string detail = "")

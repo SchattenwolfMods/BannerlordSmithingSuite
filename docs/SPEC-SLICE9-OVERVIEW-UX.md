@@ -104,7 +104,7 @@ shows the first reason. The REST SMELT phase gets no reason line.
 - Tooltips on: the smith row ("Stamina now / maximum -> after this plan"), the share line ("Change in
   Mod Options > Smithing Suite > Production"), each toggle, Refresh.
 - Renames: "Re-plan" -> **"Refresh"** (reads inventory and stamina again, executes nothing); "Execute
-  plan" and the confirmation title -> **"Smelt and refine now"** (DE "Jetzt einschmelzen und veredeln").
+  plan" and the confirmation title -> **"Smelt and refine now"** (DE "Schmelzen und veredeln").
 - The smelt routing reason "Nobody in the party has the fitting perk" -> "Any smith - nobody has a
   smelting perk" (wording task from `T-0611`).
 - Changed texts are edited in the EN and DE XML (the game reads the XML before the code fallback).

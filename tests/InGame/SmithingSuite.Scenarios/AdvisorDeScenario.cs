@@ -166,6 +166,8 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("de.suggestion", suggested.Clicked && mixin.LastSuggestion != null && mixin.LastSuggestion.Pieces.Count > 0,
                     "Suggest Best clicked and a suggestion with pieces shown",
                     suggested.Note + ", '" + mixin.AdvisorExplanationText + "'");
+                yield return ScenarioStep.Ticks(3);
+                GeometryChecks.CheckAdvisorTextInSlot(ctx, "geometry.advisor-text-de", root);
 
                 // Same reason as in AdvisorApplyScenario: the forge scene behind the popup appears late (T-0715).
                 yield return ScenarioStep.Ticks(WaitTicks);
@@ -299,6 +301,8 @@ namespace SmithingSuite.Scenarios
 
             yield return ScenarioStep.Ticks(WaitTicks);
             GeometryChecks.CheckInside(ctx, "geometry.advisor-32x9-" + tag, root.FindChild("AdvisorPopupContainer", true));
+            GeometryChecks.CheckAdvisorClearOfNative(ctx, "geometry.advisor-clear-32x9-" + tag, root);
+            GeometryChecks.CheckAdvisorTextInSlot(ctx, "geometry.advisor-text-32x9-" + tag, root);
             foreach (ScenarioStep step in ctx.Screenshot("advisor-32x9-" + tag))
             {
                 yield return step;

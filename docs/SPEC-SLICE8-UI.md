@@ -348,6 +348,9 @@ Steps 7-9 change no prefab and may land before G0; their in-game acceptance (AC1
   is opened from the map, not a menu).
 - **Hard difficulty cap** can leave low-skill smiths with no suggestion; the honest message is the
   intended outcome, D10 (b) is the follow-up if the owner wants penalty-aware suggestions.
+- **T-0739 (docked, non-modal advisor panel):** a suggestion is discarded as soon as the design moves away
+  from it, so the Apply hint "made for another weapon type" (`ApplyHint_OtherTemplate`) is practically
+  unreachable now; the planner's template check stays as a safety net.
 - **Apply in order mode / template switch:** guarded by the template check; vanilla's history popup is
   the only path that changes template and is not mirrored.
 

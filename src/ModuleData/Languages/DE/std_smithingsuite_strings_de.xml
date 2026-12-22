@@ -210,7 +210,7 @@
     <string id="SmithingSuite_Overview_BlockCrafted" text="Von dir geschmiedet" />
     <string id="SmithingSuite_Overview_BlockQuality" text="Feine Qualität oder besser" />
     <string id="SmithingSuite_Overview_BlockValue" text="Über dem Wertlimit" />
-    <string id="SmithingSuite_Overview_Execute" text="Jetzt einschmelzen und veredeln" />
+    <string id="SmithingSuite_Overview_Execute" text="Schmelzen und veredeln" />
     <string id="SmithingSuite_Overview_Replan" text="Aktualisieren" />
     <string id="SmithingSuite_Overview_Close" text="Schließen" />
     <string id="SmithingSuite_Overview_ExecuteHint" text="Führt genau den gezeigten Plan aus. Hat sich seitdem etwas geändert, läuft nichts, und der neue Plan wird angezeigt." />

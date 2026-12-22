@@ -40,14 +40,14 @@ namespace SmithingSuite.UI
     }
 
     /// <summary>
-    /// Adds the advisor popup to the vanilla crafting screen (SPEC-SLICE4-5.md Slice 5).
+    /// Adds the docked advisor panel to the vanilla crafting screen (SPEC-SLICE4-5.md Slice 5, T-0739).
     ///
     /// XPath anchor: <c>//CraftingScreenWidget/Children</c> in <c>Crafting.xml</c>. This is the
     /// movie's root widget and its element name is the C# widget class the screen instantiates, so
     /// unlike any <c>Id</c> in the file it cannot be renamed without a matching engine change - the
-    /// most stable node the document has. Appending last puts this popup immediately after vanilla's
-    /// own popup block (NewCraftedWeapon / CraftingOrder / TemplateSelection / History / Hero), which
-    /// is both where popups belong on this screen and what makes it draw above everything else.
+    /// most stable node the document has. The panel is non-modal, so it is inserted as the FIRST child:
+    /// everything vanilla declares, its popups included, draws and takes clicks above it. Index 0 stays
+    /// valid however vanilla reorders or adds children.
     ///
     /// Same fallback story as <see cref="AdvisorTriggerButtonPrefab"/>: a missing XPath is logged and
     /// skipped by UIExtenderEx, and the vanilla screen still loads.
@@ -57,7 +57,7 @@ namespace SmithingSuite.UI
     {
         public override InsertType Type => InsertType.Child;
 
-        public override int Index => int.MaxValue;
+        public override int Index => 0;
 
         [PrefabExtensionFileName]
         public string PopupFileName => "AdvisorPopup";

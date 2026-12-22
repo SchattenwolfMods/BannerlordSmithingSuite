@@ -193,6 +193,7 @@
     <Compile Include="Logic\DesignRefineRun.cs" />
     <Compile Include="Logic\DesignPlanCache.cs" />
     <Compile Include="Advisor\AdvisorApplyPlanner.cs" />
+    <Compile Include="Advisor\SuggestionValidity.cs" />
     <Compile Include="Advisor\AdvisorAxisKind.cs" />
     <Compile Include="Advisor\AdvisorNumberFormat.cs" />
     <Compile Include="Advisor\AdvisorPieceKind.cs" />
@@ -242,6 +243,7 @@
     <Compile Include="UI\Overview\SmithyOverviewScreen.cs" />
     <Compile Include="UI\Overview\SmithyOverviewVM.cs" />
     <Compile Include="UI\Overview\SmithRowVM.cs" />
+    <Compile Include="UI\Overview\HeroPortrait.cs" />
     <Compile Include="UI\Overview\ActionRowVM.cs" />
     <Compile Include="UI\Overview\MaterialRowVM.cs" />
     <Compile Include="UI\Overview\BlockedStackRowVM.cs" />

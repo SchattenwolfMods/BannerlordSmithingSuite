@@ -330,6 +330,7 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(5);
                 ctx.Check("de.texts-german", vm.ExecuteText != "Smelt and refine now" && vm.TitleText != "Smithy overview", "the window's texts are not the English ones",
                     "title '" + vm.TitleText + "', execute '" + vm.ExecuteText + "'");
+                CheckLayout(ctx, "de.layout", FindLayer(holder.Screen).UIContext.Root);
                 foreach (ScenarioStep step in ctx.Screenshot("overview-filled-de"))
                 {
                     yield return step;

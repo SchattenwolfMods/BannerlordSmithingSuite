@@ -42,6 +42,9 @@ namespace SmithingSuite.UI.Overview
         private string _blockedHeaderText = string.Empty;
         private string _emptyBlockedText = string.Empty;
         private bool _hasStatus;
+        private bool _hasStatusPanel;
+        private const int BlockedHeaderHeight = 76;
+        private const int BlockedFieldHeight = 72;
         private bool _hasNoActions;
         private bool _hasNoBlocked;
         // Collapsed by default (SPEC-SLICE10 L2): the count in the header is always visible.
@@ -65,7 +68,6 @@ namespace SmithingSuite.UI.Overview
             _onClose = onClose;
 
             TitleText = OverviewTextRenderer.Title;
-            ExplainText = OverviewTextRenderer.Explain;
             SmithsSectionText = OverviewTextRenderer.SectionSmiths;
             PlanSubtitleText = OverviewTextRenderer.PlanSubtitle;
             WholePartyText = OverviewTextRenderer.WholeParty;
@@ -77,6 +79,7 @@ namespace SmithingSuite.UI.Overview
             ExecuteText = OverviewTextRenderer.ExecuteButton;
             ReplanText = OverviewTextRenderer.ReplanButton;
             CloseText = OverviewTextRenderer.CloseButton;
+            ExplainHint = new BasicTooltipViewModel(() => OverviewTextRenderer.Explain);
             SmeltShareHint = new BasicTooltipViewModel(() => OverviewTextRenderer.SmeltShareHint(_smeltSharePercent));
             PlanHint = new BasicTooltipViewModel(() => OverviewTextRenderer.PlanHint);
             PlanStaminaHint = new BasicTooltipViewModel(() => OverviewTextRenderer.PlanStaminaHint);
@@ -101,8 +104,8 @@ namespace SmithingSuite.UI.Overview
 
         [DataSourceProperty] public string TitleText { get; }
 
-        /// <summary>The line under the title: what the window does.</summary>
-        [DataSourceProperty] public string ExplainText { get; }
+        /// <summary>The title's hint: what the window does.</summary>
+        [DataSourceProperty] public BasicTooltipViewModel ExplainHint { get; }
         [DataSourceProperty] public string SmithsSectionText { get; }
         [DataSourceProperty] public string PlanSubtitleText { get; }
         [DataSourceProperty] public string WholePartyText { get; }
@@ -162,7 +165,11 @@ namespace SmithingSuite.UI.Overview
         public MBBindingList<ReasonLineVM> Reasons
         {
             get { return _reasons; }
-            set { Set(ref _reasons, value, "Reasons"); }
+            set
+            {
+                Set(ref _reasons, value, "Reasons");
+                UpdateStatusPanel();
+            }
         }
 
         /// <summary>The context line under the title: the settlement name.</summary>
@@ -182,7 +189,32 @@ namespace SmithingSuite.UI.Overview
             {
                 Set(ref _statusText, value, "StatusText");
                 HasStatus = !string.IsNullOrEmpty(value);
+                UpdateStatusPanel();
             }
+        }
+
+        /// <summary>The status panel is shown only when there is a status line or a "why nothing" line.</summary>
+        [DataSourceProperty]
+        public bool HasStatusPanel
+        {
+            get { return _hasStatusPanel; }
+            set
+            {
+                Set(ref _hasStatusPanel, value, "HasStatusPanel");
+                OnPropertyChanged("PlanPanelHeight");
+            }
+        }
+
+        /// <summary>The plan panel takes over the space of the status panel while there is none.</summary>
+        [DataSourceProperty]
+        public int PlanPanelHeight
+        {
+            get { return _hasStatusPanel ? 456 : 576; }
+        }
+
+        private void UpdateStatusPanel()
+        {
+            HasStatusPanel = HasStatus || _reasons.Count > 0;
         }
 
         [DataSourceProperty]
@@ -271,7 +303,24 @@ namespace SmithingSuite.UI.Overview
         public bool BlockedExpanded
         {
             get { return _blockedExpanded; }
-            set { Set(ref _blockedExpanded, value, "BlockedExpanded"); }
+            set
+            {
+                if (value != _blockedExpanded)
+                {
+                    Set(ref _blockedExpanded, value, "BlockedExpanded");
+                    OnPropertyChangedWithValue(BlockedPanelHeight, "BlockedPanelHeight");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Height of the protected-stacks panel: header only, or header and list. Bound instead of CoverChildren because the
+        /// panel frame stretches to the panel, which would inflate a CoverChildren parent.
+        /// </summary>
+        [DataSourceProperty]
+        public int BlockedPanelHeight
+        {
+            get { return _blockedExpanded ? BlockedHeaderHeight + BlockedFieldHeight : BlockedHeaderHeight; }
         }
 
         [DataSourceProperty]
@@ -567,7 +616,7 @@ namespace SmithingSuite.UI.Overview
             foreach (OverviewSmith smith in p.Smiths)
             {
                 int smelts = smith.Actions.Count(a => a.VerbKey == "Smelt");
-                smiths.Add(new SmithRowVM(smith.HeroId, smith.Name,
+                smiths.Add(new SmithRowVM(smith.HeroId, smith.Name, HeroPortrait.Of(smith.HeroId),
                     OverviewTextRenderer.Stamina(smith.StaminaNow, smith.StaminaMax, smith.StaminaAfter),
                     OverviewTextRenderer.Counts(smelts, smith.Actions.Count - smelts),
                     OverviewTextRenderer.StaminaHint(smith.StaminaNow, smith.StaminaMax, smith.StaminaAfter, smelts, smith.Actions.Count - smelts),

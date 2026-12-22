@@ -132,6 +132,7 @@
     <Compile Include="ModLogTail.cs" />
     <Compile Include="OverviewWindowScenario.cs" />
     <Compile Include="OverviewWindowScenario.Crafting.cs" />
+    <Compile Include="OverviewWindowScenario.Layout.cs" />
     <Compile Include="AutoRunScenario.cs" />
     <Compile Include="OverviewStaleScenario.cs" />
     <Compile Include="AdvisorApplyScenario.cs" />

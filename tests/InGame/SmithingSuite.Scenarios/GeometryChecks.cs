@@ -90,6 +90,86 @@ namespace SmithingSuite.Scenarios
                 inner == null || outer == null ? "widget missing" : Name(inner) + " " + Rect(inner) + " vs " + Name(outer) + " " + Rect(outer));
         }
 
+        /// <summary>
+        /// One check: the docked advisor panel (T-0739) overlaps none of the native controls the player keeps using.
+        /// <paramref name="root"/> is the crafting screen's root widget or any ancestor of it. A missing widget fails.
+        /// </summary>
+        public static void CheckAdvisorClearOfNative(IScenarioContext ctx, string checkId, Widget root)
+        {
+            Widget panel = root.FindChild("AdvisorPopupContainer", true);
+            Widget screen = root.FindChild("SmithingSuiteAdvisorDock", true)?.ParentWidget;
+            if (panel == null || screen == null)
+            {
+                ctx.Check(checkId, false, "the advisor panel exists", "panel not found");
+                return;
+            }
+
+            var natives = new Dictionary<string, Widget>
+            {
+                { "RightPanel", screen.FindChild("RightPanel", true) },
+                { "part tabs", Find(screen, w => w.Sprite != null && w.Sprite.Name == "Crafting\\left_panel_crafting") },
+                { "material bar", Enumerable.Range(0, screen.ChildCount).Select(screen.GetChild).FirstOrDefault(w => w is TaleWorlds.GauntletUI.BaseTypes.ListPanel
+                    && w.VerticalAlignment == TaleWorlds.GauntletUI.VerticalAlignment.Bottom && w.MarginRight == 675f && w.MarginBottom == 0f) },
+                { "bottom buttons", screen.FindChild("RightBottomButtons", true) },
+                { "category tabs", screen.FindChild("CategoryParent", true) }
+            };
+
+            var problems = new List<string>();
+            foreach (KeyValuePair<string, Widget> native in natives)
+            {
+                if (native.Value == null)
+                {
+                    problems.Add(native.Key + " not found");
+                }
+                else if (native.Value.IsVisible && Intersects(panel, native.Value))
+                {
+                    problems.Add(native.Key + " " + Rect(native.Value));
+                }
+            }
+
+            Widget missing = screen.FindChild("SmithingSuiteDesignMissingPanel", true);
+            if (missing != null && missing.IsVisible && Intersects(panel, missing))
+            {
+                problems.Add("design-missing line " + Rect(missing));
+            }
+
+            ctx.Check(checkId, problems.Count == 0, "advisor panel " + Rect(panel) + " overlaps no native control",
+                problems.Count == 0 ? "ok" : string.Join("; ", problems));
+        }
+
+        private static bool Intersects(Widget a, Widget b)
+        {
+            return a.GlobalPosition.X + a.Size.X > b.GlobalPosition.X + Tolerance && b.GlobalPosition.X + b.Size.X > a.GlobalPosition.X + Tolerance
+                && a.GlobalPosition.Y + a.Size.Y > b.GlobalPosition.Y + Tolerance && b.GlobalPosition.Y + b.Size.Y > a.GlobalPosition.Y + Tolerance;
+        }
+
+        private static Widget Find(Widget widget, Func<Widget, bool> match)
+        {
+            if (match(widget))
+            {
+                return widget;
+            }
+
+            for (int i = 0; i < widget.ChildCount; i++)
+            {
+                Widget found = Find(widget.GetChild(i), match);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The advisor's verdict/suggestion headline and detail line stay inside their fixed-height slot.</summary>
+        public static void CheckAdvisorTextInSlot(IScenarioContext ctx, string checkId, Widget root)
+        {
+            Widget slot = root.FindChild("AdvisorExplanationSlot", true);
+            CheckWithin(ctx, checkId + "-explanation", root.FindChild("AdvisorExplanation", true), slot);
+            CheckWithin(ctx, checkId + "-detail", root.FindChild("AdvisorDetail", true), slot);
+        }
+
         private static string Name(Widget w)
         {
             return string.IsNullOrEmpty(w.Id) ? w.GetType().Name : w.Id + "(" + w.GetType().Name + ")";

@@ -115,6 +115,7 @@ jobs:
       - name: Find the Nexus Mods file
         id: nexus
         if: steps.tag.outputs.publish == 'true'
+        shell: bash # with pipefail
         env:
           NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
         run: |

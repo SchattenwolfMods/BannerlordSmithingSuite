@@ -114,8 +114,8 @@ statements) in `src/` — it will fail to build even though the test project's m
 
 ## Releasing
 
-Releases are made by `.github/workflows/release.yml`. Work happens on `develop`; a pull request into `main`
-and its merge publish. Pull requests and pushes to `develop` only build, test and package (the zip is attached
+Releases are made by `.github/workflows/release.yml`. Work happens on `develop`; merging a pull request into
+`main` publishes. Pull requests and pushes to `develop` only build, test and package (the zip is attached
 to the workflow run).
 
 1. Set the new version in all places: `ModVersion` in `src/SmithingSuite.csproj`, `<Version value="vX.Y.Z"/>`

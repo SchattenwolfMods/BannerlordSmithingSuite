@@ -137,14 +137,19 @@ jobs:
           nexus "mod-files/$file_id/versions" > "$RUNNER_TEMP/versions.json"
           on_nexus=$(jq -r '.data.versions[] | select(.category != "removed") | .version' "$RUNNER_TEMP/versions.json" |
             sed -nE 's/^v?([0-9]+(\.[0-9]+)*)\r?$/\1/p')
+          if [ -z "$on_nexus" ]; then
+            echo "::error::Nexus Mods returned no version for this file, so the version guard cannot run. Nothing was published."
+            exit 1
+          fi
           highest=$(printf '%s\n' "$on_nexus" "$VERSION" | sort -V | tail -n 1)
           if [ "$highest" != "$VERSION" ]; then
             echo "::error::Version $VERSION is lower than version $highest on Nexus Mods. Nothing was published."
             exit 1
           elif grep -qxF "$VERSION" <<< "$on_nexus"; then
             message="Version $VERSION is already on Nexus Mods and there is no tag $TAG: nothing was published. To create the GitHub release by hand, download the artifact SmithingSuite-$VERSION from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID, then create a release with tag $TAG on commit $GITHUB_SHA, attach $ZIP and paste the CHANGELOG.md section. If the file on Nexus Mods did not come from this run, attach that file instead."
-            echo "::notice::$message"
+            echo "::error::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           else
             echo "upload=true" >> "$GITHUB_OUTPUT"
           fi

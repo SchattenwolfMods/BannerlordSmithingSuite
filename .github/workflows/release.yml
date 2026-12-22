@@ -54,11 +54,10 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Lists the run under "Deployments" on the repository, linked to the mod page. A run that finds nothing new to
-    # publish is listed too.
-    environment:
-      name: NexusMods and GitHub Release
-      url: https://www.nexusmods.com/mountandblade2bannerlord/mods/15809
+    # What this run really published; the two jobs below list it under "Deployments".
+    outputs:
+      nexus: ${{ steps.upload.outcome }}
+      release: ${{ steps.release.outcome }}
     permissions:
       contents: write
     concurrency:
@@ -160,6 +159,7 @@ jobs:
           fi
 
       - name: Upload to Nexus Mods
+        id: upload
         if: steps.nexus.outputs.upload == 'true'
         uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
         with:
@@ -173,9 +173,33 @@ jobs:
           update_mod_version: 'true'
 
       - name: Create the GitHub release
+        id: release
         if: steps.nexus.outputs.upload == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" "$ZIP" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Smithing Suite $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+
+  # Each job only creates one entry under "Deployments", and only for what was published.
+  deployment-nexusmods:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.nexus == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: NexusMods
+      url: https://www.nexusmods.com/mountandblade2bannerlord/mods/15809
+    steps:
+      - run: echo "Published on Nexus Mods."
+
+  deployment-github-release:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.release == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: GitHub Release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/latest
+    steps:
+      - run: echo "Published as a GitHub release."

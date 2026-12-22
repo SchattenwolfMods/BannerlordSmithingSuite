@@ -176,6 +176,13 @@ namespace SmithingSuite.Scenarios
                 .FirstOrDefault(modifier => modifier != null && modifier.ItemQuality == ItemQuality.Fine);
         }
 
+        /// <summary>A Fine-or-better modifier other than <paramref name="other"/>, so both can be listed as separate stacks of one item.</summary>
+        public static ItemModifier FindOtherFineOrBetterModifier(ItemModifier other)
+        {
+            return MBObjectManager.Instance.GetObjectTypeList<ItemModifier>()
+                .FirstOrDefault(modifier => modifier != null && modifier != other && modifier.ItemQuality >= ItemQuality.Fine);
+        }
+
         /// <summary>
         /// Runs one restore step of a scenario's finally block on its own, so a step that throws
         /// does not skip the ones after it; the failure is reported as a failed check

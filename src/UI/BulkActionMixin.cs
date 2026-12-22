@@ -308,11 +308,12 @@ namespace SmithingSuite.UI
             string kind = selected.EquipmentElement.Item.StringId;
             string kindName = selected.Name;
             List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(SnapshotStacks(vm), kind);
-            // A locked selection is the player's "keep" mark: bulk does nothing rather than quietly pick another stack (D3).
-            if (selected.IsLocked || eligible.Count == 0)
+            // A protected selection (locked, crafted, Fine+, above Max Smelt Value) makes bulk do nothing rather than
+            // quietly destroy it or pick another stack (D3); a plain click stays the way to smelt it.
+            if (ToStack(selected).IsProtected || eligible.Count == 0)
             {
                 InformationManager.DisplayMessage(new InformationMessage(
-                    new TextObject("{=SmithingSuite_Bulk_NothingToSmelt}Nothing to smelt: the selected item is locked.", null).ToString()));
+                    new TextObject(NothingToSmeltText, null).ToString()));
                 ProofLog.Bulk("smelt", kindName, modifier, new BulkResult(0, BulkStop.Items), behavior.GetHeroCraftingStamina(hero), behavior.GetHeroCraftingStamina(hero));
                 return;
             }
@@ -348,7 +349,7 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked items are skipped.", null)
+            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
                 .SetTextVariable("COUNT", planned)
                 .SetTextVariable("ITEMS", BulkSmeltSelection.Summary(eligible, planned))
                 .ToString();
@@ -382,6 +383,9 @@ namespace SmithingSuite.UI
             }
         }
 
+        internal const string NothingToSmeltText = "{=SmithingSuite_Bulk_NothingToSmelt}Nothing to smelt: the selected item is protected " +
+            "(locked, made by you, Fine or better, or at or above Max Smelt Value). A normal click still smelts it.";
+
         /// <summary>The smelting list as bulk stacks. Locked = the vanilla lock flag the list itself shows.</summary>
         internal static List<BulkSmeltStack> SnapshotStacks(CraftingVM vm)
         {
@@ -394,11 +398,13 @@ namespace SmithingSuite.UI
             return stacks;
         }
 
-        private static BulkSmeltStack ToStack(SmeltingItemVM item)
+        internal static BulkSmeltStack ToStack(SmeltingItemVM item)
         {
             EquipmentElement element = item.EquipmentElement;
             string key = element.Item.StringId + (element.ItemModifier == null ? string.Empty : element.ItemModifier.StringId);
-            return new BulkSmeltStack(key, element.Item.StringId, item.Name, item.NumOfItems, item.IsLocked);
+            SmeltCandidate candidate = SmithingConnector.CreateCandidate(
+                new ItemRosterElement(element, item.NumOfItems), key, item.IsLocked, string.Empty, false);
+            return new BulkSmeltStack(candidate, item.Name, new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue));
         }
 
         internal sealed class SmeltStepper : IBulkStepper
@@ -427,7 +433,7 @@ namespace SmithingSuite.UI
                     return BulkStop.Items;
                 }
 
-                if (selected == null || selected.IsLocked || ToStack(selected).Key != next.Key)
+                if (selected == null || ToStack(selected).Key != next.Key)
                 {
                     SmeltingItemVM target = FindItem(next.Key);
                     if (target == null)

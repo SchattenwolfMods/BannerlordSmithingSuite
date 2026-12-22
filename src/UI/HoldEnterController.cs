@@ -264,12 +264,12 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            if (action == HoldAction.Smelt && SelectedSmeltIsLocked())
+            if (action == HoldAction.Smelt && SelectedSmeltIsProtected())
             {
-                // Slice 16 D3: a locked selection is the player's "keep" mark; nothing else is picked silently.
+                // Slice 16 D3: a protected selection is not destroyed by repeats and nothing else is picked silently.
                 int stamina = _behavior.GetHeroCraftingStamina(_hero);
                 InformationManager.DisplayMessage(new InformationMessage(
-                    new TextObject("{=SmithingSuite_Bulk_NothingToSmelt}Nothing to smelt: the selected item is locked.", null).ToString()));
+                    new TextObject(BulkActionMixin.NothingToSmeltText, null).ToString()));
                 ProofLog.Hold(action, _vm.Smelting.CurrentSelectedItem.Name, 0, BulkStop.Items, stamina, stamina);
                 _repeat.Stop();
                 return;
@@ -471,7 +471,7 @@ namespace SmithingSuite.UI
         private void AskSmelt()
         {
             SmeltingItemVM selected = _vm.IsInSmeltingMode ? _vm.Smelting.CurrentSelectedItem : null;
-            if (selected == null || selected.IsLocked)
+            if (selected == null || BulkActionMixin.ToStack(selected).IsProtected)
             {
                 return;
             }
@@ -486,7 +486,7 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked items are skipped.", null)
+            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
                 .SetTextVariable("COUNT", planned)
                 .SetTextVariable("ITEMS", BulkSmeltSelection.Summary(eligible, planned))
                 .ToString();
@@ -512,10 +512,10 @@ namespace SmithingSuite.UI
 
         // ----- helpers -----
 
-        private bool SelectedSmeltIsLocked()
+        private bool SelectedSmeltIsProtected()
         {
             SmeltingItemVM selected = _vm.Smelting.CurrentSelectedItem;
-            return selected != null && selected.IsLocked;
+            return selected != null && BulkActionMixin.ToStack(selected).IsProtected;
         }
 
         /// <summary>The weapon type being crafted (vanilla names a crafted weapon "Crafted {template}").</summary>

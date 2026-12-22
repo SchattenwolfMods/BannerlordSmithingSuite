@@ -78,7 +78,7 @@ namespace SmithingSuite
         // 100000 is far above any vanilla weapon's base value, so the slider can express "only
         // protect the truly expensive pieces" without capping a real use; 0 = off is the default.
         [SettingPropertyInteger("{=SmithingSuite_Mcm_MaxSmeltValue_Name}Max Smelt Value", 0, 100000, "0", Order = 1, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}Locked items, items you made yourself and items of Fine quality or better are never smelted. " +
+            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}Locked items, items you made yourself and items of Fine quality or better are never smelted by the mod (automatic smithing, Shift/Ctrl, holding Enter); a normal click is unchanged. " +
                 "This adds a value cap: items worth this much or more are kept too. 0 turns the cap off.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int MaxSmeltValue { get; set; } = 0;

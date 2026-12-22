@@ -26,11 +26,11 @@
 
     <string id="SmithingSuite_Bulk_Hint" text="Shift: up to 5x - Ctrl: as many as possible" />
     <string id="SmithingSuite_Bulk_SmeltTitle" text="Smelt several items" />
-    <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked items are skipped." />
+    <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked and protected items are skipped." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve)." />
-    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is locked." />
+    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is protected (locked, made by you, Fine or better, or at or above Max Smelt Value). A normal click still smelts it." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Craft repeatedly" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session?" />
     <string id="SmithingSuite_Hold_Again" text="Hold Enter again to repeat." />
@@ -119,7 +119,7 @@
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Smelt Stamina Share" />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="The share of each smith's crafting stamina spent on smelting first; the remainder goes to refining, and stamina left after refining is used for more smelting. 0 turns smelting off." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Max Smelt Value" />
-    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Locked items, items you made yourself and items of Fine quality or better are never smelted. This adds a value cap: items worth this much or more are kept too. 0 turns the cap off." />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Locked items, items you made yourself and items of Fine quality or better are never smelted by the mod (automatic smithing, Shift/Ctrl, holding Enter); a normal click is unchanged. This adds a value cap: items worth this much or more are kept too. 0 turns the cap off." />
     <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Balanced Refining" />
     <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. Off: refining always makes the highest tier it can first." />
     <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Target Bars per Tier" />

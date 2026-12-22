@@ -19,7 +19,6 @@ namespace SmithingSuite.Tests
         private static readonly Dictionary<string, KeyValuePair<int, string>> Allowed = new Dictionary<string, KeyValuePair<int, string>>
         {
             { "AdvisorPopup.xml|Color=\"#000000FF\"", Entry(1, "Scrim behind the popup (alpha 0.6): vanilla popups dim the screen with their own black scrim; there is no vanilla sprite for it.") },
-            { "AdvisorPopup.xml|Brush.FontSize=\"20\"", Entry(1, "Pre-existing in the advisor popup, outside the overview slice; revisit with the advisor restyle (SPEC-SLICE8-UI D12).") },
             { "SmithingSuiteOverview.xml|Color=\"#000000FF\"", Entry(1, "Scrim behind the window (alpha 0.7): same vanilla black scrim as every vanilla popup.") },
             { "SmithingSuiteOverview.xml|Color=\"#5A4033FF\"", Entry(3, "Scrollbar track (alpha 0.5), copied from vanilla MultiSelectionQueryPopup.xml:90 - vanilla draws its track the same way.") },
             { "SmithingSuiteOverview.xml|FontColor=\"#61BF55FF\"", Entry(1, "Material gain in the overview table: the positive status colour of PRINZIPIEN section 6 (RundownTooltip.ExpectedChange.Text, state PositiveChange); a vanilla brush state cannot be selected from a prefab, so the exact value is set. The sign (+n) is always shown too.") },

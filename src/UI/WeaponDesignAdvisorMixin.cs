@@ -93,22 +93,10 @@ namespace SmithingSuite.UI
         // from a generic exception message.
         private bool _hasLoggedCraftingFieldMissing;
 
-        // Cached identity of the last-scored design (FINDING 5) - the four selected pieces' engine
-        // object references and scale percentages, compared field-by-field in DesignUnchanged rather
-        // than via a per-frame string concatenation. null piece + 0 scale is a valid "no piece
-        // selected" identity, matching PieceKey's old "-" sentinel.
-        private CraftingPiece _lastBladePiece;
-        private int _lastBladeScale;
-        private CraftingPiece _lastGuardPiece;
-        private int _lastGuardScale;
-        private CraftingPiece _lastHandlePiece;
-        private int _lastHandleScale;
-        private CraftingPiece _lastPommelPiece;
-        private int _lastPommelScale;
-
-        // The smith's crafting skill at the last commit: switching smith changes the difficulty cap
-        // (and the vanilla difficulty text) without touching any piece, so it must count as "changed".
-        private int _lastSkill;
+        // The last successfully scored design (FINDING 5): pieces WITH their live sizes, template and the
+        // smith's skill (switching smith changes the difficulty cap without touching any piece). A value
+        // type, so comparing it on every refresh allocates nothing.
+        private DesignFingerprint _lastDesign;
 
         // What the single explanation block falls back to when the pointer is not over any axis row.
         // Held separately from AdvisorExplanationText so that un-hovering an axis restores whatever
@@ -466,11 +454,12 @@ namespace SmithingSuite.UI
         /// </summary>
         public override void OnRefresh()
         {
-            RefreshFromCurrentItem(force: false);
-            // Apply's availability depends on the live design INCLUDING piece sizes, which the cheap
-            // identity check above does not see (vanilla's piece view models stay at 100 %). Only
-            // after a suggestion exists, so an idle advisor still costs nothing per refresh.
-            if (_lastSuggestion != null)
+            bool changed = RefreshFromCurrentItem(force: false);
+            // Apply's availability depends on the live design including piece sizes, which the change
+            // check covers, so it is re-planned only on a change (planning allocates) and only once a
+            // suggestion exists. A smith switch re-plans in OnViewModelIntPropertyChanged only when the
+            // new smith's skill differs; the click itself always re-plans and refuses another smith.
+            if (changed && _lastSuggestion != null)
             {
                 try
                 {
@@ -630,7 +619,8 @@ namespace SmithingSuite.UI
 
                 // The template comes from the LIVE Crafting, not from vm.CurrentCraftedWeaponTemplateId (see LiveTemplateId).
                 // No stale fallback for the search: without a live Crafting there is nothing to optimize for.
-                string templateId = ResolveCrafting()?.CurrentCraftingTemplate?.StringId;
+                Crafting crafting = ResolveCrafting();
+                string templateId = crafting?.CurrentCraftingTemplate?.StringId;
                 if (string.IsNullOrEmpty(templateId))
                 {
                     SetBaseExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
@@ -646,7 +636,13 @@ namespace SmithingSuite.UI
                     return;
                 }
 
-                DesignCandidate seed = BuildSeed(vm, templateId);
+                // Capped at the SELECTED smith's crafting skill, not vm.MaxDifficulty (a constant 300):
+                // vanilla never blocks a harder design, but above skill it only costs quality odds, so
+                // a suggestion above skill is not one this smith can craft well. [V-BIN] public int,
+                // refreshed whenever the crafting screen's smith changes.
+                int skill = vm.CurrentHeroCraftingSkill;
+                DesignFingerprint live = ReadLiveDesign(crafting, skill);
+                DesignCandidate seed = BuildSeed(crafting, live);
                 MountedContext context = CurrentContext();
                 ScoreWeights weights = ScoreWeights.ForContext(context);
 
@@ -660,11 +656,6 @@ namespace SmithingSuite.UI
                 var searchClock = Stopwatch.StartNew();
                 int timeBudgetMs = Math.Max(0, SmithingSuiteConfig.AdvisorTimeBudgetMs);
                 int evaluationBudget = SmithingSuiteConfig.AdvisorEvaluationBudget;
-                // Capped at the SELECTED smith's crafting skill, not vm.MaxDifficulty (a constant 300):
-                // vanilla never blocks a harder design, but above skill it only costs quality odds, so
-                // a suggestion above skill is not one this smith can craft well. [V-BIN] public int,
-                // refreshed whenever the crafting screen's smith changes.
-                int skill = vm.CurrentHeroCraftingSkill;
                 var options = new OptimizerOptions(evaluationBudget, context, weights, skill,
                     shouldAbort: () => searchClock.ElapsedMilliseconds > timeBudgetMs);
                 var optimizer = new DesignOptimizer(new EngineDesignEvaluator());
@@ -682,7 +673,8 @@ namespace SmithingSuite.UI
                     "score", _lastSuggestion != null ? ProofFormat.Number(result.Score.CombatTotal) : "-",
                     "evals", result.EvaluationsUsed.ToString(),
                     "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
-                    "context", context == MountedContext.Mounted ? "mounted" : "on-foot");
+                    "context", context == MountedContext.Mounted ? "mounted" : "on-foot",
+                    "seed", live.DescribePieces());
                 UpdateApplyState();
             }
             catch (Exception ex)
@@ -789,9 +781,9 @@ namespace SmithingSuite.UI
                 ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "ok", "pieces", steps.Count.ToString());
                 try
                 {
-                    // Scale-only changes are invisible to the cheap identity check behind OnRefresh (the
-                    // piece view models stay at 100 %), so the axes would stay stale without this.
-                    RefreshFromCurrentItem(force: true);
+                    // vm.RefreshItem() above already re-scored through OnRefresh; this only catches up if
+                    // the crafted item was not ready then (a no-op otherwise).
+                    RefreshFromCurrentItem(force: false);
                     UpdateApplyState();
                     SmithingLog.Line("WeaponDesignAdvisorMixin: applied suggestion with " + steps.Count + " pieces");
                     SmithingLog.Flush();
@@ -975,6 +967,9 @@ namespace SmithingSuite.UI
             ProofLog.Event("ADVISOR", "action", "apply", "button", "AdvisorApplyButton", "result", "failed", "restored", designRestored ? "yes" : "no", "reason", reason);
             try
             {
+                // Score whatever is on screen NOW, so a later RefreshItem sees no change and cannot
+                // replace the failure message with a verdict.
+                RefreshFromCurrentItem(force: false);
                 SetBaseExplanation(designRestored ? AdvisorTextRenderer.ApplyFailed
                     : undoBaseline ? AdvisorTextRenderer.ApplyFailedNotRestored : AdvisorTextRenderer.ApplyFailedNoUndo);
                 UpdateApplyState();
@@ -1020,17 +1015,31 @@ namespace SmithingSuite.UI
 
         private static DesignCandidate BuildCurrentDesign(Crafting crafting)
         {
-            var pieces = new List<DesignPiece>();
-            foreach (WeaponDesignElement element in crafting.SelectedPieces)
-            {
-                if (element != null && element.IsValid && element.CraftingPiece != null && !string.IsNullOrEmpty(element.CraftingPiece.StringId))
-                {
-                    pieces.Add(new DesignPiece(element.CraftingPiece.StringId, (int)element.CraftingPiece.PieceType,
-                        element.CraftingPiece.PieceTier, element.ScalePercentage));
-                }
-            }
+            return ReadLiveDesign(crafting, 0).ToCandidate();
+        }
 
-            return new DesignCandidate(crafting.CurrentCraftingTemplate?.StringId, pieces);
+        /// <summary>
+        /// The one reading of the live design: <c>Crafting.SelectedPieces</c>, indexed by piece type and
+        /// carrying the real sizes. The piece view models (<c>CraftingPieceVM.CraftingPiece</c>) are
+        /// shared elements fixed at 100 % and must never be read for the size (T-0620). Allocation-free:
+        /// <c>SelectedPieces</c> returns the design's own array.
+        /// </summary>
+        private static DesignFingerprint ReadLiveDesign(Crafting crafting, int skill)
+        {
+            WeaponDesignElement[] slots = crafting?.CurrentWeaponDesign?.UsedPieces;
+            return new DesignFingerprint(crafting?.CurrentCraftingTemplate?.StringId, skill,
+                ReadSlot(slots, CraftingPiece.PieceTypes.Blade), ReadSlot(slots, CraftingPiece.PieceTypes.Guard),
+                ReadSlot(slots, CraftingPiece.PieceTypes.Handle), ReadSlot(slots, CraftingPiece.PieceTypes.Pommel));
+        }
+
+        private static SlotPiece ReadSlot(WeaponDesignElement[] slots, CraftingPiece.PieceTypes type)
+        {
+            int index = (int)type;
+            WeaponDesignElement element = slots != null && index < slots.Length ? slots[index] : null;
+            CraftingPiece piece = element?.CraftingPiece;
+            return piece == null || !element.IsValid
+                ? default(SlotPiece)
+                : new SlotPiece(piece.StringId, piece.PieceTier, element.ScalePercentage);
         }
 
         /// <summary>
@@ -1101,44 +1110,34 @@ namespace SmithingSuite.UI
         /// <see cref="WeaponScorer"/>. Never calls <c>Crafting.GenerateItem</c> or
         /// <see cref="DesignOptimizer"/> - those are reserved for <see cref="ExecuteSuggestBest"/>.
         ///
-        /// <paramref name="force"/> = false is the per-frame path: if the four selected pieces (engine
-        /// object identity + scale) are identical to last time, this returns immediately without
+        /// <paramref name="force"/> = false is the per-frame path: if the live design (template, four
+        /// pieces with their sizes, skill) equals the last scored one, this returns immediately without
         /// recomputing anything, allocating anything, or raising a single property-changed event -
-        /// the difference between a smooth crafting screen and a per-frame stutter (FINDING 5: this
-        /// check is allocation-free, unlike the string-concatenation key it replaced).
+        /// the difference between a smooth crafting screen and a per-frame stutter (FINDING 5). The
+        /// field is only committed after a score was computed, so a failed attempt is retried.
         /// </summary>
-        private void RefreshFromCurrentItem(bool force)
+        /// <returns>True when the design (or skill) differs from the last scored one.</returns>
+        private bool RefreshFromCurrentItem(bool force)
         {
+            // Outside the try: if publishing the new rating throws, OnRefresh must still re-plan
+            // Apply for the changed design instead of keeping the previous button state.
+            bool changed = false;
             try
             {
                 WeaponDesignVM vm = ViewModel;
                 if (vm == null)
                 {
-                    return;
-                }
-
-                CraftingPiece bladePiece;
-                int bladeScale;
-                ReadPieceIdentity(vm.SelectedBladePiece, out bladePiece, out bladeScale);
-                CraftingPiece guardPiece;
-                int guardScale;
-                ReadPieceIdentity(vm.SelectedGuardPiece, out guardPiece, out guardScale);
-                CraftingPiece handlePiece;
-                int handleScale;
-                ReadPieceIdentity(vm.SelectedHandlePiece, out handlePiece, out handleScale);
-                CraftingPiece pommelPiece;
-                int pommelScale;
-                ReadPieceIdentity(vm.SelectedPommelPiece, out pommelPiece, out pommelScale);
-
-                int skill = vm.CurrentHeroCraftingSkill;
-                bool unchanged = DesignUnchanged(bladePiece, bladeScale, guardPiece, guardScale,
-                    handlePiece, handleScale, pommelPiece, pommelScale, skill);
-                if (!force && unchanged)
-                {
-                    return;
+                    return false;
                 }
 
                 Crafting crafting = ResolveCrafting();
+                DesignFingerprint live = ReadLiveDesign(crafting, vm.CurrentHeroCraftingSkill);
+                changed = !live.Equals(_lastDesign);
+                if (!force && !changed)
+                {
+                    return false;
+                }
+
                 WeaponStats stats = ReadCurrentWeaponStats(crafting);
                 if (stats == null)
                 {
@@ -1160,7 +1159,7 @@ namespace SmithingSuite.UI
                         // optimisation does not apply here (see SmithingLog.Flush()).
                         SmithingLog.Flush();
                     }
-                    return;
+                    return changed;
                 }
 
                 MountedContext context = CurrentContext();
@@ -1169,8 +1168,14 @@ namespace SmithingSuite.UI
 
                 // Commit only now that a score was actually computed - see the comment on the
                 // stats == null branch above for why an early-out must never reach this line.
-                CommitLastDesign(bladePiece, bladeScale, guardPiece, guardScale,
-                    handlePiece, handleScale, pommelPiece, pommelScale, skill);
+                _lastDesign = live;
+                if (changed)
+                {
+                    ProofLog.Event("ADVISOR", "action", "rate", "template", live.TemplateId,
+                        "blade", live.Blade.ToString(), "guard", live.Guard.ToString(),
+                        "handle", live.Handle.ToString(), "pommel", live.Pommel.ToString(),
+                        "skill", live.Skill.ToString());
+                }
 
                 UpdateAxes(score, crafting);
                 // The design (or context) changed - any previously computed suggestion no longer
@@ -1186,11 +1191,14 @@ namespace SmithingSuite.UI
                     // optimisation does not apply here (see SmithingLog.Flush()).
                     SmithingLog.Flush();
                 }
+
+                return changed;
             }
             catch (Exception ex)
             {
                 AdvisorIsPopupOpen = false;
                 LogFailureOnce(ex);
+                return changed;
             }
         }
 
@@ -1411,71 +1419,6 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// A cheap, allocation-free identity check for "has the design changed" (FINDING 5): compares
-        /// the four selected pieces' <see cref="CraftingPiece"/> engine object identity - these are
-        /// singleton instances from <c>MBObjectManager</c>, and the decompiled vanilla
-        /// <c>WeaponDesignVM</c> compares them the same way when matching the current selection
-        /// (plain <c>==</c>: <c>_crafting.SelectedPieces[pieceType].CraftingPiece == craftingPieceVM.CraftingPiece.CraftingPiece</c>)
-        /// - and scale percentage against what was cached on the previous successful commit.
-        /// Deliberately NOT <c>CraftedItemObject</c>'s own identity/StringId - GauntletCraftingScreen
-        /// regenerates that item on every refresh regardless of whether the design actually changed,
-        /// so keying on it would defeat the short-circuit entirely. Deliberately NOT a string key
-        /// (the previous implementation) - that built 4-8 short-lived strings on every call, i.e.
-        /// potentially every frame, purely to detect "nothing changed".
-        ///
-        /// Deliberately a PURE comparison with no side effect on the cache (bug fix - previously this
-        /// check and the cache commit were one method, so it committed even on a call that later
-        /// bailed out with no score, latching a failed first frame as "the current design" forever;
-        /// see <see cref="RefreshFromCurrentItem"/>). The cache is only ever written by
-        /// <see cref="CommitLastDesign"/>, which the caller invokes exclusively after a score has
-        /// actually been computed.
-        /// </summary>
-        private bool DesignUnchanged(
-            CraftingPiece bladePiece, int bladeScale,
-            CraftingPiece guardPiece, int guardScale,
-            CraftingPiece handlePiece, int handleScale,
-            CraftingPiece pommelPiece, int pommelScale, int skill)
-        {
-            return skill == _lastSkill
-                && bladePiece == _lastBladePiece && bladeScale == _lastBladeScale
-                && guardPiece == _lastGuardPiece && guardScale == _lastGuardScale
-                && handlePiece == _lastHandlePiece && handleScale == _lastHandleScale
-                && pommelPiece == _lastPommelPiece && pommelScale == _lastPommelScale;
-        }
-
-        /// <summary>
-        /// Writes the just-scored design into the cache that <see cref="DesignUnchanged"/> compares
-        /// against next time. Must only be called after <see cref="RefreshFromCurrentItem"/> has
-        /// successfully computed a score for these exact piece/scale values - never on an early-out
-        /// (null VM, unavailable stats, exception), or a failed attempt would incorrectly latch as
-        /// "the current design" and mask itself as unchanged on every later frame (the bug this
-        /// split fixes).
-        /// </summary>
-        private void CommitLastDesign(
-            CraftingPiece bladePiece, int bladeScale,
-            CraftingPiece guardPiece, int guardScale,
-            CraftingPiece handlePiece, int handleScale,
-            CraftingPiece pommelPiece, int pommelScale, int skill)
-        {
-            _lastSkill = skill;
-            _lastBladePiece = bladePiece;
-            _lastBladeScale = bladeScale;
-            _lastGuardPiece = guardPiece;
-            _lastGuardScale = guardScale;
-            _lastHandlePiece = handlePiece;
-            _lastHandleScale = handleScale;
-            _lastPommelPiece = pommelPiece;
-            _lastPommelScale = pommelScale;
-        }
-
-        private static void ReadPieceIdentity(CraftingPieceVM pieceVm, out CraftingPiece piece, out int scale)
-        {
-            WeaponDesignElement element = pieceVm?.CraftingPiece;
-            piece = element?.CraftingPiece;
-            scale = element != null ? element.ScalePercentage : 0;
-        }
-
-        /// <summary>
         /// The unlocked universe the optimizer is allowed to search: every piece across
         /// <see cref="WeaponDesignVM.PieceLists"/> whose <c>PlayerHasPiece</c> flag is already true -
         /// that flag was set from <c>ICraftingCampaignBehavior.IsOpened</c> when the VM built the
@@ -1540,38 +1483,12 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// The player's current selection, as the optimizer's starting point.
-        ///
-        /// Deliberately still reads the four public <c>Selected*Piece</c> VM properties rather than
-        /// <c>crafting.CurrentWeaponDesign.UsedPieces</c> (considered while fixing the
-        /// <c>CraftedItemObject</c> bug above): unlike <c>CraftedItemObject</c>, these properties are
-        /// NOT the "only populated on Craft click" case - they update live as the player picks each
-        /// piece, which is exactly why <see cref="ReadPieceIdentity"/> already reads them every frame
-        /// for change detection with correct results. Both sources are ultimately backed by the same
-        /// engine <c>_crafting</c> state, so switching would add another reflection-shaped dependency
-        /// to this optimizer-seeding path for no correctness gain - not worth the risk on a future
-        /// game update. Keep this the way it is unless a concrete case shows the two sources diverge.
+        /// The design on screen, at its real sizes, as the optimizer's starting point - read through
+        /// <see cref="ReadLiveDesign"/> like change detection and Apply, plus the player-facing names.
         /// </summary>
-        private static DesignCandidate BuildSeed(WeaponDesignVM vm, string templateId)
+        private static DesignCandidate BuildSeed(Crafting crafting, DesignFingerprint live)
         {
-            var pieces = new List<DesignPiece>();
-            AddSelected(pieces, vm.SelectedBladePiece);
-            AddSelected(pieces, vm.SelectedGuardPiece);
-            AddSelected(pieces, vm.SelectedHandlePiece);
-            AddSelected(pieces, vm.SelectedPommelPiece);
-            return new DesignCandidate(templateId, pieces);
-        }
-
-        private static void AddSelected(List<DesignPiece> pieces, CraftingPieceVM pieceVm)
-        {
-            WeaponDesignElement element = pieceVm?.CraftingPiece;
-            CraftingPiece piece = element?.CraftingPiece;
-            if (piece == null || string.IsNullOrEmpty(piece.StringId))
-            {
-                return;
-            }
-
-            pieces.Add(new DesignPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, element.ScalePercentage, piece.Name?.ToString()));
+            return live.ToCandidate(slot => crafting.CurrentWeaponDesign.UsedPieces[slot].CraftingPiece.Name?.ToString());
         }
 
         /// <summary>

@@ -3,14 +3,15 @@
     Uploads a released version of Smithing Suite to the Steam Workshop with SteamCMD.
 
 .DESCRIPTION
-    Takes the zip of a public GitHub Release (or a local zip), unpacks it into a new temporary folder, checks the
+    Takes the zip of a public GitHub Release (with -DryRun also a local zip), unpacks it into a new temporary folder, checks the
     module id, version and DLL, checks for user folder paths (and the private terms, if
     tools\private-terms.local.txt exists), writes a
     workshop_build_item VDF and runs SteamCMD. Only content and change note are sent: title, description,
     visibility, preview image and tags stay as they are. SteamCMD asks for the password and the Steam Guard code
     itself; this script never handles them. The Workshop item must already exist. The temporary folder is removed.
     After a successful upload it records a GitHub deployment "Steam Workshop" for the tag of the version with the
-    GitHub CLI (gh, signed in with write access to the repository); if that fails, it only warns.
+    GitHub CLI. It always acts as the account SchattenwolfMods, whichever gh account is active, so gh needs a
+    sign-in for that account (gh auth login). Without it nothing is written on GitHub and the script only warns.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-steam.ps1 -Account <steam account>
@@ -20,7 +21,7 @@
     Release to upload, for example 1.0.1. Default: the latest GitHub Release.
 
 .PARAMETER ZipPath
-    Use this local zip instead of downloading a release.
+    Check this local zip instead of downloading a release. Only with -DryRun.
 
 .PARAMETER Account
     Steam account name (required without -DryRun).
@@ -67,6 +68,9 @@ if (-not $ItemId) {
 }
 # Id 0 would make SteamCMD create a new item.
 if ($ItemId -notmatch '^[1-9]\d*$') { throw "Not a Workshop item id: '$ItemId'" }
+
+# A local zip has not necessarily passed the packaging checks, so it is never uploaded.
+if ($ZipPath -and -not $DryRun) { throw '-ZipPath works only with -DryRun. An upload takes the zip of a GitHub Release.' }
 
 if (-not $DryRun) {
     if (-not $Account) { throw 'Pass -Account <steam account name>.' }
@@ -150,9 +154,14 @@ try {
     Write-Output "SteamCMD finished. Check the change note on the Workshop page: https://steamcommunity.com/sharedfiles/filedetails/changelog/$ItemId"
 
     # Shows the upload under "Deployments" on the GitHub repository. The upload is done, so a failure only warns.
-    # gh uses its own sign-in.
+    # The deployment shows its author publicly, so it is written as the repository owner, never as the active account.
+    $owner = $githubRepo.Split('/')[0]
+    $previousToken = $env:GH_TOKEN
     try {
+        $token = & gh auth token --hostname github.com --user $owner
+        if ($LASTEXITCODE -ne 0 -or -not $token) { throw "No gh sign-in for the account $owner." }
         $body = Join-Path $temp 'deployment.json'
+        $env:GH_TOKEN = $token
         function Send-GitHub([string]$Path, [hashtable]$Data) {
             [IO.File]::WriteAllText($body, (ConvertTo-Json -InputObject $Data), (New-Object System.Text.UTF8Encoding($false)))
             $response = & gh api --method POST "repos/$githubRepo/$Path" --input $body
@@ -170,6 +179,9 @@ try {
     }
     catch {
         Write-Warning "The Workshop upload succeeded, but the GitHub deployment was not recorded: $($_.Exception.Message)"
+    }
+    finally {
+        $env:GH_TOKEN = $previousToken
     }
 }
 finally {

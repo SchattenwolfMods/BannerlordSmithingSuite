@@ -129,7 +129,7 @@ Nexus Mods fails the run. If Nexus Mods already has this version but there is no
 release step failed), nothing is published either: create the release by hand with tag `vX.Y.Z`, the CHANGELOG
 section and the file that is on Nexus Mods (normally the zip artifact of the run). The workflow needs the repository secret `NEXUSMODS_API_KEY`
 ([Nexus Mods API key](https://www.nexusmods.com/settings/api-keys)).
-The run is listed under "Deployments" on the repository as `NexusMods and GitHub Release`.
+What a run really published is listed under "Deployments" on the repository as `NexusMods` and `GitHub Release`.
 
 CI builds without the game, against NuGet reference assemblies. To do the same locally:
 
@@ -142,7 +142,7 @@ After a game, MCM or UIExtenderEx update, change the package versions in `src/Sm
 ### Steam Workshop
 
 The Workshop is updated by hand from your own PC. The script takes the zip of a GitHub Release, so the release
-has to exist; otherwise pass a local zip with `-ZipPath`. It uses
+has to exist (`-ZipPath` checks a local zip, only together with `-DryRun`). It uses
 [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD):
 
 ```
@@ -156,7 +156,9 @@ shows what would be uploaded. The Workshop item has to be created once first (`t
 Workshop page by hand.
 
 After the upload the script lists it under "Deployments" as `Steam Workshop`. That needs the
-[GitHub CLI](https://cli.github.com), signed in with write access; without it the script only warns.
+[GitHub CLI](https://cli.github.com) with a sign-in for the account `SchattenwolfMods` (`gh auth login`). The
+script always uses that account, whichever one is active; without it nothing is written on GitHub and the script
+only warns.
 
 ## License
 

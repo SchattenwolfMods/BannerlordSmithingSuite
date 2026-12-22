@@ -1,7 +1,22 @@
 # Bannerlord Smithing Suite
 
-A gameplay mod for Mount & Blade II: Bannerlord (v1.5.7, War Sails)
-that takes the tedium out of smithing **without taking the game out of it**.
+Less clicking at the anvil. Your smiths smelt and refine in one go, for the same stamina and charcoal as in vanilla.
+
+- One click in town puts every smith to work
+- A smithy overview previews the whole run
+- Locked, self-smithed and Fine or better weapons are never smelted automatically
+- Refine exactly what your current design is missing
+- A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
+
+**Needs:** Bannerlord 1.5.7, Harmony, ButterLib (with BLSE.AssemblyResolver), UIExtenderEx, Mod Configuration Menu v5.
+
+**Good to know**
+
+- Stamina also recovers while travelling; one switch turns that off.
+- Not tested without War Sails.
+- Removing it mid-campaign was only checked in the code, so keep a backup save.
+
+The details follow below.
 
 ## What it does
 

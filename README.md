@@ -8,7 +8,7 @@ Less clicking at the anvil. Your smiths smelt and refine in one go, for the same
 - Refine exactly what your current design is missing
 - A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
 
-**Needs:** Bannerlord 1.5.7, Harmony, ButterLib (with BLSE.AssemblyResolver), UIExtenderEx, Mod Configuration Menu v5.
+**Needs:** Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx, Mod Configuration Menu v5.
 
 **Good to know**
 

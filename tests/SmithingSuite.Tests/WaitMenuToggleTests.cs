@@ -55,6 +55,28 @@ namespace SmithingSuite.Tests
             Assert.Equal(2, store.Saves);
         }
 
+        [Fact]
+        public void SwitchingSmithingOnLeavesAStoredSmeltSwitchOff()
+        {
+            var store = new FakeStore { AlsoSmelt = true };
+
+            WaitMenuToggles.Flip(store, WaitToggle.Smithing);
+
+            Assert.True(store.Smithing);
+            Assert.False(store.AlsoSmelt);
+        }
+
+        [Fact]
+        public void SwitchingSmithingOffKeepsTheSmeltSwitch()
+        {
+            var store = new FakeStore { Smithing = true, AlsoSmelt = true };
+
+            WaitMenuToggles.Flip(store, WaitToggle.Smithing);
+
+            Assert.False(store.Smithing);
+            Assert.True(store.AlsoSmelt);
+        }
+
         [Theory]
         [InlineData(WaitToggle.Smithing)]
         [InlineData(WaitToggle.AlsoSmelt)]

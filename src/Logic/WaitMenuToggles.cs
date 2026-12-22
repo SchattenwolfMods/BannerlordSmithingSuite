@@ -56,12 +56,19 @@ namespace SmithingSuite.Logic
                   "On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only.";
         }
 
-        /// <summary>Flips exactly the clicked switch and persists it. Returns whether it was saved.</summary>
+        /// <summary>
+        /// Flips the clicked switch and persists it. Switching smithing on also switches smelting off, whatever was
+        /// stored: smelting is irreversible, so from this menu it only runs after its own click. Returns whether it was saved.
+        /// </summary>
         public static bool Flip(IWaitToggleStore store, WaitToggle which)
         {
             if (which == WaitToggle.Smithing)
             {
                 store.Smithing = !store.Smithing;
+                if (store.Smithing)
+                {
+                    store.AlsoSmelt = false;
+                }
             }
             else
             {

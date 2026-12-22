@@ -150,8 +150,17 @@ namespace SmithingSuite.Integration
                     return false;
                 }
 
-                provider.SaveSettings(_settings);
-                return true;
+                try
+                {
+                    provider.SaveSettings(_settings);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    // The switch still counts for this session; the caller reports saved=no and redraws.
+                    SmithingLog.Error("WaitMenuEntries: could not save the settings - " + ex);
+                    return false;
+                }
             }
         }
     }

@@ -91,7 +91,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void The_smelt_question_counts_only_what_the_reserve_lets_through()
         {
-            var eligible = new[] { new BulkSmeltStack("a", "k", "Maul", 4, false) };
+            var eligible = new[] { new BulkSmeltStack(new SmeltCandidate("k", "Maul", 4, false), "Maul", SmeltGuardRules.Default) };
             Assert.Equal(4, BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl, int.MaxValue));
             Assert.Equal(2, BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl, 2));
             Assert.Equal(2, BulkSmeltSelection.Planned(eligible, BulkModifier.Shift, 2));

@@ -6,13 +6,15 @@ namespace SmithingSuite.Logic
     /// <summary>One smeltable stack of the smelting list as the bulk logic sees it.</summary>
     public sealed class BulkSmeltStack
     {
-        public BulkSmeltStack(string key, string itemId, string name, int count, bool isLocked)
+        /// <param name="candidate">The stack as the automation describes it; <see cref="SmeltGuard"/> judges it.</param>
+        /// <param name="name">The name the smelting list shows (with the quality, e.g. "Fine Falchion").</param>
+        public BulkSmeltStack(SmeltCandidate candidate, string name, SmeltGuardRules rules)
         {
-            Key = key;
-            ItemId = itemId;
+            Key = candidate.StackKey;
+            ItemId = candidate.ItemId;
             Name = name;
-            Count = count;
-            IsLocked = isLocked;
+            Count = candidate.Count;
+            BlockReason = SmeltGuard.Evaluate(candidate, rules);
         }
 
         /// <summary>Item id plus modifier id (the inventory lock key).</summary>
@@ -24,14 +26,18 @@ namespace SmithingSuite.Logic
 
         public int Count { get; }
 
-        /// <summary>Vanilla lock = the player's "keep" mark.</summary>
-        public bool IsLocked { get; }
+        /// <summary>Why the automation's guard refuses this stack; bulk and hold Enter follow it.</summary>
+        public SmeltBlockReason BlockReason { get; }
 
-        public bool IsEligible => !IsLocked && Count > 0;
+        /// <summary>Locked, player-crafted, Fine or better, or at or above Max Smelt Value.</summary>
+        public bool IsProtected => BlockReason != SmeltBlockReason.None;
+
+        public bool IsEligible => !IsProtected && Count > 0;
     }
 
     /// <summary>
-    /// Which stacks a bulk smelt may take (Slice 16, D3): the SAME item kind as the selected stack, never a locked one
+    /// Which stacks a bulk smelt may take (Slice 16, D3): the SAME item kind as the selected stack, never a protected one
+    /// (<see cref="SmeltGuard"/>, the automation's rules; a plain click stays vanilla)
     /// (worn gear is not in the party item roster the smelting list shows, so it cannot appear). Engine-free; the engine side only fills <see cref="BulkSmeltStack"/>.
     /// </summary>
     public static class BulkSmeltSelection

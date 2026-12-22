@@ -149,7 +149,38 @@ namespace SmithingSuite.Tests
 
         private static BulkSmeltStack Stack(string key, string itemId, string name, int count, bool locked = false)
         {
-            return new BulkSmeltStack(key, itemId, name, count, locked);
+            return Guarded(key, itemId, name, count, locked);
+        }
+
+        private static BulkSmeltStack Guarded(string key, string itemId, string name, int count, bool locked = false,
+            bool crafted = false, ItemQualityLevel quality = ItemQualityLevel.Common, int value = 100, int maxValue = 0)
+        {
+            var candidate = new SmeltCandidate(itemId, name, count, locked, value, "", false, key,
+                SmeltCandidate.VanillaCharcoalDelta, crafted, quality);
+            return new BulkSmeltStack(candidate, name, new SmeltGuardRules(maxValue));
+        }
+
+        [Fact]
+        public void Bulk_smelt_skips_every_stack_the_automation_guard_protects()
+        {
+            var stacks = new[]
+            {
+                Guarded("fine", "k", "Fine", 1, quality: ItemQualityLevel.Fine),
+                Guarded("master", "k", "Masterwork", 1, quality: ItemQualityLevel.Masterwork),
+                Guarded("legend", "k", "Legendary", 1, quality: ItemQualityLevel.Legendary),
+                Guarded("own", "k", "Crafted", 1, crafted: true),
+                Guarded("rich", "k", "Expensive", 1, value: 500, maxValue: 500),
+                Guarded("locked", "k", "Locked", 1, locked: true),
+                Guarded("plain", "k", "Plain", 2, value: 499, maxValue: 500),
+                Guarded("poor", "k", "Rusty", 1, quality: ItemQualityLevel.Poor)
+            };
+
+            List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(stacks, "k");
+
+            Assert.Equal(new[] { "plain", "poor" }, eligible.ConvertAll(s => s.Key).ToArray());
+            Assert.Equal(3, BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl));
+            Assert.True(stacks[0].IsProtected);
+            Assert.False(stacks[6].IsProtected);
         }
 
         [Fact]
@@ -210,10 +241,10 @@ namespace SmithingSuite.Tests
                 var list = new List<BulkSmeltStack>();
                 foreach (KeyValuePair<string, int> entry in _counts)
                 {
-                    list.Add(new BulkSmeltStack(entry.Key, "kind", entry.Key, entry.Value, false));
+                    list.Add(Guarded(entry.Key, "kind", entry.Key, entry.Value));
                 }
 
-                list.Add(new BulkSmeltStack("locked", "kind", "Locked", 5, true));
+                list.Add(Guarded("locked", "kind", "Locked", 5, locked: true));
                 return list;
             }
 
@@ -273,7 +304,7 @@ namespace SmithingSuite.Tests
                 BulkSmeltStack first = BulkSmeltSelection.First(_stacks, "k");
                 _smelted.Add(first.Key);
                 int index = _stacks.IndexOf(first);
-                _stacks[index] = new BulkSmeltStack(first.Key, first.ItemId, first.Name, first.Count - 1, first.IsLocked);
+                _stacks[index] = Guarded(first.Key, first.ItemId, first.Name, first.Count - 1, first.IsProtected);
                 return true;
             }
         }

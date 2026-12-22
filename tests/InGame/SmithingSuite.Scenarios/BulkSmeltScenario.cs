@@ -19,9 +19,12 @@ namespace SmithingSuite.Scenarios
     /// Smelt tab: a plain click smelts exactly one piece; in a fresh session the first Shift click shows the confirmation (exact
     /// text with count and item name) and smelts nothing; No leaves the session flag unset; Ctrl asks again and, with Yes invoked,
     /// smelts the unlocked stack of the selected kind and leaves a locked stack of the same item and another kind alone. A later
-    /// Shift click smelts exactly 5 without asking again; with the locked stack selected it does nothing. The modifier state is set through
+    /// Shift click smelts exactly 5 without asking again; with the locked stack selected it does nothing. Protection without a lock:
+    /// an unlocked Fine-or-better stack of the same item is never taken (also not when it is selected: Shift only says "nothing to
+    /// smelt"), Ctrl leaves it alone when vanilla's selection jumps to it after the last normal piece, and a normal stack at Max
+    /// Smelt Value survives Ctrl. The modifier state is set through
     /// <c>ModifierKeys.Override</c>. Setup: every smithing input stashed, an ordinary weapon as an unlocked stack, a locked Fine
-    /// stack of it (inventory lock, set before the screen opens) and a second weapon kind, plus charcoal; the main hero as the only
+    /// stack and an unlocked Fine-or-better stack of it (inventory lock, set before the screen opens) and a second weapon kind, plus charcoal; the main hero as the only
     /// smith at full stamina; roster, locks, stamina and the once-per-session flag are restored. One screenshot: right after the
     /// click (the harness closes active inquiries on its own, so the captured InquiryData is the proof it was shown). Not part
     /// of any rig suite list.
@@ -33,6 +36,7 @@ namespace SmithingSuite.Scenarios
         private const int LockedCount = 4;
         private const int OtherCount = 2;
         private const int ShiftStock = 7;
+        private const int UnlockedFineCount = 6;
         private const int CharcoalCount = 20;
         private const int ReserveSetting = 5;
 
@@ -55,10 +59,12 @@ namespace SmithingSuite.Scenarios
                 ItemModifier fine = SmeltScenarioSupport.FindFineModifier();
                 SmithingModel model = fixture.SmithingModel;
                 ItemObject other = SmeltScenarioSupport.FindOrdinaryWeapons(model, (item, output) => item != weapon).FirstOrDefault();
+                ItemModifier better = SmeltScenarioSupport.FindOtherFineOrBetterModifier(fine);
                 ctx.Check("setup.fine", fine != null, "a Fine item modifier exists", fine == null ? "none" : fine.StringId);
+                ctx.Check("setup.better", better != null, "a second Fine-or-better item modifier exists", better == null ? "none" : better.StringId);
                 ctx.Check("setup.other", other != null, "a second ordinary weapon kind exists", other == null ? "none" : other.StringId);
                 ctx.Check("setup.view-data", viewData != null, "IViewDataTracker registered", viewData != null ? "ok" : "null");
-                if (fine == null || other == null || viewData == null)
+                if (fine == null || better == null || other == null || viewData == null)
                 {
                     yield break;
                 }
@@ -80,6 +86,7 @@ namespace SmithingSuite.Scenarios
                 // Stock and lock BEFORE the crafting screen opens: vanilla's SmeltingVM copies the lock list when it is built.
                 fixture.Roster.AddToCounts(weapon, PlainCount);
                 fixture.Roster.AddToCounts(new EquipmentElement(weapon, fine), LockedCount);
+                fixture.Roster.AddToCounts(new EquipmentElement(weapon, better), UnlockedFineCount);
                 fixture.Roster.AddToCounts(other, OtherCount);
                 fixture.Roster.AddToCounts(DefaultItems.Charcoal, CharcoalCount);
                 viewData.SetInventoryLocks(locksBefore.Concat(new[] { SmeltScenarioSupport.LockKey(weapon, fine) }).ToList());
@@ -106,7 +113,11 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("setup.stacks", plain != null && locked != null && locked.IsLocked && !plain.IsLocked,
                     "an unlocked plain stack and a locked Fine stack of " + weapon.StringId + " are listed",
                     "plain " + (plain != null) + ", locked stack " + (locked != null) + ", locked flag " + (locked != null && locked.IsLocked));
-                if (plain == null || locked == null)
+                SmeltingItemVM unlockedFine = FindStack(crafting, weapon, better);
+                ctx.Check("setup.unlocked-fine", unlockedFine != null && !unlockedFine.IsLocked,
+                    "an unlocked Fine-or-better stack of " + weapon.StringId + " is listed",
+                    "listed " + (unlockedFine != null) + ", locked flag " + (unlockedFine != null && unlockedFine.IsLocked));
+                if (plain == null || locked == null || unlockedFine == null)
                 {
                     yield break;
                 }
@@ -137,7 +148,7 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                string expected = "Smelt " + afterPlain + " items: " + afterPlain + "x " + plain.Name + "? Locked items are skipped.";
+                string expected = "Smelt " + afterPlain + " items: " + afterPlain + "x " + plain.Name + "? Locked and protected items are skipped.";
                 InquiryData shown = capture.Data;
                 string text = shown == null ? string.Empty : shown.Text;
                 ctx.Check("confirm.shown-once", capture.Count == 1 && shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
@@ -145,6 +156,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("confirm.text", text.Contains(expected), "the text reads exactly '" + expected + "'", text);
                 ctx.Log("same item, two stacks: unlocked '" + plain.Name + "' x" + afterPlain + ", locked '" + locked.Name + "' x" + LockedCount);
                 ctx.Check("confirm.locked-not-listed", !text.Contains(LockedCount + "x ") && text.Contains("Smelt " + afterPlain + " items"), "the locked stack (" + LockedCount + " pieces) is not named in the text", text);
+                ctx.Check("confirm.fine-not-listed", !text.Contains(UnlockedFineCount + "x "), "the unlocked Fine stack (" + UnlockedFineCount + " pieces) is not named in the text", text);
                 ctx.Check("confirm.nothing-smelted-yet", Count(fixture, weapon, null) == afterPlain, "nothing is smelted before the answer", Count(fixture, weapon, null).ToString());
                 if (shown == null || shown.AffirmativeAction == null || shown.NegativeAction == null)
                 {
@@ -190,6 +202,7 @@ namespace SmithingSuite.Scenarios
 
                 ctx.Check("ctrl.plain-smelted", Count(fixture, weapon, null) == 0, "the unlocked stack is smelted completely", Count(fixture, weapon, null).ToString());
                 ctx.Check("ctrl.locked-kept", Count(fixture, weapon, fine) == LockedCount, "the locked Fine stack of the same item is untouched (" + LockedCount + ")", Count(fixture, weapon, fine).ToString());
+                ctx.Check("ctrl.fine-kept", Count(fixture, weapon, better) == UnlockedFineCount, "the unlocked Fine stack of the same item is untouched (" + UnlockedFineCount + ")", Count(fixture, weapon, better).ToString());
                 ctx.Check("ctrl.other-kept", Count(fixture, other, null) == OtherCount, "the other weapon kind is untouched (" + OtherCount + ")", Count(fixture, other, null).ToString());
                 ctx.Check("session.flag", SmithingSession.BulkSmeltConfirmed, "answering Yes arms the once-per-session flag", SmithingSession.BulkSmeltConfirmed.ToString());
 
@@ -213,6 +226,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("shift.no-new-question", capture.Count == 0, "no second confirmation in the same session", capture.Count + " new inquiries");
                 ctx.Check("shift.five-smelted", Count(fixture, weapon, null) == ShiftStock - 5, "Shift smelts exactly 5 of " + ShiftStock, "left " + Count(fixture, weapon, null));
                 ctx.Check("shift.locked-kept", Count(fixture, weapon, fine) == LockedCount, "the locked Fine stack is still untouched", Count(fixture, weapon, fine).ToString());
+                ctx.Check("shift.fine-kept", Count(fixture, weapon, better) == UnlockedFineCount, "the unlocked Fine stack is still untouched", Count(fixture, weapon, better).ToString());
 
                 // 6. A locked selection: Shift does nothing (no silent switch to another stack).
                 locked = Select(crafting, weapon, fine);
@@ -234,6 +248,67 @@ namespace SmithingSuite.Scenarios
                     "BULK action=smelt mode=ctrl done=" + afterPlain + " stop=items", ctrlLine == null ? "none" : ctrlLine.Raw);
                 ctx.Check("proof.shift", shiftLine != null && shiftLine.Has("action", "smelt") && shiftLine.Has("done", "5") && shiftLine.Has("stop", "cap"),
                     "BULK action=smelt mode=shift done=5 stop=cap", shiftLine == null ? "none" : shiftLine.Raw);
+
+                int plainLeft = ShiftStock - 5;
+
+                // 7. An unlocked Fine-or-better selection: Shift smelts nothing and says why.
+                Select(crafting, weapon, better);
+                yield return ScenarioStep.Ticks(2);
+                capture.Reset();
+                foreach (ScenarioStep step in ClickCapturing(ctx, "fine", crafting, BulkModifier.Shift, capture, false))
+                {
+                    yield return step;
+                }
+
+                ctx.Check("fine.nothing-smelted", Count(fixture, weapon, better) == UnlockedFineCount && Count(fixture, weapon, null) == plainLeft && capture.Count == 0,
+                    "with the unlocked Fine stack selected Shift smelts nothing and asks nothing",
+                    "fine " + Count(fixture, weapon, better) + ", plain " + Count(fixture, weapon, null) + ", inquiries " + capture.Count);
+                ctx.Check("fine.message", capture.SaidNothingToSmelt(), "the player is told there is nothing to smelt",
+                    string.Join(" | ", capture.Messages));
+
+                // 8. Max Smelt Value at the weapon's value: the normal unlocked stack survives a bulk smelt.
+                int maxValueBefore = fixture.Settings.MaxSmeltValue;
+                fixture.Settings.MaxSmeltValue = weapon.Value;
+                SmithingSuiteMcmSettings.Apply();
+                fixture.RefillStamina();
+                Select(crafting, weapon, null);
+                yield return ScenarioStep.Ticks(2);
+                capture.Reset();
+                foreach (ScenarioStep step in ClickCapturing(ctx, "max-value", crafting, BulkModifier.Ctrl, capture, false))
+                {
+                    yield return step;
+                }
+
+                ctx.Check("max-value.nothing-smelted", weapon.Value > 0 && Count(fixture, weapon, null) == plainLeft && capture.Count == 0 && capture.SaidNothingToSmelt(),
+                    "with Max Smelt Value " + weapon.Value + " (the weapon's value) Ctrl smelts no normal piece, only the message",
+                    "plain " + Count(fixture, weapon, null) + " of " + plainLeft + ", inquiries " + capture.Count + ", messages: " + string.Join(" | ", capture.Messages));
+                fixture.Settings.MaxSmeltValue = maxValueBefore;
+                SmithingSuiteMcmSettings.Apply();
+
+                // 9. Only one normal piece and the unlocked Fine stack are left: after Ctrl took the piece, vanilla's selection jumps
+                // to the Fine stack, which must stay.
+                fixture.Roster.AddToCounts(new EquipmentElement(weapon, fine), -LockedCount);
+                fixture.Roster.AddToCounts(other, -OtherCount);
+                fixture.Roster.AddToCounts(weapon, 1 - plainLeft);
+                fixture.RefillStamina();
+                crafting.Vm.ExecuteSwitchToRefinement();
+                crafting.Vm.ExecuteSwitchToSmelting();
+                crafting.Vm.Smelting.RefreshList();
+                Select(crafting, weapon, null);
+                yield return ScenarioStep.Ticks(3);
+                capture.Reset();
+                foreach (ScenarioStep step in ClickCapturing(ctx, "jump", crafting, BulkModifier.Ctrl, capture, false))
+                {
+                    yield return step;
+                }
+
+                SmeltingItemVM after = crafting.Vm.Smelting.CurrentSelectedItem;
+                ctx.Check("jump.selection-on-fine", after != null && after.EquipmentElement.Item == weapon && after.EquipmentElement.ItemModifier == better,
+                    "after the last normal piece the selection is on the unlocked Fine stack", after == null ? "none" : after.Name);
+                ctx.Check("jump.fine-kept", Count(fixture, weapon, null) == 0 && Count(fixture, weapon, better) == UnlockedFineCount,
+                    "Ctrl smelts the last normal piece and leaves the unlocked Fine stack (" + UnlockedFineCount + ")",
+                    "plain " + Count(fixture, weapon, null) + ", fine " + Count(fixture, weapon, better));
+                fixture.Roster.AddToCounts(weapon, plainLeft);
 
                 // Slice 15 reserve: the fixture pins it to 0 above; with 5, Ctrl smelts only while charcoal stays at or above it.
                 SmeltingItemVM reservePlain = null;
@@ -290,7 +365,7 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
 
-                    string capped = "Smelt 2 items: 2x " + plain.Name + "? Locked items are skipped.";
+                    string capped = "Smelt 2 items: 2x " + plain.Name + "? Locked and protected items are skipped.";
                     ctx.Check("bulk.smelt-question-respects-reserve", capture.Count == 1 && capture.Data != null && capture.Data.Text.Contains(capped),
                         "with 4 pieces but charcoal for 2 above the reserve the question reads '" + capped + "'",
                         capture.Count + " inquiries, " + (capture.Data == null ? "none" : capture.Data.Text));
@@ -356,6 +431,11 @@ namespace SmithingSuite.Scenarios
                 Data = null;
                 Count = 0;
                 Messages.Clear();
+            }
+
+            public bool SaidNothingToSmelt()
+            {
+                return Messages.Any(m => m.Contains("Nothing to smelt") && m.Contains("at or above Max Smelt Value"));
             }
 
             public bool SaidReserve(int reserve)

@@ -26,7 +26,7 @@ namespace SmithingSuite.Scenarios
     /// action is called the way the screen calls it (<c>CraftingVM.ExecuteConfirm</c>) right after the simulated release.
     /// Parts: (1) a fresh session's smelt hold asks the Slice 16 question after the release and smelts nothing; (2) a short press
     /// is exactly one vanilla smelt; (3) a smelt hold repeats about 3 per second after the 400 ms threshold, stops on release,
-    /// and vanilla's release action adds nothing; (4) the same for refining; (5) the first craft hold asks once after the
+    /// and vanilla's release action adds nothing; a smelt hold with an unlocked Fine stack selected smelts nothing; (4) the same for refining; (5) the first craft hold asks once after the
     /// release (the one screenshot, <c>hold-enter-craft-confirm</c>), then a hold crafts the same design again and again, every
     /// result popup confirmed automatically, and stops on materials without asking again. HOLD proof lines for every run.
     /// Setup: <see cref="OverviewFixture"/> (inputs stashed, main hero the only smith); crafted weapons, session flags, MCM value,
@@ -35,6 +35,7 @@ namespace SmithingSuite.Scenarios
     public sealed class HoldEnterScenario : IScenario
     {
         private const int SmeltStock = 12;
+        private const int FineStock = 3;
         private const int CharcoalStock = 30;
         private const int RefineBatches = 9;
         private const int Repeats = 4;
@@ -180,6 +181,12 @@ namespace SmithingSuite.Scenarios
 
                 // 3b. Toggle off (AC3): a 1.5 s hold is exactly vanilla - one action on the release, no HOLD line, no suppression.
                 foreach (ScenarioStep step in ToggleOffPart(ctx, fixture, crafting, key, logTail, weapon))
+                {
+                    yield return step;
+                }
+
+                // 3c. An unlocked Fine stack selected: the hold smelts nothing, neither itself nor through vanilla's release action.
+                foreach (ScenarioStep step in ProtectedPart(ctx, fixture, crafting, key, controller, logTail, capture, weapon))
                 {
                     yield return step;
                 }
@@ -372,6 +379,55 @@ namespace SmithingSuite.Scenarios
             ctx.Check("toggle-off.not-suppressed", enabledBefore && ticks > 0 && forcedOff == 0,
                 "the main action stays enabled on every tick of the hold (never forced off)",
                 "enabled before " + enabledBefore + ", forced off on " + forcedOff + " of " + ticks + " ticks");
+        }
+
+        private static IEnumerable<ScenarioStep> ProtectedPart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, SimulatedConfirmKey key,
+            HoldEnterController controller, ModLogTail logTail, Capture capture, ItemObject weapon)
+        {
+            ItemModifier fine = SmeltScenarioSupport.FindFineModifier();
+            ctx.Check("protected.setup-fine", fine != null, "a Fine item modifier exists", fine == null ? "none" : fine.StringId);
+            if (fine == null)
+            {
+                yield break;
+            }
+
+            fixture.Roster.AddToCounts(new EquipmentElement(weapon, fine), FineStock);
+            fixture.RefillStamina();
+            crafting.Vm.ExecuteSwitchToRefinement();
+            crafting.Vm.ExecuteSwitchToSmelting();
+            crafting.Vm.Smelting.RefreshList();
+            SmeltingItemVM stack = SelectSmelt(crafting, weapon, fine);
+            yield return ScenarioStep.Ticks(3);
+            ctx.Check("protected.setup", stack != null && !stack.IsLocked && crafting.Vm.Smelting.CurrentSelectedItem == stack && crafting.Vm.IsMainActionEnabled,
+                "the unlocked Fine stack is selected and the main action enabled",
+                "stack " + (stack != null) + ", locked " + (stack != null && stack.IsLocked) + ", main action " + crafting.Vm.IsMainActionEnabled);
+            if (stack != null)
+            {
+                int plain = Count(fixture, weapon);
+                int linesBefore = HoldLines(logTail).Count;
+                capture.Reset();
+                foreach (ScenarioStep step in Hold(key, () => controller.Phase == HoldPhase.Stopped, 2.0, new HoldTrace(controller)))
+                {
+                    yield return step;
+                }
+
+                var release = crafting.Vm.ExecuteConfirm();
+                yield return ScenarioStep.Ticks(SettleWaitTicks);
+                int fineLeft = SmeltScenarioSupport.CountStack(fixture.Roster, weapon, fine);
+                ctx.Check("protected.nothing-smelted", fineLeft == FineStock && Count(fixture, weapon) == plain && !release.isConfirmSuccessful,
+                    "holding Enter with the unlocked Fine stack selected smelts nothing, and vanilla's release action does nothing",
+                    "fine " + fineLeft + " of " + FineStock + ", plain " + Count(fixture, weapon) + " of " + plain + ", ExecuteConfirm " + release.isConfirmSuccessful);
+                ctx.Check("protected.message", capture.Count == 0 && capture.Messages.Any(m => m.Contains("Nothing to smelt")),
+                    "the player is told there is nothing to smelt, with no question", capture.Count + " inquiries, " + string.Join(" | ", capture.Messages));
+                List<ProofLine> lines = HoldLines(logTail);
+                ProofLine line = lines.Count > linesBefore ? lines.Last() : null;
+                ctx.Check("protected.proof", line != null && line.Has("action", "smelt") && line.Has("done", "0") && line.Has("stop", "items"),
+                    "HOLD action=smelt done=0 stop=items", line == null ? "no new HOLD line" : line.Raw);
+                capture.Reset();
+            }
+
+            fixture.Roster.AddToCounts(new EquipmentElement(weapon, fine), -SmeltScenarioSupport.CountStack(fixture.Roster, weapon, fine));
+            crafting.Vm.Smelting.RefreshList();
         }
 
         private static IEnumerable<ScenarioStep> CraftPart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, SimulatedConfirmKey key,
@@ -630,10 +686,10 @@ namespace SmithingSuite.Scenarios
             return SmeltScenarioSupport.CountStack(fixture.Roster, item, null);
         }
 
-        private static SmeltingItemVM SelectSmelt(CraftingRef crafting, ItemObject item)
+        private static SmeltingItemVM SelectSmelt(CraftingRef crafting, ItemObject item, ItemModifier modifier = null)
         {
             SmeltingItemVM stack = crafting.Vm.Smelting.SmeltableItemList.FirstOrDefault(i =>
-                i.EquipmentElement.Item == item && i.EquipmentElement.ItemModifier == null);
+                i.EquipmentElement.Item == item && i.EquipmentElement.ItemModifier == modifier);
             if (stack != null)
             {
                 stack.ExecuteSelection();

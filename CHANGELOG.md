@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fix - bulk smelting follows the protection rules
+
+- Shift/Ctrl bulk smelting and hold-Enter smelting now follow the protection rules of automatic smithing (locked, smithed by you,
+  Fine or better, Max Smelt Value), not only the lock. A plain click is unchanged.
+
 ### Slice 20 - smithing while waiting, ore reserve
 
 - New MCM group **Smithing while waiting** (all off by default): **Smith While Waiting** makes the smiths in your party refine
@@ -38,7 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the first repeat after 400 ms held, then one every 333 ms (about 3 per second), until the key is released or the next
   step is impossible. A shorter press stays exactly vanilla (one action on release); after a hold, vanilla's own release
   action is suppressed so a hold never adds an unchecked extra action.
-- Smelt and refine repeats reuse the Slice 16 checks: selected item kind only, locked items skipped, stamina, materials and
+- Smelt and refine repeats reuse the Slice 16 checks: selected item kind only, protected items skipped, stamina, materials and
   the charcoal reserve; smelting asks the Slice 16 once-per-session question first.
 - Crafting repeats the current design and confirms every result popup automatically (vanilla's generated name). It asks
   once per game session, stops on materials or stamina, and stops after an order is completed, leaving that order's result
@@ -68,8 +73,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   **Shift** = up to 5 times, **Ctrl** = as many as possible. A plain click is exactly vanilla (one action). The Smithing
   (forging) tab is not affected. Every repetition goes through the same vanilla path as a single click and is checked
   first (stamina, materials, items left); the first impossible step ends the run. A tooltip on the button says so (EN/DE).
-- Bulk smelting repeats the selected item kind only, never touches a locked item, and asks once per game session
-  ("Smelt 7 items: 3x ..., 4x ...? Locked items are skipped.") before the first Shift/Ctrl smelt. Refining asks nothing.
+- Bulk smelting repeats the selected item kind only, never touches a protected item (locked, smithed by you, Fine or better,
+  or worth Max Smelt Value or more), and asks once per game session
+  ("Smelt 7 items: 3x ..., 4x ...? Locked and protected items are skipped.") before the first Shift/Ctrl smelt. Refining asks nothing.
 - Bulk steps keep the **charcoal reserve** (MCM "Charcoal reserve"): a Shift/Ctrl smelt or charcoal-consuming refine stops
   (`stop=reserve`) instead of taking charcoal below it. A plain click stays exactly vanilla and may use the last charcoal.
 - The proof log gets one `BULK` line per bulk action (`action`, `mode`, `asked`, `done`, `stop`, `stamina`).

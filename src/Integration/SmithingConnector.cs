@@ -168,9 +168,9 @@ namespace SmithingSuite.Integration
             return candidates;
         }
 
-        // Shared by GetSmeltCandidates and ExecuteSmelt's guard re-check, so the stack the planner
-        // judged and the stack the engine boundary re-judges are described by the same mapping.
-        private static SmeltCandidate CreateCandidate(ItemRosterElement element, string stackKey, bool isLocked,
+        // Shared by GetSmeltCandidates, ExecuteSmelt's guard re-check and the bulk / hold Enter steps, so every
+        // place that asks SmeltGuard describes a stack by the same mapping.
+        internal static SmeltCandidate CreateCandidate(ItemRosterElement element, string stackKey, bool isLocked,
             string templateId, bool templateHasUnopenedParts)
         {
             ItemObject item = element.EquipmentElement.Item;

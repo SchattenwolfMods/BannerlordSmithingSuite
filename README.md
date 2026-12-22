@@ -48,15 +48,17 @@ command methods lacked `[DataSourceMethod]`.
 
 **Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
-click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon, skips
-locked items (a locked selection does nothing) and asks once per game session before the first bulk smelt; refining asks
+click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon and
+follows the protection rules of automatic smithing: it never takes locked weapons, weapons you smithed yourself, Fine or
+better ones, or ones worth Max Smelt Value or more (with such a weapon selected it does nothing; a plain click still
+smelts it). It asks once per game session before the first bulk smelt; refining asks
 nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint.
 
 **Hold Enter to repeat.** On the smithing screen, hold **Enter** to keep smelting, refining or crafting: after about 0.4
 seconds the current action repeats about 3 times per second until you let go or the next step is no longer possible
 (materials, stamina, items left, charcoal reserve for smelting and refining, a completed order). A short press stays exactly
 one vanilla action. Crafting repeats the current design, confirms each result automatically (the weapon keeps its generated
-name) and asks once per game session; smelting uses the same once-per-session question as Shift/Ctrl. The main button looks
+name) and asks once per game session; smelting uses the same once-per-session question and the same protection rules as Shift/Ctrl. The main button looks
 disabled while Enter is held. Switch it off with the mod option "Hold Enter to repeat" (General).
 
 The overview button, the advisor, Shift/Ctrl bulk actions and hold Enter need UIExtenderEx; without it the mod says so
@@ -104,7 +106,7 @@ your smiths work during "Wait here for some time".
 | Production setting | Default | Range | Effect |
 | --- | --- | --- | --- |
 | Smelt Stamina Share | 50 | 0-100 | Share of each smith's stamina spent on smelting first; 0 turns smelting off. |
-| Max Smelt Value | 0 | 0-100000 | Weapons worth this much or more are never smelted; 0 = off. |
+| Max Smelt Value | 0 | 0-100000 | Weapons worth this much or more are never smelted by the mod (a plain vanilla click is unaffected); 0 = off. |
 | Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then give the surplus to the tier with the fewest bars (relative to its target). Off: highest tier first. |
 | Target Bars per Tier | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) Balanced Refining aims for; no step takes a tier below it. |
 | Charcoal Reserve | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |

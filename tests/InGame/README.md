@@ -17,6 +17,9 @@ and `TestRig.Harness.dll` from that folder and copies its own DLL, PDB and `SubM
 
 ## Scenarios
 
+`smithing.smelt-guards` and the scenarios using `OverviewFixture` pin the smelt protection settings to "from Fine,
+keep crafted weapons" (`SmeltProtectionPin`) and restore them, so their `Fine` stacks stay whatever the mod's default is.
+
 | Id | Class | Checks |
 |----|-------|--------|
 | `smithing.smelt-then-refine` (SM-1) | `SmeltThenRefineScenario` | every weapon and material already in the roster is stashed, `MaxSmeltValue` pinned to 0, the weapon stack checked unlocked, and 12 weapons so that smelting all of them would exceed the smelt share (checked); one run smelts and refines, removes exactly the smelted weapons, keeps the first SMELT phase (its charcoal refines included) within the stamina share, measured at the start of the REFINE phase, and executes at least one refine inside the REFINE phase itself (charcoal refines of the smelt phases do not count); every restore step runs on its own |

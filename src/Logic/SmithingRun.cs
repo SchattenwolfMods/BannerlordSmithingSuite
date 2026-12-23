@@ -182,6 +182,8 @@ namespace SmithingSuite.Logic
             currentOptions = currentOptions ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
             if (currentOptions.SmeltSharePercent != preview.Options.SmeltSharePercent
                 || currentOptions.GuardRules.MaxSmeltValue != preview.Options.GuardRules.MaxSmeltValue
+                || currentOptions.GuardRules.ProtectFromQuality != preview.Options.GuardRules.ProtectFromQuality
+                || currentOptions.GuardRules.KeepPlayerCrafted != preview.Options.GuardRules.KeepPlayerCrafted
                 || !currentOptions.Refine.IsSameAs(preview.Options.Refine))
             {
                 trace.Line("Settings changed since the preview - nothing executed.");

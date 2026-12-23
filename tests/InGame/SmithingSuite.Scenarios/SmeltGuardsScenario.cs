@@ -20,7 +20,8 @@ namespace SmithingSuite.Scenarios
     /// stack with the expected <see cref="SmeltBlockReason"/> and that
     /// <see cref="SmithingConnector.ExecuteSmelt"/> itself refuses the locked, player-made and
     /// <c>Fine</c> stacks (defense in depth; the value limit is a run option and is checked by the
-    /// planner only).
+    /// planner only). The smelt protection settings are pinned to "from Fine, keep crafted weapons" for the
+    /// run; the other choices of those settings are covered by the unit tests.
     /// </summary>
     /// <remarks>
     /// Setup: every smeltable weapon and crafting material is stashed, only the main hero has
@@ -107,7 +108,7 @@ namespace SmithingSuite.Scenarios
 
             // FindOrdinaryWeapons skips items whose plain key is locked in the save; the Fine key of
             // the same item is a separate lock key, and a pre-existing lock on it would make the
-            // Fine stack report Locked instead of QualityFineOrBetter - so skip those too.
+            // Fine stack report Locked instead of ProtectedQuality - so skip those too.
             HashSet<string> savedLocks = SmeltScenarioSupport.GetLockedKeys();
             List<ItemObject> weapons = SmeltScenarioSupport.FindOrdinaryWeapons(smithingModel,
                     (item, output) => !savedLocks.Contains(SmeltScenarioSupport.LockKey(item, fine)))
@@ -141,6 +142,7 @@ namespace SmithingSuite.Scenarios
             int shareBefore = settings.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
             var refinePin = new RefinePolicyPin(settings);
+            var smeltPin = new SmeltProtectionPin(settings);
             List<string> locksBefore = viewData.GetInventoryLocks()?.ToList() ?? new List<string>();
             bool craftedFlagSet = false;
             var stamina = new SoloSmithStamina(crafting, smiths);
@@ -167,6 +169,7 @@ namespace SmithingSuite.Scenarios
                 settings.SmeltStaminaSharePercent = SmeltSharePercent;
                 settings.MaxSmeltValue = valuable.Value;
                 refinePin.Pin();
+                smeltPin.Pin();
                 SmithingSuiteMcmSettings.Apply();
 
                 stamina.Apply(hero);
@@ -182,7 +185,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("setup.value-limit", rules.MaxSmeltValue == valuable.Value, valuable.Value.ToString(), rules.MaxSmeltValue.ToString());
                 IReadOnlyList<SmeltCandidate> candidates = new SmithingConnector().GetSmeltCandidates();
                 CheckReason(ctx, candidates, rules, ordinaryKey, SmeltBlockReason.None);
-                CheckReason(ctx, candidates, rules, fineKey, SmeltBlockReason.QualityFineOrBetter);
+                CheckReason(ctx, candidates, rules, fineKey, SmeltBlockReason.ProtectedQuality);
                 CheckReason(ctx, candidates, rules, lockedKey, SmeltBlockReason.Locked);
                 CheckReason(ctx, candidates, rules, craftedKey, SmeltBlockReason.PlayerCrafted);
                 CheckReason(ctx, candidates, rules, valuableKey, SmeltBlockReason.AboveValueLimit);
@@ -243,6 +246,7 @@ namespace SmithingSuite.Scenarios
                     settings.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
                     refinePin.Restore();
+                    smeltPin.Restore();
                     SmithingSuiteMcmSettings.Apply();
                 });
             }

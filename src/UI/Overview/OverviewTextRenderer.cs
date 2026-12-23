@@ -283,7 +283,7 @@ namespace SmithingSuite.UI.Overview
                 case "Locked": return Localized("{=SmithingSuite_Overview_BlockLocked}Locked in the inventory");
                 case "PlayerCrafted": return Localized("{=SmithingSuite_Overview_BlockCrafted}Smithed by you");
                 case "NotMerchandise": return Localized("{=SmithingSuite_Overview_BlockNotMerchandise}Not sold by merchants (prize or special weapon)");
-                case "QualityFineOrBetter": return Localized("{=SmithingSuite_Overview_BlockQuality}Fine quality or better");
+                case "ProtectedQuality": return Localized("{=SmithingSuite_Overview_BlockQuality}Protected quality (mod option)");
                 case "AboveValueLimit": return Localized("{=SmithingSuite_Overview_BlockValue}Above the value limit");
                 default: return UnknownReason("blocked reason", reasonKey);
             }

@@ -4,7 +4,7 @@ Less clicking at the anvil. Your smiths smelt and refine in one go, for the same
 
 - One click in town puts every smith to work
 - A smithy overview previews the whole run
-- Locked, self-smithed, not-for-sale and Fine or better weapons are never smelted automatically
+- Locked, not-for-sale, Masterwork or better and self-smithed weapons are never smelted automatically (quality and self-smithed are options)
 - Refine exactly what your current design is missing
 - A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
 
@@ -26,8 +26,9 @@ when their crafting stamina runs out. Each smelt costs one charcoal, as in the v
 run first refines hardwood into charcoal (by the smith with the best charcoal yield) and never smelts
 more than the charcoal allows. Stamina left after refining goes into a second smelting pass.
 
-It never smelts a stack you locked in the inventory, a weapon you smithed yourself, a weapon merchants
-do not sell (tournament prizes, noble swords) or anything of Fine quality or better. An optional value limit protects more expensive weapons as well.
+It never smelts a stack you locked in the inventory or a weapon merchants do not sell (tournament prizes, noble
+swords). By default it also keeps weapons you smithed yourself and anything of Masterwork quality or better; both are
+mod options. An optional value limit protects more expensive weapons as well.
 
 **One click.** The town menu has one Smithing Suite entry, *Smelt and refine automatically*, directly after
 *Enter smithy*. It runs the same plan the overview shows, with the weapon stacks you left out there kept,
@@ -64,8 +65,8 @@ command methods lacked `[DataSourceMethod]`.
 **Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
 click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon and
-follows the protection rules of automatic smithing: it never takes locked weapons, weapons unticked in the Smithy overview, weapons you smithed yourself, weapons merchants do not sell, Fine or
-better ones, or ones worth Max Smelt Value or more (with such a weapon selected it does nothing; a plain click still
+follows the protection rules of automatic smithing: it never takes locked weapons, weapons unticked in the Smithy overview, weapons merchants do not sell, weapons protected by the quality or own-weapons
+option, or ones worth Max Smelt Value or more (with such a weapon selected it does nothing; a plain click still
 smelts it). It asks once per game session before the first bulk smelt; refining asks
 nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint.
 
@@ -123,6 +124,8 @@ your smiths work during "Wait here for some time".
 | Production setting | Default | Range | Effect |
 | --- | --- | --- | --- |
 | Smelt Stamina Share | 50 | 0-100 | Share of each smith's stamina spent on smelting first; 0 turns smelting off. |
+| Protect from smelting by quality | Masterwork or better | Fine or better / Masterwork or better / Legendary only / None | Weapons of this quality or better are never smelted by the mod. Up to version 1.0.0 this was fixed at Fine or better. Smelting cannot be undone. |
+| Keep my own crafted weapons | on | on / off | On: weapons you smithed yourself are never smelted by the mod. Off: they are treated like other weapons. |
 | Max Smelt Value | 0 | 0-100000 | Weapons worth this much or more are never smelted by the mod (a plain vanilla click is unaffected); 0 = off. |
 | Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then give the surplus to the tier with the fewest bars (relative to its target). Off: highest tier first. |
 | Target Bars per Tier | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) Balanced Refining aims for; no step takes a tier below it. |
@@ -170,7 +173,8 @@ rotated to `.old`). Errors (`[ERROR]`) and a session header are always written, 
 ```
 
 With **Proof log** on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
-what worked: `RUN` (start of a run: source - `menu-auto`, `window` or `design-missing` -, settlement, share, smiths with stamina, left-out stacks, refine goal, target and reserve), `SMELT` /
+what worked: `SMELT-RULES` (the two smelt protection options in effect, `protect_quality=` and `keep_crafted=`,
+also part of `CONFIG`; written again when one of them changes), `RUN` (start of a run: source - `menu-auto`, `window` or `design-missing` -, settlement, share, smiths with stamina, left-out stacks, refine goal, target and reserve), `SMELT` /
 `REFINE` (per smith and item or recipe, `x=N`, stamina before->after, and `why=` the planner chose it), `RUN-END` (counts, stamina spent,
 changed materials, a stable `reason=` code - `stale`, `nothing`, `left-out`, `refused`, `failed`, `aborted` - and
 the text the player saw; a run that threw says `aborted=yes` with the actions done before the failure and the

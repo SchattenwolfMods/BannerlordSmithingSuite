@@ -19,21 +19,36 @@ namespace SmithingSuite.Logic
         /// <summary>Merchants never sell this item (prize, noble or special weapon).</summary>
         NotMerchandise,
 
-        /// <summary>The stack's modifier quality is <c>Fine</c>, <c>Masterwork</c> or <c>Legendary</c>.</summary>
-        QualityFineOrBetter,
+        /// <summary>The stack's modifier quality is at or above <see cref="SmeltGuardRules.ProtectFromQuality"/>.</summary>
+        ProtectedQuality,
 
         /// <summary>The item value is at or above <see cref="SmeltGuardRules.MaxSmeltValue"/>.</summary>
         AboveValueLimit
     }
 
     /// <summary>
-    /// The configurable part of the smelt guards. Only the value limit is configurable (D3): the
-    /// lock, player-crafted, not-merchandise and <c>Fine</c>+ rules are fixed because the request says "never".
-    /// Immutable, so one instance can be shared by every phase of a run.
+    /// From which modifier quality on a stack is kept from smelting. The numbers are the positions of the MCM dropdown
+    /// (and so what MCM stores): do not reorder.
+    /// </summary>
+    public enum SmeltQualityProtection
+    {
+        Fine = 0,
+        Masterwork = 1,
+        Legendary = 2,
+        None = 3
+    }
+
+    /// <summary>
+    /// The configurable part of the smelt guards: the value limit, the quality from which stacks are kept and whether
+    /// the player's own weapons are kept. The lock and not-merchandise rules are fixed. Immutable, so one instance can
+    /// be shared by every phase of a run.
     /// </summary>
     public sealed class SmeltGuardRules
     {
-        /// <summary>Rules with the value limit switched off - the MCM default.</summary>
+        /// <summary>
+        /// The strictest rules (Fine or better and own weapons kept, no value limit), for a caller that has none. Not
+        /// the mod option's default: a smelt cannot be undone, so missing rules must never relax a protection.
+        /// </summary>
         public static readonly SmeltGuardRules Default = new SmeltGuardRules(maxSmeltValue: 0);
 
         /// <summary>
@@ -43,9 +58,24 @@ namespace SmithingSuite.Logic
         /// </summary>
         public int MaxSmeltValue { get; }
 
-        public SmeltGuardRules(int maxSmeltValue)
+        /// <summary>The mod option's default.</summary>
+        public const SmeltQualityProtection DefaultQualityProtection = SmeltQualityProtection.Masterwork;
+
+        /// <summary>From which quality on a stack is kept; always a defined value.</summary>
+        public SmeltQualityProtection ProtectFromQuality { get; }
+
+        /// <summary>True: weapons the player smithed are never smelted. False: the other rules decide.</summary>
+        public bool KeepPlayerCrafted { get; }
+
+        public SmeltGuardRules(int maxSmeltValue, SmeltQualityProtection protectFromQuality = SmeltQualityProtection.Fine,
+            bool keepPlayerCrafted = true)
         {
             MaxSmeltValue = maxSmeltValue;
+            // An unknown stored value (edited settings file) falls back to the most protective one.
+            ProtectFromQuality = System.Enum.IsDefined(typeof(SmeltQualityProtection), protectFromQuality)
+                ? protectFromQuality
+                : SmeltQualityProtection.Fine;
+            KeepPlayerCrafted = keepPlayerCrafted;
         }
     }
 
@@ -59,7 +89,7 @@ namespace SmithingSuite.Logic
         /// <summary>
         /// Returns the first reason that blocks <paramref name="candidate"/>, or
         /// <see cref="SmeltBlockReason.None"/>. A null <paramref name="rules"/> means
-        /// <see cref="SmeltGuardRules.Default"/> (no value limit); the fixed rules always apply.
+        /// <see cref="SmeltGuardRules.Default"/> (the strictest rules).
         /// </summary>
         public static SmeltBlockReason Evaluate(SmeltCandidate candidate, SmeltGuardRules rules)
         {
@@ -71,12 +101,13 @@ namespace SmithingSuite.Logic
                 return SmeltBlockReason.Locked;
             }
 
+            rules = rules ?? SmeltGuardRules.Default;
             if (candidate.IsLocked)
             {
                 return SmeltBlockReason.Locked;
             }
 
-            if (candidate.IsPlayerCrafted)
+            if (candidate.IsPlayerCrafted && rules.KeepPlayerCrafted)
             {
                 return SmeltBlockReason.PlayerCrafted;
             }
@@ -86,18 +117,33 @@ namespace SmithingSuite.Logic
                 return SmeltBlockReason.NotMerchandise;
             }
 
-            if (candidate.Quality >= ItemQualityLevel.Fine)
+            if (IsProtectedQuality(candidate.Quality, rules.ProtectFromQuality))
             {
-                return SmeltBlockReason.QualityFineOrBetter;
+                return SmeltBlockReason.ProtectedQuality;
             }
 
-            var limit = (rules ?? SmeltGuardRules.Default).MaxSmeltValue;
+            var limit = rules.MaxSmeltValue;
             if (limit > 0 && candidate.Value >= limit)
             {
                 return SmeltBlockReason.AboveValueLimit;
             }
 
             return SmeltBlockReason.None;
+        }
+
+        private static bool IsProtectedQuality(ItemQualityLevel quality, SmeltQualityProtection protection)
+        {
+            switch (protection)
+            {
+                case SmeltQualityProtection.None:
+                    return false;
+                case SmeltQualityProtection.Legendary:
+                    return quality >= ItemQualityLevel.Legendary;
+                case SmeltQualityProtection.Masterwork:
+                    return quality >= ItemQualityLevel.Masterwork;
+                default:
+                    return quality >= ItemQualityLevel.Fine;
+            }
         }
     }
 }

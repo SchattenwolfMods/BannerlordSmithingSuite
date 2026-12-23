@@ -37,7 +37,7 @@
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Gestoppt: {RESERVE} Holzkohle bleiben erhalten (Mod-Option Holzkohle-Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Gestoppt: {RESERVE} Hartholz bleiben erhalten (Mod-Option Hartholz-Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Gestoppt: {RESERVE} Eisenerz bleiben erhalten (Mod-Option Erz-Reserve)." />
-    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist geschützt (gesperrt, in der Übersicht abgewählt, selbst geschmiedet, nicht im Handel erhältlich, Qualität Fein oder besser oder ab dem maximalen Einschmelzwert). Ein normaler Klick schmilzt ihn weiterhin ein." />
+    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist geschützt (gesperrt, in der Übersicht abgewählt, nicht im Handel erhältlich, ab dem maximalen Einschmelzwert oder durch deine Mod-Optionen behalten: geschützte Qualität oder eigene geschmiedete Waffen). Ein normaler Klick schmilzt ihn weiterhin ein." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Wiederholt schmieden" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben?" />
     <string id="SmithingSuite_Hold_Again" text="Halte die Eingabetaste erneut gedrückt, um zu wiederholen." />
@@ -122,7 +122,15 @@
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />
     <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. Bereich 0-100 %. 0 schaltet das Einschmelzen ab." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Maximaler Einschmelzwert" />
-    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Gesperrte Gegenstände, selbst hergestellte Gegenstände, Gegenstände, die Händler nicht verkaufen, und Gegenstände mit feiner Qualität oder besser werden von der Mod nie eingeschmolzen (automatisches Schmieden, Umschalt/Strg, gehaltene Eingabetaste); ein normaler Klick bleibt wie im Grundspiel. Dies fügt eine Wertgrenze hinzu: Gegenstände ab diesem Wert bleiben ebenfalls erhalten. 0 schaltet die Grenze ab." />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Gesperrte Gegenstände und Gegenstände, die Händler nicht verkaufen, schmilzt die Mod nie ein; über Qualität und eigene Waffen entscheiden die zwei Optionen darüber. Dies setzt zusätzlich eine Wertgrenze: Gegenstände ab diesem Wert werden ebenfalls behalten. 0 schaltet die Grenze ab." />
+    <string id="SmithingSuite_Mcm_ProtectQuality_Name" text="Vor dem Einschmelzen nach Qualität schützen" />
+    <string id="SmithingSuite_Mcm_ProtectQuality_Hint" text="Waffen der gewählten Qualität oder besser schmilzt die Mod nie ein (automatisches Schmieden, Umschalt/Strg, gehaltene Eingabetaste); ein normaler Klick bleibt unverändert. Einschmelzen lässt sich nicht rückgängig machen." />
+    <string id="SmithingSuite_Mcm_ProtectQuality_Fine" text="Ab Fein" />
+    <string id="SmithingSuite_Mcm_ProtectQuality_Masterwork" text="Ab Meisterwerk" />
+    <string id="SmithingSuite_Mcm_ProtectQuality_Legendary" text="Nur Legendär" />
+    <string id="SmithingSuite_Mcm_ProtectQuality_None" text="Keine (Qualität schützt nicht)" />
+    <string id="SmithingSuite_Mcm_KeepCrafted_Name" text="Selbst geschmiedete Waffen behalten" />
+    <string id="SmithingSuite_Mcm_KeepCrafted_Hint" text="An: Selbst geschmiedete Waffen schmilzt die Mod nie ein. Aus: Sie werden wie andere Waffen behandelt (Sperren, Qualitätsoption und Wertgrenze gelten weiterhin)." />
     <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Ausgewogenes Veredeln" />
     <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="An: Das Veredeln hebt zuerst die niedrigste Eisenstufe unter ihrem Ziel an, sodass jede Stufe für das Schmieden vorrätig ist. Aus: Das Veredeln stellt immer zuerst die höchste mögliche Stufe her." />
     <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Zielbarren pro Stufe" />
@@ -224,7 +232,7 @@
     <string id="SmithingSuite_Overview_BlockLocked" text="Im Inventar gesperrt" />
     <string id="SmithingSuite_Overview_BlockCrafted" text="Von dir geschmiedet" />
     <string id="SmithingSuite_Overview_BlockNotMerchandise" text="Nicht im Handel erhältlich (Preis- oder Sonderwaffe)" />
-    <string id="SmithingSuite_Overview_BlockQuality" text="Feine Qualität oder besser" />
+    <string id="SmithingSuite_Overview_BlockQuality" text="Geschützte Qualität (Mod-Option)" />
     <string id="SmithingSuite_Overview_BlockValue" text="Über dem Wertlimit" />
     <string id="SmithingSuite_Overview_Execute" text="Schmelzen und veredeln" />
     <string id="SmithingSuite_Overview_Replan" text="Aktualisieren" />

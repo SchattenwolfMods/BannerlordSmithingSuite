@@ -133,9 +133,12 @@ namespace SmithingSuite.Integration
                     + ", charcoal=" + candidate.CharcoalDelta + stackNote + "]");
             }
 
-            int limit = (rules ?? SmeltGuardRules.Default).MaxSmeltValue;
+            SmeltGuardRules effective = rules ?? SmeltGuardRules.Default;
+            int limit = effective.MaxSmeltValue;
             SmithingLog.Line("Blocked stacks: " + blocked + " of " + candidates.Count
-                + " (value limit " + (limit > 0 ? limit.ToString() : "off") + ")");
+                + " (value limit " + (limit > 0 ? limit.ToString() : "off")
+                + ", protect quality " + effective.ProtectFromQuality
+                + ", keep crafted " + ProofFormat.OnOff(effective.KeepPlayerCrafted) + ")");
         }
 
         public void SmeltPlanResult(SmeltPlan plan, IReadOnlyList<SmithSnapshot> smiths, IReadOnlyList<SmeltCandidate> candidates)

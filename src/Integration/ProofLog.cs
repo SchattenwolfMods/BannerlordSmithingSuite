@@ -21,6 +21,8 @@ namespace SmithingSuite.Integration
     {
         private static readonly DayAccumulator Day = new DayAccumulator();
 
+        private static readonly SmeltRuleMemory SmeltRuleNote = new SmeltRuleMemory();
+
         // The run in progress: what an aborted run (Execute threw) still needs for its RUN-END line.
         private static MaterialStock _runStockBefore;
         private static int _runSmelts;
@@ -80,6 +82,26 @@ namespace SmithingSuite.Integration
             catch (Exception ex)
             {
                 Failed("Event " + tag, ex);
+            }
+        }
+
+        /// <summary>
+        /// A SMELT-RULES line when the smelt protection settings differ from the last ones logged (they can change after
+        /// the CONFIG line). No-op when the proof log is off.
+        /// </summary>
+        public static void SmeltRules(SmeltGuardRules rules)
+        {
+            try
+            {
+                string[] changed = Enabled ? SmeltRuleNote.Changed(rules) : null;
+                if (changed != null)
+                {
+                    SmithingLog.Always(ProofFormat.Line(Now, "SMELT-RULES", changed));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("SmeltRules", ex);
             }
         }
 
@@ -173,6 +195,9 @@ namespace SmithingSuite.Integration
                     configPairs.Insert(at, "ore_reserve");
                 }
 
+                int afterValueLimit = configPairs.IndexOf("max_smelt_value") + 2;
+                configPairs.InsertRange(afterValueLimit, SmeltRuleMemory.Pairs(new SmeltGuardRules(
+                    SmithingSuiteConfig.MaxSmeltValue, SmithingSuiteConfig.ProtectFromQuality, SmithingSuiteConfig.KeepCraftedWeapons)));
                 SmithingLog.Always(ProofFormat.Line(Now, "CONFIG", configPairs.ToArray()));
             }
             catch (Exception ex)

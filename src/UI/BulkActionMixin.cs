@@ -311,7 +311,7 @@ namespace SmithingSuite.UI
             string kind = selected.EquipmentElement.Item.StringId;
             string kindName = selected.Name;
             List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(SnapshotStacks(vm), kind);
-            // A protected selection (locked, crafted, Fine+, above Max Smelt Value) makes bulk do nothing rather than
+            // A protected selection (see SmeltGuard) makes bulk do nothing rather than
             // quietly destroy it or pick another stack (D3); a plain click stays the way to smelt it.
             if (ToStack(selected).IsProtected || eligible.Count == 0)
             {
@@ -387,7 +387,7 @@ namespace SmithingSuite.UI
         }
 
         internal const string NothingToSmeltText = "{=SmithingSuite_Bulk_NothingToSmelt}Nothing to smelt: the selected item is protected " +
-            "(locked, unticked in the overview, made by you, not sold by merchants, Fine or better, or at or above Max Smelt Value). A normal click still smelts it.";
+            "(locked, unticked in the overview, not sold by merchants, at or above Max Smelt Value, or kept by your mod options: protected quality or your own crafted weapons). A normal click still smelts it.";
 
         /// <summary>The smelting list as bulk stacks. Locked = the vanilla lock flag or unticked in the overview.</summary>
         internal static List<BulkSmeltStack> SnapshotStacks(CraftingVM vm)
@@ -408,7 +408,7 @@ namespace SmithingSuite.UI
             SmeltCandidate candidate = SmithingConnector.CreateCandidate(
                 new ItemRosterElement(element, item.NumOfItems), key,
                 BulkSmeltSelection.IsKeptByPlayer(item.IsLocked, key, SmithingSession.ExcludedStacks), string.Empty, false);
-            return new BulkSmeltStack(candidate, item.Name, new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue));
+            return new BulkSmeltStack(candidate, item.Name, SmithingBehavior.CreateGuardRules(SmithingSuiteConfig.MaxSmeltValue));
         }
 
         internal sealed class SmeltStepper : IBulkStepper

@@ -333,13 +333,13 @@ namespace SmithingSuite.Integration
         /// Builds the run options from <see cref="SmithingSuiteConfig"/>. Here, not inside
         /// SmithingRun, because SmithingRun is engine-free and must not reference the config (see
         /// SmithingRun.Execute's doc). Public so the test-rig scenarios run with exactly the options
-        /// the menu run uses, including the MCM -> config bridging of the value limit.
+        /// the menu run uses, including the MCM -> config bridging of the smelt guards.
         /// </summary>
         public static SmithingRunOptions CreateRunOptions()
         {
             return new SmithingRunOptions(
                 SmithingSuiteConfig.SmeltStaminaSharePercent,
-                new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue),
+                CreateGuardRules(SmithingSuiteConfig.MaxSmeltValue),
                 new RefinePolicy(
                     SmithingSuiteConfig.RefineBalanced ? RefineGoal.Balanced : RefineGoal.HighestTier,
                     SmithingSuiteConfig.TargetBarsPerTier,
@@ -347,6 +347,18 @@ namespace SmithingSuite.Integration
                     SmithingSuiteConfig.TierCurvePercent,
                     SmithingSuiteConfig.HardwoodReserve,
                     SmithingSuiteConfig.OreReserve));
+        }
+
+        /// <summary>
+        /// The smelt guards as the player set them, for runs, bulk / hold Enter and the smelt boundary alike. The proof
+        /// log names the two protection settings whenever they differ from what it named last.
+        /// </summary>
+        public static SmeltGuardRules CreateGuardRules(int maxSmeltValue)
+        {
+            var rules = new SmeltGuardRules(maxSmeltValue,
+                SmithingSuiteConfig.ProtectFromQuality, SmithingSuiteConfig.KeepCraftedWeapons);
+            ProofLog.SmeltRules(rules);
+            return rules;
         }
 
         private static string NothingToDoMessage()

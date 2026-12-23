@@ -1,7 +1,9 @@
 using MCM.Abstractions.Attributes;
 using MCM.Abstractions.Attributes.v2;
 using MCM.Abstractions.Base.Global;
+using MCM.Common;
 using SmithingSuite.Advisor;
+using SmithingSuite.Logic;
 
 namespace SmithingSuite
 {
@@ -75,45 +77,62 @@ namespace SmithingSuite
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int SmeltStaminaSharePercent { get; set; } = 50;
 
+        // The entries are in SmeltQualityProtection order: MCM stores the position. MCM localises each string itself.
+        [SettingPropertyDropdown("{=SmithingSuite_Mcm_ProtectQuality_Name}Protect from smelting by quality", Order = 1, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_ProtectQuality_Hint}Weapons of the chosen quality or better are never smelted by the mod (automatic smithing, Shift/Ctrl, holding Enter); a normal click is unchanged. Smelting cannot be undone.")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public Dropdown<string> ProtectFromQuality { get; set; } = new Dropdown<string>(new[]
+        {
+            "{=SmithingSuite_Mcm_ProtectQuality_Fine}Fine or better",
+            "{=SmithingSuite_Mcm_ProtectQuality_Masterwork}Masterwork or better",
+            "{=SmithingSuite_Mcm_ProtectQuality_Legendary}Legendary only",
+            "{=SmithingSuite_Mcm_ProtectQuality_None}None (quality does not protect)"
+        }, (int)SmeltGuardRules.DefaultQualityProtection);
+
+        [SettingPropertyBool("{=SmithingSuite_Mcm_KeepCrafted_Name}Keep my own crafted weapons", Order = 2, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_KeepCrafted_Hint}On: the mod never smelts weapons you smithed yourself. Off: they are treated like other weapons (locks, the quality option and the value cap still apply).")]
+        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
+        public bool KeepCraftedWeapons { get; set; } = true;
+
         // 100000 is far above any vanilla weapon's base value, so the slider can express "only
         // protect the truly expensive pieces" without capping a real use; 0 = off is the default.
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_MaxSmeltValue_Name}Max Smelt Value", 0, 100000, "0", Order = 1, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}Locked items, items you made yourself, items merchants do not sell and items of Fine quality or better are never smelted by the mod (automatic smithing, Shift/Ctrl, holding Enter); a normal click is unchanged. " +
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_MaxSmeltValue_Name}Max Smelt Value", 0, 100000, "0", Order = 3, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}Locked items and items merchants do not sell are never smelted by the mod; the two options above decide about quality and your own weapons. " +
                 "This adds a value cap: items worth this much or more are kept too. 0 turns the cap off.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int MaxSmeltValue { get; set; } = 0;
 
-        [SettingPropertyBool("{=SmithingSuite_Mcm_RefineBalanced_Name}Balanced Refining", Order = 2, RequireRestart = false,
+        [SettingPropertyBool("{=SmithingSuite_Mcm_RefineBalanced_Name}Balanced Refining", Order = 4, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_RefineBalanced_Hint}On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. " +
                 "Off: refining always makes the highest tier it can first.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public bool RefineBalanced { get; set; } = true;
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_TargetBarsPerTier_Name}Target Bars per Tier", 0, 100, "0", Order = 3, RequireRestart = false,
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_TargetBarsPerTier_Name}Target Bars per Tier", 0, 100, "0", Order = 5, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_TargetBarsPerTier_Hint}With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. " +
                 "Once every tier has this many, the surplus goes to the tier with the fewest bars (relative to its target), never taking a tier below the target.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int TargetBarsPerTier { get; set; } = 10;
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_TierCurve_Name}Tier Curve (% of lower tier)", 10, 100, "0", Order = 4, RequireRestart = false,
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_TierCurve_Name}Tier Curve (% of lower tier)", 10, 100, "0", Order = 6, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_TierCurve_Hint}With Balanced Refining: each tier's target is this percent of the tier below it. 100 keeps every tier at the same target. " +
                 "Example with 10 target bars and 70: 10, 7, 5, 3, 2, 2 bars from Crude Iron up to Thamaskene Steel.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int TierCurvePercent { get; set; } = 100;
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_CharcoalReserve_Name}Charcoal Reserve", 0, 50, "0", Order = 5, RequireRestart = false,
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_CharcoalReserve_Name}Charcoal Reserve", 0, 50, "0", Order = 7, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_CharcoalReserve_Hint}Charcoal that automatic smelting and refining always leave in stock, so you can still craft. " +
                 "Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int CharcoalReserve { get; set; } = 5;
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_HardwoodReserve_Name}Hardwood Reserve", 0, 200, "0", Order = 6, RequireRestart = false,
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_HardwoodReserve_Name}Hardwood Reserve", 0, 200, "0", Order = 8, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_HardwoodReserve_Hint}Hardwood that automatic smelting and refining, and bulk refining (Shift, Ctrl, holding Enter), never turn into charcoal, " +
                 "so you keep it for crafting. It wins over the charcoal reserve: charcoal is only made from the Hardwood above this amount. 0 keeps nothing back.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int HardwoodReserve { get; set; } = 0;
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_OreReserve_Name}Ore Reserve", 0, 200, "0", Order = 7, RequireRestart = false,
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_OreReserve_Name}Ore Reserve", 0, 200, "0", Order = 9, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_OreReserve_Hint}Iron ore that automatic smithing (Auto key, smithing while waiting, bulk refining) never turns into bars, " +
                 "so you keep it for crafting. 0 keeps nothing back.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
@@ -231,6 +250,8 @@ namespace SmithingSuite
 
             SmithingSuiteConfig.SmeltStaminaSharePercent = s.SmeltStaminaSharePercent;
             SmithingSuiteConfig.MaxSmeltValue = s.MaxSmeltValue;
+            SmithingSuiteConfig.ProtectFromQuality = (SmeltQualityProtection)s.ProtectFromQuality.SelectedIndex;
+            SmithingSuiteConfig.KeepCraftedWeapons = s.KeepCraftedWeapons;
             SmithingSuiteConfig.RefineBalanced = s.RefineBalanced;
             SmithingSuiteConfig.TargetBarsPerTier = s.TargetBarsPerTier;
             SmithingSuiteConfig.CharcoalReserve = s.CharcoalReserve;

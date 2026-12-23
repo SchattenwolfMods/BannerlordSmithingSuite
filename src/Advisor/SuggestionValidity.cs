@@ -23,8 +23,9 @@ namespace SmithingSuite.Advisor
     {
         public static SuggestionState Assess(DesignCandidate suggestion, DesignFingerprint baseline, DesignFingerprint live)
         {
-            // A suggestion was searched and rated for one usage; under another one it says nothing.
-            if (baseline.UsageId != live.UsageId || baseline.OrderKey != live.OrderKey)
+            // A suggestion was searched and rated for one usage; under another one it says nothing. For an order that
+            // usage is the order's own, whatever the panel showed, so the order identifies it.
+            if (baseline.OrderKey != live.OrderKey || (live.OrderKey == null && baseline.UsageId != live.UsageId))
             {
                 return SuggestionState.Stale;
             }

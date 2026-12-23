@@ -851,7 +851,8 @@ namespace SmithingSuite.UI
                 }
 
                 List<AppliedPiece> before = ReadCurrentPieces(crafting);
-                string usageId = SelectedUsageId(crafting);
+                // In order mode the suggestion was searched under the order's usage (see the search), so that one is selected.
+                string usageId = ActiveOrder(vm)?.GetStatWeapon()?.WeaponDescriptionId ?? SelectedUsageId(crafting);
                 bool baselineRecorded = false;
                 _isApplying = true;
                 try

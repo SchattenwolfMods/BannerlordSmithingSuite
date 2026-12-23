@@ -195,6 +195,8 @@
     <Compile Include="Logic\DesignPlanCache.cs" />
     <Compile Include="Advisor\AdvisorApplyPlanner.cs" />
     <Compile Include="Advisor\SuggestionValidity.cs" />
+    <Compile Include="Advisor\UsageSelection.cs" />
+    <Compile Include="Advisor\UsageCatalogue.cs" />
     <Compile Include="Advisor\AdvisorAxisKind.cs" />
     <Compile Include="Advisor\AdvisorNumberFormat.cs" />
     <Compile Include="Advisor\AdvisorPieceKind.cs" />

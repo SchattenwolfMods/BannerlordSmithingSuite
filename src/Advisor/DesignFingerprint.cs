@@ -69,8 +69,13 @@ namespace SmithingSuite.Advisor
 
         public SlotPiece Pommel { get; }
 
-        public DesignFingerprint(string templateId, int skill, SlotPiece blade, SlotPiece guard, SlotPiece handle, SlotPiece pommel)
+        /// <summary>The usage selected in the forging panel (<see cref="UsageSelection"/>); null = unknown.</summary>
+        public string UsageId { get; }
+
+        public DesignFingerprint(string templateId, int skill, SlotPiece blade, SlotPiece guard, SlotPiece handle, SlotPiece pommel,
+            string usageId = null)
         {
+            UsageId = usageId;
             TemplateId = templateId;
             Skill = skill;
             Blade = blade;
@@ -81,7 +86,7 @@ namespace SmithingSuite.Advisor
 
         public bool Equals(DesignFingerprint other)
         {
-            return Skill == other.Skill && TemplateId == other.TemplateId && Blade.Equals(other.Blade)
+            return Skill == other.Skill && TemplateId == other.TemplateId && UsageId == other.UsageId && Blade.Equals(other.Blade)
                 && Guard.Equals(other.Guard) && Handle.Equals(other.Handle) && Pommel.Equals(other.Pommel);
         }
 
@@ -94,6 +99,7 @@ namespace SmithingSuite.Advisor
         {
             int hash = TemplateId == null ? 0 : TemplateId.GetHashCode();
             hash = (hash * 397) ^ Skill;
+            hash = (hash * 397) ^ (UsageId == null ? 0 : UsageId.GetHashCode());
             hash = (hash * 397) ^ Blade.GetHashCode();
             hash = (hash * 397) ^ Guard.GetHashCode();
             hash = (hash * 397) ^ Handle.GetHashCode();

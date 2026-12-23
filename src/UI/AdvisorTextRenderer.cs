@@ -108,6 +108,27 @@ namespace SmithingSuite.UI
             get { return Localized("{=SmithingSuite_Advisor_CurrentDesign}Your current design"); }
         }
 
+        /// <summary>The same caption naming the usage the rows rate; plain without a usage name.</summary>
+        public static string CurrentDesignCaptionFor(string usageName)
+        {
+            if (string.IsNullOrEmpty(usageName))
+            {
+                return CurrentDesignCaption;
+            }
+
+            var text = new TextObject("{=SmithingSuite_Advisor_CurrentDesignUsage}Your current design - {USAGE}", null);
+            text.SetTextVariable("USAGE", usageName);
+            return text.ToString();
+        }
+
+        public static string NoPiecesForUsage(string usageName, IReadOnlyList<AdvisorPieceKind> slots)
+        {
+            var text = new TextObject("{=SmithingSuite_Advisor_NoPiecesForUsage}No unlocked piece fits {USAGE} for: {SLOTS}.", null);
+            text.SetTextVariable("USAGE", usageName);
+            text.SetTextVariable("SLOTS", string.Join(", ", slots.Select(PieceKindWord)));
+            return text.ToString();
+        }
+
         public static string ApplyButton
         {
             get { return Localized("{=SmithingSuite_Advisor_Apply}Apply"); }

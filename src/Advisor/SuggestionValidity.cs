@@ -23,6 +23,12 @@ namespace SmithingSuite.Advisor
     {
         public static SuggestionState Assess(DesignCandidate suggestion, DesignFingerprint baseline, DesignFingerprint live)
         {
+            // A suggestion was searched and rated for one usage; under another one it says nothing.
+            if (baseline.UsageId != live.UsageId)
+            {
+                return SuggestionState.Stale;
+            }
+
             if (SameDesign(baseline, live))
             {
                 return SuggestionState.Applicable;

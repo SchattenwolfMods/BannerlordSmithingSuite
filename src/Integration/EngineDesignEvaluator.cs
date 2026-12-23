@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SmithingSuite.Advisor;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
@@ -44,6 +45,27 @@ namespace SmithingSuite.Integration
         // per "Suggest Best" click, and a static flag would stay tripped for the rest of the game
         // session, silently swallowing a genuinely different failure an hour later.
         private bool _hasLoggedFailure;
+
+        private readonly string _usageId;
+
+        /// <param name="usageId">The usage to rate (<see cref="UsageSelection"/>); null = the primary one.</param>
+        public EngineDesignEvaluator(string usageId = null)
+        {
+            _usageId = usageId;
+        }
+
+        /// <summary>The item's usage ids in weapon order; null without a weapon.</summary>
+        internal static string[] UsageIds(ItemObject item)
+        {
+            return item?.WeaponComponent == null ? null : item.Weapons.Select(w => w.WeaponDescriptionId).ToArray();
+        }
+
+        /// <summary>The item's weapon for this usage, or null when the item lacks it.</summary>
+        internal static WeaponComponentData WeaponFor(ItemObject item, string usageId)
+        {
+            int index = UsageSelection.IndexFor(UsageIds(item), usageId);
+            return index < 0 ? null : item.Weapons[index];
+        }
 
         public DesignEvaluation Evaluate(DesignCandidate candidate)
         {
@@ -99,10 +121,16 @@ namespace SmithingSuite.Integration
             // GenerateItem degrades quietly on an incomplete design (e.g. a slot the template
             // requires was left invalid): it returns an item with no WeaponComponent rather than
             // throwing. That is exactly the "not craftable as given" case the spec calls out.
-            WeaponComponentData weapon = item?.WeaponComponent?.PrimaryWeapon;
-            if (weapon == null)
+            if (item?.WeaponComponent?.PrimaryWeapon == null)
             {
                 LogFailureOnce("engine produced no weapon component for template '" + candidate.TemplateId + "'");
+                return UnusableEvaluation;
+            }
+
+            // A design without the searched usage is not an answer - an expected rejection, not a failure.
+            WeaponComponentData weapon = WeaponFor(item, _usageId);
+            if (weapon == null)
+            {
                 return UnusableEvaluation;
             }
 

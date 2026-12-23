@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
@@ -10,9 +11,11 @@ using SmithingSuite.Logic;
 using static SmithingSuite.Advisor.AdvisorPresentation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
+using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
+using TaleWorlds.Core.ViewModelCollection.Selector;
 using TaleWorlds.Library;
 
 namespace SmithingSuite.UI
@@ -44,16 +47,6 @@ namespace SmithingSuite.UI
     [ViewModelMixin("RefreshItem")]
     public sealed class WeaponDesignAdvisorMixin : BaseViewModelMixin<WeaponDesignVM>
     {
-        /// <summary>
-        /// Usage index the advisor reads. Vanilla <c>RefreshStats</c> reads
-        /// <c>SecondaryUsageSelector.SelectedIndex</c> to support dual-usage weapons (e.g. a spear
-        /// that can also be thrown), but that member is not decompile-verified as public and
-        /// reliably populated, so this stays on a weapon's primary usage - correct for the
-        /// overwhelming majority of craftable designs and wrong only for designs with a selectable
-        /// secondary usage. Revisit once the member is verified.
-        /// </summary>
-        private const int PrimaryUsageIndex = 0;
-
         // Display-only normalisation ceilings for the two axes the crafting template has no MaxValue
         // for (see FillRatioFor). These are chosen presentation constants, NOT game-derived limits:
         // above them the bar simply reads full while the number printed next to it stays exact.
@@ -136,6 +129,9 @@ namespace SmithingSuite.UI
         // True while Apply/restore switches pieces one by one: the half-changed designs in between are not the player's.
         private bool _isApplying;
 
+        // The forging panel's usage selector; vanilla creates it once per design screen and only refills it.
+        private SelectorVM<CraftingSecondaryUsageItemVM> _usageSelector;
+
         public WeaponDesignAdvisorMixin(WeaponDesignVM vm) : base(vm)
         {
             // Bridged once when the crafting screen (and this mixin) is constructed (code review
@@ -155,6 +151,12 @@ namespace SmithingSuite.UI
             if (vm != null)
             {
                 vm.PropertyChangedWithIntValue += OnViewModelIntPropertyChanged;
+                // Choosing another usage re-runs only vanilla's stat refresh, never RefreshItem.
+                _usageSelector = vm.SecondaryUsageSelector;
+                if (_usageSelector != null)
+                {
+                    _usageSelector.PropertyChangedWithIntValue += OnUsageSelectorChanged;
+                }
             }
 
             _advisorAxes = new MBBindingList<AdvisorAxisItemVM>();
@@ -509,7 +511,21 @@ namespace SmithingSuite.UI
             {
                 vm.PropertyChangedWithIntValue -= OnViewModelIntPropertyChanged;
             }
+            if (_usageSelector != null)
+            {
+                _usageSelector.PropertyChangedWithIntValue -= OnUsageSelectorChanged;
+            }
             base.OnFinalize();
+        }
+
+        private void OnUsageSelectorChanged(object sender, PropertyChangedWithIntValueEventArgs e)
+        {
+            // Vanilla refills the list through an empty state; only a listed selection counts.
+            if (e.PropertyName == nameof(SelectorVM<CraftingSecondaryUsageItemVM>.SelectedIndex)
+                && _usageSelector.GetCurrentItem() != null)
+            {
+                OnRefresh();
+            }
         }
 
         private void OnViewModelIntPropertyChanged(object sender, PropertyChangedWithIntValueEventArgs e)
@@ -673,6 +689,17 @@ namespace SmithingSuite.UI
                 // refreshed whenever the crafting screen's smith changes.
                 int skill = vm.CurrentHeroCraftingSkill;
                 DesignFingerprint live = ReadLiveDesign(crafting, skill);
+                UsageCatalogueResult usage = UsageCatalogue.Restrict(catalogue,
+                    UsagePieceIds(crafting.CurrentCraftingTemplate, live.UsageId), UsedSlots(crafting.CurrentCraftingTemplate));
+                if (usage.MissingSlots.Count > 0)
+                {
+                    SetExplanation(AdvisorTextRenderer.NoPiecesForUsage(UsageName(live.UsageId), usage.MissingSlots));
+                    ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no",
+                        "reason", "no unlocked pieces for usage", "usage", live.UsageId,
+                        "slots", string.Join(",", usage.MissingSlots));
+                    return;
+                }
+
                 DesignCandidate seed = BuildSeed(crafting, live);
                 MountedContext context = CurrentContext();
                 ScoreWeights weights = ScoreWeights.ForContext(context);
@@ -689,8 +716,8 @@ namespace SmithingSuite.UI
                 int evaluationBudget = SmithingSuiteConfig.AdvisorEvaluationBudget;
                 var options = new OptimizerOptions(evaluationBudget, context, weights, skill,
                     shouldAbort: () => searchClock.ElapsedMilliseconds > timeBudgetMs);
-                var optimizer = new DesignOptimizer(new EngineDesignEvaluator());
-                OptimizationResult result = optimizer.Optimize(seed, catalogue, options);
+                var optimizer = new DesignOptimizer(new EngineDesignEvaluator(live.UsageId));
+                OptimizationResult result = optimizer.Optimize(seed, usage.Catalogue, options);
 
                 LogIfAbortedOnTime(result, searchClock.ElapsedMilliseconds, timeBudgetMs, evaluationBudget);
 
@@ -710,7 +737,8 @@ namespace SmithingSuite.UI
                     "evals", result.EvaluationsUsed.ToString(),
                     "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
                     "context", context == MountedContext.Mounted ? "mounted" : "on-foot",
-                    "seed", live.DescribePieces());
+                    "seed", live.DescribePieces(),
+                    "usage", live.UsageId ?? "-");
                 UpdateApplyState();
             }
             catch (Exception ex)
@@ -779,6 +807,7 @@ namespace SmithingSuite.UI
                 }
 
                 List<AppliedPiece> before = ReadCurrentPieces(crafting);
+                string usageId = SelectedUsageId(crafting);
                 bool baselineRecorded = false;
                 _isApplying = true;
                 try
@@ -790,11 +819,20 @@ namespace SmithingSuite.UI
                     baselineRecorded = true;
                     ApplyPieces(vm, crafting, steps);
                     vm.RefreshItem();
+                    SelectUsage(vm, crafting, usageId);
                     crafting.UpdateHistory();
                 }
                 catch (Exception ex)
                 {
                     bool restored = RestorePieces(vm, crafting, before);
+                    try
+                    {
+                        SelectUsage(vm, crafting, usageId);
+                    }
+                    catch (Exception usageEx)
+                    {
+                        SmithingLog.Error("WeaponDesignAdvisorMixin: could not reselect the usage - " + usageEx.Message);
+                    }
                     if (!restored && baselineRecorded)
                     {
                         // The half-changed design is not in vanilla's history, so Undo would skip the
@@ -1057,7 +1095,7 @@ namespace SmithingSuite.UI
             return behavior?.GetActiveCraftingHero()?.StringId;
         }
 
-        private static DesignCandidate BuildCurrentDesign(Crafting crafting)
+        private DesignCandidate BuildCurrentDesign(Crafting crafting)
         {
             return ReadLiveDesign(crafting, 0).ToCandidate();
         }
@@ -1068,12 +1106,60 @@ namespace SmithingSuite.UI
         /// shared elements fixed at 100 % and must never be read for the size (T-0620). Allocation-free:
         /// <c>SelectedPieces</c> returns the design's own array.
         /// </summary>
-        private static DesignFingerprint ReadLiveDesign(Crafting crafting, int skill)
+        private DesignFingerprint ReadLiveDesign(Crafting crafting, int skill)
         {
             WeaponDesignElement[] slots = crafting?.CurrentWeaponDesign?.UsedPieces;
             return new DesignFingerprint(crafting?.CurrentCraftingTemplate?.StringId, skill,
                 ReadSlot(slots, CraftingPiece.PieceTypes.Blade), ReadSlot(slots, CraftingPiece.PieceTypes.Guard),
-                ReadSlot(slots, CraftingPiece.PieceTypes.Handle), ReadSlot(slots, CraftingPiece.PieceTypes.Pommel));
+                ReadSlot(slots, CraftingPiece.PieceTypes.Handle), ReadSlot(slots, CraftingPiece.PieceTypes.Pommel),
+                SelectedUsageId(crafting));
+        }
+
+        /// <summary>The usage selected in the forging panel, as the id the crafted item's weapons carry.</summary>
+        private string SelectedUsageId(Crafting crafting)
+        {
+            return UsageSelection.SelectedId(EngineDesignEvaluator.UsageIds(crafting?.GetCurrentCraftedItemObject()),
+                ViewModel?.SecondaryUsageSelector?.GetCurrentItem()?.UsageIndex);
+        }
+
+        /// <summary>Vanilla's player-facing name of a usage (as in its own selector), or null when unknown.</summary>
+        private static string UsageName(string usageId)
+        {
+            return usageId == null ? null : GameTexts.FindText("str_weapon_usage", usageId).ToString();
+        }
+
+        /// <summary>The piece ids a design needs for this usage, or null when the template does not list it.</summary>
+        private static IEnumerable<string> UsagePieceIds(CraftingTemplate template, string usageId)
+        {
+            int index = usageId == null ? -1 : template.GetIndexOfUsageDataWithId(usageId);
+            return index < 0 ? null : template.WeaponDescriptions[index].AvailablePieces.Select(p => p.StringId);
+        }
+
+        private static IEnumerable<int> UsedSlots(CraftingTemplate template)
+        {
+            return Enumerable.Range(0, (int)CraftingPiece.PieceTypes.NumberOfPieceTypes)
+                .Where(slot => template.IsPieceTypeUsable((CraftingPiece.PieceTypes)slot));
+        }
+
+        /// <summary>
+        /// Selects the usage by id. Vanilla keeps the selection by list position when pieces change,
+        /// so after Apply the same position can mean another usage.
+        /// </summary>
+        private static void SelectUsage(WeaponDesignVM vm, Crafting crafting, string usageId)
+        {
+            SelectorVM<CraftingSecondaryUsageItemVM> selector = vm.SecondaryUsageSelector;
+            if (selector == null)
+            {
+                return;
+            }
+
+            int position = UsageSelection.SelectorPositionFor(selector.ItemList.Select(i => i.UsageIndex).ToList(),
+                EngineDesignEvaluator.UsageIds(crafting.GetCurrentCraftedItemObject()), usageId);
+            if (position >= 0)
+            {
+                selector.SelectedIndex = position;
+                selector.ItemList[position].IsSelected = true;
+            }
         }
 
         private static SlotPiece ReadSlot(WeaponDesignElement[] slots, CraftingPiece.PieceTypes type)
@@ -1150,7 +1236,7 @@ namespace SmithingSuite.UI
 
                 DropSuggestionIfStale(live);
 
-                WeaponStats stats = ReadCurrentWeaponStats(crafting);
+                WeaponStats stats = ReadCurrentWeaponStats(crafting, live.UsageId);
                 if (stats == null)
                 {
                     // Do NOT commit the cache here. RefreshFromCurrentItem can run before
@@ -1186,10 +1272,11 @@ namespace SmithingSuite.UI
                     ProofLog.Event("ADVISOR", "action", "rate", "template", live.TemplateId,
                         "blade", live.Blade.ToString(), "guard", live.Guard.ToString(),
                         "handle", live.Handle.ToString(), "pommel", live.Pommel.ToString(),
-                        "skill", live.Skill.ToString());
+                        "skill", live.Skill.ToString(), "usage", live.UsageId ?? "-");
                 }
 
-                UpdateAxes(score, crafting);
+                UpdateAxes(score, crafting, live.UsageId);
+                AdvisorCurrentDesignText = AdvisorTextRenderer.CurrentDesignCaptionFor(UsageName(live.UsageId));
                 // The design (or context) changed - any previously computed suggestion no longer
                 // describes what is on screen, so the explanation falls back to the fresh verdict.
                 SetExplanation(AdvisorTextRenderer.Verdict(BuildVerdict(score, context)), AdvisorTextRenderer.VerdictDetail);
@@ -1232,7 +1319,7 @@ namespace SmithingSuite.UI
         /// mapping <see cref="EngineDesignEvaluator"/>'s own (expensive) evaluator uses - so this
         /// cheap path can never silently drift from it.
         /// </summary>
-        private static WeaponStats ReadCurrentWeaponStats(Crafting crafting)
+        private static WeaponStats ReadCurrentWeaponStats(Crafting crafting, string usageId)
         {
             if (crafting == null)
             {
@@ -1245,7 +1332,7 @@ namespace SmithingSuite.UI
                 return null;
             }
 
-            WeaponComponentData weapon = item.GetWeaponWithUsageIndex(PrimaryUsageIndex);
+            WeaponComponentData weapon = EngineDesignEvaluator.WeaponFor(item, usageId);
             return weapon == null ? null : EngineDesignEvaluator.ToWeaponStats(weapon, item);
         }
 
@@ -1302,12 +1389,12 @@ namespace SmithingSuite.UI
             return string.IsNullOrEmpty(id) ? vm.CurrentCraftedWeaponTemplateId : id;
         }
 
-        private void UpdateAxes(WeaponScore score, Crafting crafting)
+        private void UpdateAxes(WeaponScore score, Crafting crafting, string usageId)
         {
             float reachMax;
             float speedMax;
             float handlingMax;
-            ReadTemplateStatMaxima(crafting, out reachMax, out speedMax, out handlingMax);
+            ReadTemplateStatMaxima(crafting, usageId, out reachMax, out speedMax, out handlingMax);
 
             if (AdvisorAxes == null)
             {
@@ -1340,7 +1427,7 @@ namespace SmithingSuite.UI
         /// the chosen mode flips. A stat the template does not expose leaves its maximum at 0, which
         /// <see cref="FillRatioFor"/> reads as "no bar" rather than dividing by zero.
         /// </summary>
-        private static void ReadTemplateStatMaxima(Crafting crafting, out float reachMax, out float speedMax, out float handlingMax)
+        private static void ReadTemplateStatMaxima(Crafting crafting, string usageId, out float reachMax, out float speedMax, out float handlingMax)
         {
             reachMax = 0f;
             speedMax = 0f;
@@ -1350,7 +1437,9 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            foreach (CraftingStatData stat in crafting.GetStatDatas(PrimaryUsageIndex))
+            // GetStatDatas indexes the crafted item's weapons.
+            int usageIndex = UsageSelection.IndexFor(EngineDesignEvaluator.UsageIds(crafting.GetCurrentCraftedItemObject()), usageId);
+            foreach (CraftingStatData stat in crafting.GetStatDatas(Math.Max(0, usageIndex)))
             {
                 if (!stat.IsValid)
                 {

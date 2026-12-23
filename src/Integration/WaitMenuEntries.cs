@@ -80,8 +80,10 @@ namespace SmithingSuite.Integration
                 }
 
                 bool on = which == WaitToggle.Smithing ? smithingOn : settings.WaitSmithingAlsoSmelt;
-                // args.Text is the option's own text object: replacing its value changes the label on every refresh.
+                // args.Text is the option's own text object. It keeps the tokens of its first rendering, so a new value
+                // only shows after CacheTokens().
                 args.Text.Value = WaitMenuToggles.Label(which, on);
+                args.Text.CacheTokens();
                 args.Tooltip = new TextObject(WaitMenuToggles.Tooltip(which), null);
                 args.optionLeaveType = GameMenuOption.LeaveType.Craft;
                 return true;

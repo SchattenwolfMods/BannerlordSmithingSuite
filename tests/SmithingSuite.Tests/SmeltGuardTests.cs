@@ -40,7 +40,7 @@ namespace SmithingSuite.Tests
         [InlineData(ItemQualityLevel.Legendary)]
         public void Evaluate_FineOrBetter_IsBlocked(ItemQualityLevel quality)
         {
-            Assert.Equal(SmeltBlockReason.QualityFineOrBetter, SmeltGuard.Evaluate(Stack("s", quality: quality), null));
+            Assert.Equal(SmeltBlockReason.ProtectedQuality, SmeltGuard.Evaluate(Stack("s", quality: quality), null));
         }
 
         [Fact]

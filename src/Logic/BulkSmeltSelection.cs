@@ -29,7 +29,7 @@ namespace SmithingSuite.Logic
         /// <summary>Why the automation's guard refuses this stack; bulk and hold Enter follow it.</summary>
         public SmeltBlockReason BlockReason { get; }
 
-        /// <summary>Locked, player-crafted, Fine or better, or at or above Max Smelt Value.</summary>
+        /// <summary><see cref="SmeltGuard"/> blocks the stack.</summary>
         public bool IsProtected => BlockReason != SmeltBlockReason.None;
 
         public bool IsEligible => !IsProtected && Count > 0;

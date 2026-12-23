@@ -4,7 +4,7 @@ Less clicking at the anvil. Your smiths smelt and refine in one go, for the same
 [list]
 [*]One click in town puts every smith to work
 [*]A smithy overview previews the whole run
-[*]Locked, self-smithed and Fine or better weapons are never smelted automatically
+[*]Locked, self-smithed and Masterwork or better weapons are never smelted automatically (quality and self-smithed are options)
 [*]Refine exactly what your current design is missing
 [*]A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
 [/list]

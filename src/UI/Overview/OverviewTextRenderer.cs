@@ -104,7 +104,7 @@ namespace SmithingSuite.UI.Overview
         public static string BlockedHide { get { return Localized("{=SmithingSuite_Overview_BlockedHide}Hide"); } }
         public static string BlockedToggleHint { get { return Localized("{=SmithingSuite_Overview_BlockedToggleHint}Shows or hides the list of protected stacks."); } }
 
-        public static string BlockedHint { get { return Localized("{=SmithingSuite_Overview_BlockedHint}Stacks the plan will never smelt, with the reason. Change the value limit in the mod settings."); } }
+        public static string BlockedHint { get { return Localized("{=SmithingSuite_Overview_BlockedHint}Stacks the plan will never smelt, with the reason. Change the value limit, protected quality and your own weapons in the mod settings."); } }
 
         public static string ColMaterial { get { return Localized("{=SmithingSuite_Overview_ColMaterial}Material"); } }
         public static string ColBefore { get { return Localized("{=SmithingSuite_Overview_ColBefore}Before"); } }
@@ -283,7 +283,7 @@ namespace SmithingSuite.UI.Overview
                 case "Locked": return Localized("{=SmithingSuite_Overview_BlockLocked}Locked in the inventory");
                 case "PlayerCrafted": return Localized("{=SmithingSuite_Overview_BlockCrafted}Smithed by you");
                 case "NotMerchandise": return Localized("{=SmithingSuite_Overview_BlockNotMerchandise}Not sold by merchants (prize or special weapon)");
-                case "QualityFineOrBetter": return Localized("{=SmithingSuite_Overview_BlockQuality}Fine quality or better");
+                case "ProtectedQuality": return Localized("{=SmithingSuite_Overview_BlockQuality}Protected quality (mod option)");
                 case "AboveValueLimit": return Localized("{=SmithingSuite_Overview_BlockValue}Above the value limit");
                 default: return UnknownReason("blocked reason", reasonKey);
             }

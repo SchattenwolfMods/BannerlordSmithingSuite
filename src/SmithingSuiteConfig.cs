@@ -44,12 +44,20 @@ namespace SmithingSuite
 
         /// <summary>
         /// Stacks whose base item value is at or above this are never smelted; 0 switches the
-        /// limit off (SPEC-SLICE7 D3, default off). The only configurable smelt guard - locked,
-        /// player-made and Fine-or-better stacks are always protected. Bridged from MCM
+        /// limit off (SPEC-SLICE7 D3, default off). Bridged from MCM
         /// "Production: Max Smelt Value" and passed to the run as
         /// <see cref="Logic.SmeltGuardRules.MaxSmeltValue"/> by <see cref="Integration.SmithingBehavior"/>.
         /// </summary>
         public static int MaxSmeltValue { get; set; } = 0;
+
+        /// <summary>
+        /// Stacks of this modifier quality or better are never smelted by the mod (default Masterwork). Bridged from MCM
+        /// "Production: Protect from smelting: quality".
+        /// </summary>
+        public static Logic.SmeltQualityProtection ProtectFromQuality { get; set; } = Logic.SmeltGuardRules.DefaultQualityProtection;
+
+        /// <summary>Weapons the player smithed are never smelted by the mod. MCM "Production: Keep my own crafted weapons".</summary>
+        public static bool KeepCraftedWeapons { get; set; } = true;
 
         /// <summary>
         /// Refine goal (SPEC-SLICE15 D1): true = Balanced (default; lowest iron tier below its target first),

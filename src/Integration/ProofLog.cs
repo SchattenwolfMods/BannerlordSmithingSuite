@@ -21,6 +21,8 @@ namespace SmithingSuite.Integration
     {
         private static readonly DayAccumulator Day = new DayAccumulator();
 
+        private static SmeltRuleMemory SmeltRuleNote = new SmeltRuleMemory();
+
         // The run in progress: what an aborted run (Execute threw) still needs for its RUN-END line.
         private static MaterialStock _runStockBefore;
         private static int _runSmelts;
@@ -83,6 +85,26 @@ namespace SmithingSuite.Integration
             }
         }
 
+        /// <summary>
+        /// A SMELT-RULES line when the smelt protection settings differ from the last ones logged (they can change after
+        /// the CONFIG line). No-op when the proof log is off.
+        /// </summary>
+        public static void SmeltRules(SmeltGuardRules rules)
+        {
+            try
+            {
+                string[] changed = Enabled ? SmeltRuleNote.Changed(rules) : null;
+                if (changed != null)
+                {
+                    SmithingLog.Always(ProofFormat.Line(Now, "SMELT-RULES", changed));
+                }
+            }
+            catch (Exception ex)
+            {
+                Failed("SmeltRules", ex);
+            }
+        }
+
         /// <summary>One BULK line (Slice 16, D6) for a finished Shift / Ctrl smelt or refine. No-op when the proof log is off.</summary>
         public static void Bulk(string action, string what, BulkModifier modifier, BulkResult result, int staminaBefore, int staminaAfter)
         {
@@ -121,6 +143,7 @@ namespace SmithingSuite.Integration
         /// </summary>
         public static void SessionStart(bool uiExtenderOk)
         {
+            SmeltRuleNote = new SmeltRuleMemory();
             try
             {
                 SmithingSuiteMcmSettings.Apply();
@@ -173,6 +196,9 @@ namespace SmithingSuite.Integration
                     configPairs.Insert(at, "ore_reserve");
                 }
 
+                int afterValueLimit = configPairs.IndexOf("max_smelt_value") + 2;
+                configPairs.InsertRange(afterValueLimit, SmeltRuleMemory.Pairs(new SmeltGuardRules(
+                    SmithingSuiteConfig.MaxSmeltValue, SmithingSuiteConfig.ProtectFromQuality, SmithingSuiteConfig.KeepCraftedWeapons)));
                 SmithingLog.Always(ProofFormat.Line(Now, "CONFIG", configPairs.ToArray()));
             }
             catch (Exception ex)

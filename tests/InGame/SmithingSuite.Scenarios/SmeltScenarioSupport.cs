@@ -258,6 +258,37 @@ namespace SmithingSuite.Scenarios
     }
 
     /// <summary>
+    /// Pins the smelt protection settings to "from Fine, keep crafted weapons", the strictest choice (and the
+    /// only behaviour before they were settings), for scenarios whose <c>Fine</c> stacks must survive whatever
+    /// the mod's default or the profile says. Same use as <see cref="RefinePolicyPin"/>.
+    /// </summary>
+    internal sealed class SmeltProtectionPin
+    {
+        private readonly SmithingSuiteMcmSettings _settings;
+        private readonly int _qualityBefore;
+        private readonly bool _keepCraftedBefore;
+
+        public SmeltProtectionPin(SmithingSuiteMcmSettings settings)
+        {
+            _settings = settings;
+            _qualityBefore = settings.ProtectFromQuality.SelectedIndex;
+            _keepCraftedBefore = settings.KeepCraftedWeapons;
+        }
+
+        public void Pin()
+        {
+            _settings.ProtectFromQuality.SelectedIndex = (int)SmeltQualityProtection.Fine;
+            _settings.KeepCraftedWeapons = true;
+        }
+
+        public void Restore()
+        {
+            _settings.ProtectFromQuality.SelectedIndex = _qualityBefore;
+            _settings.KeepCraftedWeapons = _keepCraftedBefore;
+        }
+    }
+
+    /// <summary>
     /// Takes every smeltable weapon and every crafting material out of the party roster, so a
     /// scenario starts from exactly the stock it puts in, and puts the original stock back
     /// afterwards (whatever the scenario added or produced is removed first). Unlike SM-2 this does

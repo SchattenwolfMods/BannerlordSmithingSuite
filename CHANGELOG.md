@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
 - Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
   needs, instead of refusing.
+- Smelting protection is adjustable: new options **Protect from smelting by quality** (Fine / Masterwork / Legendary
+  / none) and **Keep my own crafted weapons** (on). The quality default is now **Masterwork** (before: Fine), so
+  Fine weapons are smelted unless you set it back. Smelting cannot be undone.
 - Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
   waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
   Switching smithing on from that menu always starts with smelting off.

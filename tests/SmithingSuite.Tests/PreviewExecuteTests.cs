@@ -308,6 +308,23 @@ namespace SmithingSuite.Tests
             Assert.NotEmpty(connector.CallLog);
         }
 
+        [Theory]
+        [InlineData(SmeltQualityProtection.Fine, true)]
+        [InlineData(SmeltQualityProtection.Legendary, true)]
+        [InlineData(SmeltQualityProtection.None, true)]
+        [InlineData(SmeltQualityProtection.Masterwork, false)]
+        public void Execute_WithChangedSmeltProtection_IsStaleAndExecutesNothing(SmeltQualityProtection protection, bool keepCrafted)
+        {
+            SmithingRunTests.FakeSmithingConnector connector = Fixtures().First().Make();
+            SmithingRunOptions planned = new SmithingRunOptions(50, new SmeltGuardRules(0, SmeltQualityProtection.Masterwork, true));
+            RunPreview preview = SmithingRun.Preview(connector, planned, new SmithingRunTests.NoOpTrace());
+            var changed = new SmithingRunOptions(50, new SmeltGuardRules(0, protection, keepCrafted));
+
+            Assert.True(SmithingRun.Execute(connector, preview, changed, new SmithingRunTests.NoOpTrace()).IsStale);
+            Assert.Empty(connector.CallLog);
+            Assert.False(SmithingRun.Execute(connector, preview, planned, new SmithingRunTests.NoOpTrace()).IsStale);
+        }
+
         private static SmithingRunOptions Policy(RefineGoal goal, int target, int reserve)
             => new SmithingRunOptions(50, new SmeltGuardRules(0), new RefinePolicy(goal, target, reserve));
 
@@ -412,7 +429,7 @@ namespace SmithingSuite.Tests
             Dictionary<string, SmeltBlockReason> blocked = preview.Blocked.ToDictionary(b => b.Candidate.StackKey, b => b.Reason);
             Assert.Equal(SmeltBlockReason.Locked, blocked["locked"]);
             Assert.Equal(SmeltBlockReason.PlayerCrafted, blocked["crafted"]);
-            Assert.Equal(SmeltBlockReason.QualityFineOrBetter, blocked["fine"]);
+            Assert.Equal(SmeltBlockReason.ProtectedQuality, blocked["fine"]);
             Assert.Equal(SmeltBlockReason.AboveValueLimit, blocked["pricey"]);
             Assert.Equal(4, blocked.Count);
 

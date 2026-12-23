@@ -8,7 +8,7 @@ namespace SmithingSuite.Logic
     /// One stack of smeltable items in the party inventory, captured at planning time.
     /// Engine-free: the connector is responsible for excluding items that are not smeltable
     /// weapons before this type is ever constructed. Protected stacks (locked, player-crafted,
-    /// not sold by merchants, <c>Fine</c>+, above the value limit) are NOT excluded by the connector - they stay in the
+    /// not sold by merchants, protected quality, above the value limit) are NOT excluded by the connector - they stay in the
     /// candidate list so <see cref="SmeltGuard"/> is the single place that decides, and the trace
     /// (and later the UI) can show what was blocked and why.
     /// </summary>
@@ -94,7 +94,7 @@ namespace SmithingSuite.Logic
 
         /// <summary>
         /// Quality of this stack's item modifier; <see cref="ItemQualityLevel.Common"/> when the
-        /// stack has no modifier. <c>Fine</c> or better is never smelted.
+        /// stack has no modifier. See <see cref="SmeltGuardRules.ProtectFromQuality"/>.
         /// </summary>
         public ItemQualityLevel Quality { get; }
 

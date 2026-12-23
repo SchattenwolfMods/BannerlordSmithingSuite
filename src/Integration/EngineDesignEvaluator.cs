@@ -173,41 +173,34 @@ namespace SmithingSuite.Integration
         /// refresh - which reads <c>WeaponDesignVM.CraftedItemObject</c> directly instead of calling
         /// <c>Crafting.GenerateItem</c> - can reuse the exact same mapping this evaluator uses for its
         /// own (expensive) generate-and-evaluate path, rather than a second copy that could silently
-        /// drift out of sync (e.g. the <see cref="DamageTypes.Invalid"/> handling in
-        /// <see cref="MapDamageType"/>).
+        /// drift out of sync (e.g. the <see cref="DamageTypes.Invalid"/> handling).
         /// </summary>
         internal static WeaponStats ToWeaponStats(WeaponComponentData weapon, ItemObject item)
         {
-            float swingDamage = weapon.SwingDamage;
-            float thrustDamage = weapon.ThrustDamage;
+            DamageKind? swingKind = MapDamageType(weapon.SwingDamageType);
+            DamageKind? thrustKind = WeaponStats.ThrustKind(MapDamageType(weapon.ThrustDamageType), swingKind,
+                IsThrown(weapon.WeaponClass));
 
-            // MapDamageType falls through Invalid to Cut as a "least-wrong placeholder" (see its own
-            // doc) on the ASSUMPTION that the engine always pairs Invalid with a zero damage value.
-            // That pairing is not enforced anywhere (FINDING 3) - if the engine ever reported Invalid
-            // with a nonzero magnitude, the scorer would treat it as real Cut damage and quietly
-            // corrupt the "engine truth" claim. Defensively zero the paired magnitude here so the
-            // placeholder can never influence a score, regardless of what the engine actually sends.
-            if (weapon.SwingDamageType == DamageTypes.Invalid)
-            {
-                swingDamage = 0f;
-            }
-            if (weapon.ThrustDamageType == DamageTypes.Invalid)
-            {
-                thrustDamage = 0f;
-            }
-
+            // A damage number without a damage type is not an attack: it counts as 0, and the kind only
+            // fills the field.
             return new WeaponStats(
                 weapon.SwingSpeed,
-                swingDamage,
-                MapDamageType(weapon.SwingDamageType),
+                swingKind.HasValue ? weapon.SwingDamage : 0f,
+                swingKind ?? DamageKind.Cut,
                 weapon.ThrustSpeed,
-                thrustDamage,
-                MapDamageType(weapon.ThrustDamageType),
+                thrustKind.HasValue ? weapon.ThrustDamage : 0f,
+                thrustKind ?? DamageKind.Cut,
                 weapon.Handling,
                 weapon.WeaponLength,
                 item.Weight,
                 (int)item.Tier,
                 item.Value);
+        }
+
+        private static bool IsThrown(WeaponClass weaponClass)
+        {
+            return weaponClass == WeaponClass.ThrowingAxe || weaponClass == WeaponClass.ThrowingKnife
+                || weaponClass == WeaponClass.Javelin;
         }
 
         /// <summary>
@@ -257,16 +250,11 @@ namespace SmithingSuite.Integration
         }
 
         /// <summary>
-        /// TaleWorlds.Core.DamageTypes and <see cref="DamageKind"/> share ordinals by design (Cut=0,
-        /// Pierce=1, Blunt=2) so this is normally a plain cast - EXCEPT <c>DamageTypes.Invalid</c>
-        /// (-1), which a real weapon design can legitimately produce (e.g. a blade with no thrust
-        /// component reports <c>ThrustDamageType == Invalid</c>, see CraftingTemplate.GetStatDatas).
-        /// DamageKind has no Invalid member, so that case must be handled explicitly rather than cast
-        /// - Cut is the least-wrong placeholder. <see cref="ToWeaponStats"/> defensively zeroes the
-        /// paired damage magnitude whenever this placeholder is used, so this mapping alone is never
-        /// enough to make the axis it feeds overstate anything (see ToWeaponStats for why).
+        /// TaleWorlds.Core.DamageTypes to <see cref="DamageKind"/>. <c>DamageTypes.Invalid</c>, which a
+        /// real design can produce (e.g. a blade with no thrust, see CraftingTemplate.GetStatDatas),
+        /// gives null.
         /// </summary>
-        private static DamageKind MapDamageType(DamageTypes damageType)
+        private static DamageKind? MapDamageType(DamageTypes damageType)
         {
             switch (damageType)
             {
@@ -277,7 +265,7 @@ namespace SmithingSuite.Integration
                 case DamageTypes.Blunt:
                     return DamageKind.Blunt;
                 default:
-                    return DamageKind.Cut;
+                    return null;
             }
         }
 

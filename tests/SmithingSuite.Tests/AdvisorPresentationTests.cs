@@ -25,7 +25,24 @@ namespace SmithingSuite.Tests
         private static WeaponScore Score()
         {
             var stats = new WeaponStats(100, 90, DamageKind.Cut, 80, 20, DamageKind.Pierce, 95, 85, 2, 3, 1200);
-            return WeaponScorer.Score(stats, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot));
+            return WeaponScorer.Score(stats, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical);
+        }
+
+        [Fact]
+        public void The_proof_breakdown_shows_each_axis_value_reference_share_and_weight_on_one_line()
+        {
+            var stats = new WeaponStats(100, 40, DamageKind.Cut, 100, 0, DamageKind.Cut, 80, 90, 1.2f, 3, 500);
+            WeaponScore score = WeaponScorer.Score(stats, MountedContext.OnFoot,
+                new ScoreWeights(1f, 1f, 0.2f, 0.5f), new ScoreReference(30f, 100f, 100f, 100f));
+
+            string line = AdvisorPresentation.ProofBreakdown(score);
+
+            Assert.StartsWith("damage=", line);
+            Assert.Contains("/30=", line);
+            Assert.Contains("speed=100/100=1*1", line);
+            Assert.Contains("reach=90/100=0.9*0.2", line);
+            Assert.Contains("handling=80/100=0.8*0.5", line);
+            Assert.DoesNotContain("\n", line);
         }
 
         private static OptimizationResult Result(DesignCandidate best, bool legal = true, bool scored = true, bool stoppedEarly = false, int difficulty = 10)

@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
 - Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
   needs, instead of refusing.
+- Crafting advisor: **Suggest Best** no longer prefers fast, weak weapons. Damage, speed, reach and handling are now each
+  rated against strong weapons of the same class before your weights apply, so the combat score has a new scale (about
+  100 = as strong as the best of the class).
+- Crafting advisor: throwing axes are rated with their damage, which counted as 0 for most of their heads.
 - Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
   waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
   Switching smithing on from that menu always starts with smelting off.

@@ -96,6 +96,10 @@ The advisor's effective-damage numbers are the engine's own — the armour formu
 from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weighting between* axes
 (speed vs reach vs damage) is opinion, and it is exposed as tunable settings that say so.
 
+The combat score makes the axes comparable first: damage, speed, reach and handling each count as a
+share of a strong value for that weapon class (the 95th percentile of the game's weapons of the class,
+your own forgings left out), and the score is the weighted average of those shares in percent.
+
 ## Requirements
 
 - Mount & Blade II: Bannerlord v1.5.7 (built and tested with War Sails; not tested without)
@@ -117,7 +121,7 @@ controls how a smith's crafting stamina is split between smelting and refining, 
 value limit above which weapons are never smelted (0 = off), and how refining is balanced
 (see the table below). **Travel** toggles
 optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
-exposes the axis weights (speed vs reach vs damage vs value) and the search budget the optimizer
+exposes the axis weights (damage, speed, reach and handling, on foot and mounted) and the search budget the optimizer
 uses — these weights are a labelled opinion, not engine truth. **Smithing while waiting** (off by default, see below) lets
 your smiths work during "Wait here for some time".
 

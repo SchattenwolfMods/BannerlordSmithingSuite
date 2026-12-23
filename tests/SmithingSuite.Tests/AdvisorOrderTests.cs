@@ -125,7 +125,7 @@ namespace SmithingSuite.Tests
                 new DesignPiece("handle-a", Handle, 1, 100),
                 new DesignPiece("handle-b", Handle, 1, 100),
             }, new[] { 100 });
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), 100);
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, 100);
 
             return new DesignOptimizer(new FakeDesignEvaluator(evaluate)).Optimize(seed, catalogue, options);
         }

@@ -67,6 +67,30 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void Optimize_SuggestsTheClearlyStrongerBladeOverASlightlyFasterWeakOne()
+        {
+            var weak = Piece("blade-fast-weak", BladeType, tier: 1);
+            var strong = Piece("blade-strong", BladeType, tier: 2);
+            var seed = Candidate("one-handed-sword", weak);
+            var catalogue = new PieceCatalogue("one-handed-sword", new[] { weak, strong }, new[] { 100 });
+
+            DesignEvaluation Evaluate(DesignCandidate candidate)
+            {
+                var isStrong = candidate.Pieces.Single().PieceId == "blade-strong";
+                return new DesignEvaluation(isStrong
+                    ? Stats(80f, speed: 92f, handling: 92f, length: 81f)
+                    : Stats(55f, speed: 105f, handling: 105f, length: 81f), difficulty: 10);
+            }
+
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot),
+                ScoreReference.Typical, maxDifficulty: 100);
+
+            var result = new DesignOptimizer(new FakeDesignEvaluator(Evaluate)).Optimize(seed, catalogue, options);
+
+            Assert.Equal("blade-strong", result.Best.Pieces.Single().PieceId);
+        }
+
+        [Fact]
         public void Optimize_NeverProposesAPieceThatIsNotInTheCatalogue() // AC3
         {
             // The seed currently carries a legendary blade that scores enormously well in this
@@ -105,6 +129,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 200,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -152,6 +177,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 200,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 50);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -194,7 +220,7 @@ namespace SmithingSuite.Tests
                 var damage = blade.PieceId == "blade-weak" ? 10f : blade.PieceId == "blade-strong" ? 30f : 80f;
                 return new DesignEvaluation(Stats(damage), difficulty: 25 * (blade.PieceTier + handle.PieceTier));
             });
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 45);
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 45);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -225,7 +251,7 @@ namespace SmithingSuite.Tests
                 var h = c.Pieces.First(p => p.PieceType == HandleType).PieceTier;
                 return new DesignEvaluation(Stats(10f * b + 5f * h), difficulty: 10 * (b + h));
             });
-            var options = new OptimizerOptions(500, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+            var options = new OptimizerOptions(500, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 40);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -241,7 +267,7 @@ namespace SmithingSuite.Tests
             var seed = Candidate("mace", Piece("blade-a", BladeType, 1));
             var catalogue = new PieceCatalogue("mace", new[] { Piece("blade-a", BladeType, 1) }, new[] { 100 });
             var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(0f), difficulty: int.MaxValue));
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 45);
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 45);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -259,7 +285,7 @@ namespace SmithingSuite.Tests
                 new[] { 100 });
             var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 200));
             // Budget 1 = only the seed is evaluated (illegal); the rest was never explored.
-            var options = new OptimizerOptions(1, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+            var options = new OptimizerOptions(1, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 40);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -276,7 +302,7 @@ namespace SmithingSuite.Tests
             var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 4));
             var catalogue = new PieceCatalogue("dagger", new[] { Piece("blade-a", BladeType, tier: 4) }, new[] { 100 });
             var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 40));
-            var options = new OptimizerOptions(50, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+            var options = new OptimizerOptions(50, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 40);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -292,7 +318,7 @@ namespace SmithingSuite.Tests
             var seed = Candidate("dagger", Piece("blade-a", BladeType, 1), Piece("guard-x", GuardType, 1));
             var catalogue = new PieceCatalogue("dagger", new[] { Piece("blade-a", BladeType, 1) }, new[] { 100 });
             var evaluator = new FakeDesignEvaluator(c => new DesignEvaluation(Stats(30f), difficulty: 10));
-            var options = new OptimizerOptions(50, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 40);
+            var options = new OptimizerOptions(50, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 40);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -310,7 +336,7 @@ namespace SmithingSuite.Tests
                 AdvisorSearchPolicy.ScaleSteps);
             var evaluator = new FakeDesignEvaluator(c =>
                 new DesignEvaluation(Stats(c.Pieces.Sum(p => p.ScalePercentage) / 10f), difficulty: 10));
-            var options = new OptimizerOptions(500, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 50);
+            var options = new OptimizerOptions(500, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 50);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -330,7 +356,7 @@ namespace SmithingSuite.Tests
                 var tier = c.Pieces.First(p => p.PieceType == BladeType).PieceTier;
                 return new DesignEvaluation(Stats(20f + tier * 10f), difficulty: tier * 10);
             });
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 50);
+            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, maxDifficulty: 50);
 
             var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
 
@@ -373,6 +399,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 100,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -419,6 +446,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 200,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -472,6 +500,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 200,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -516,6 +545,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 5,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -563,6 +593,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 100,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var firstEvaluator = new FakeDesignEvaluator(Evaluate);
@@ -615,6 +646,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 200,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);
@@ -657,6 +689,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 200,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100,
                 shouldAbort: () => true);
 
@@ -707,6 +740,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 5000, // far larger than abortAfter - the count budget must not be what stops this
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100,
                 shouldAbort: () => evaluator.InvocationCount >= abortAfter);
 
@@ -758,12 +792,14 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 100,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var withAnExplicitNullHook = new OptimizerOptions(
                 evaluationBudget: 100,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100,
                 shouldAbort: null);
 
@@ -784,6 +820,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: budget,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: maxDifficulty);
 
         /// <summary>Blade and handle only pay off together; the blade is searched first, so one pass misses the pair.</summary>
@@ -872,6 +909,7 @@ namespace SmithingSuite.Tests
                 evaluationBudget: 0,
                 context: MountedContext.OnFoot,
                 weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                reference: ScoreReference.Typical,
                 maxDifficulty: 100);
 
             var result = optimizer.Optimize(seed, catalogue, options);

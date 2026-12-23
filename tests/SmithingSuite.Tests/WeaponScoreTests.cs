@@ -44,7 +44,7 @@ namespace SmithingSuite.Tests
                 handling, weaponLength, weight, tier, value);
 
         private static WeaponScore ScoreOnFoot(WeaponStats stats)
-            => WeaponScorer.Score(stats, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot));
+            => WeaponScorer.Score(stats, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical);
 
         private static ScoreAxis AxisOf(WeaponScore score, AdvisorAxisKind kind)
             => Assert.Single(score.Axes, axis => axis.Kind == kind);
@@ -129,8 +129,8 @@ namespace SmithingSuite.Tests
             var expensive = Stats(value: 9000);
             var weights = ScoreWeights.ForContext(MountedContext.OnFoot);
 
-            var cheapScore = WeaponScorer.Score(cheap, MountedContext.OnFoot, weights);
-            var expensiveScore = WeaponScorer.Score(expensive, MountedContext.OnFoot, weights);
+            var cheapScore = WeaponScorer.Score(cheap, MountedContext.OnFoot, weights, ScoreReference.Typical);
+            var expensiveScore = WeaponScorer.Score(expensive, MountedContext.OnFoot, weights, ScoreReference.Typical);
 
             // Same combat stats, only Value differs - CombatTotal must not move at all.
             Assert.Equal(cheapScore.CombatTotal, expensiveScore.CombatTotal, 3);
@@ -251,6 +251,52 @@ namespace SmithingSuite.Tests
             Assert.Equal(expectedSpeed, speedAxis.Reason.Stat, 3);
         }
 
+        // The reported case, one-handed sword on foot: the suggestion was the weak design below, because a
+        // raw sum of stats on different scales lets a few points of speed and handling outweigh twice the damage.
+        [Fact]
+        public void Score_AClearlyHigherDamageBladeBeatsASlightlyFasterWeakOne()
+        {
+            // Effective 12.6, speed 105, reach 81, handling 105: the player's panel (raw sum 186.3).
+            var fastWeak = Stats(swingSpeed: 105f, swingDamage: 55f, thrustDamage: 0f, weaponLength: 81f, handling: 105f);
+            // Effective 26.4, a little slower and less handy.
+            var strong = Stats(swingSpeed: 92f, swingDamage: 80f, thrustDamage: 0f, weaponLength: 81f, handling: 92f);
+
+            var fastWeakScore = ScoreOnFoot(fastWeak).CombatTotal;
+            var strongScore = ScoreOnFoot(strong).CombatTotal;
+
+            Assert.True(strongScore > fastWeakScore,
+                $"the strong blade ({strongScore}) should outrank the fast weak one ({fastWeakScore}).");
+        }
+
+        [Fact]
+        public void Score_EqualWeightsValueTheSameShareOfTheReferenceAlikeOnEveryAxis()
+        {
+            var reference = new ScoreReference(30f, 100f, 100f, 100f);
+            var weights = new ScoreWeights(1f, 1f, 0f, 0f);
+            float Total(WeaponStats stats) => WeaponScorer.Score(stats, MountedContext.OnFoot, weights, reference).CombatTotal;
+
+            var half = Total(Stats(swingSpeed: 50f, swingDamage: 0f, thrustDamage: 0f));
+            var full = Total(Stats(swingSpeed: 100f, swingDamage: 0f, thrustDamage: 0f));
+
+            // Speed alone at half and at all of its reference, damage absent: a quarter and a half of the best.
+            Assert.Equal(25f, half, 3);
+            Assert.Equal(50f, full, 3);
+        }
+
+        [Fact]
+        public void ThrustKind_AThrownWeaponWithoutAThrustTypeDealsItsMissileDamageAsItsSwingType()
+        {
+            // The game puts a thrown weapon's missile damage in ThrustDamage; most throwing-axe blades have no thrust type.
+            Assert.Equal(DamageKind.Cut, WeaponStats.ThrustKind(null, DamageKind.Cut, isThrown: true));
+            Assert.Equal(DamageKind.Pierce, WeaponStats.ThrustKind(DamageKind.Pierce, DamageKind.Cut, isThrown: true));
+        }
+
+        [Fact]
+        public void ThrustKind_AMeleeWeaponWithoutAThrustTypeHasNoThrust()
+        {
+            Assert.Null(WeaponStats.ThrustKind(null, DamageKind.Cut, isThrown: false));
+        }
+
         [Fact]
         public void Score_MountedContextFlipsRankingBetweenAFastShortWeaponAndASlowLongWeapon() // AC9
         {
@@ -264,10 +310,10 @@ namespace SmithingSuite.Tests
             var footWeights = ScoreWeights.ForContext(MountedContext.OnFoot);
             var mountedWeights = ScoreWeights.ForContext(MountedContext.Mounted);
 
-            var fastShortOnFoot = WeaponScorer.Score(fastShort, MountedContext.OnFoot, footWeights).CombatTotal;
-            var slowLongOnFoot = WeaponScorer.Score(slowLong, MountedContext.OnFoot, footWeights).CombatTotal;
-            var fastShortMounted = WeaponScorer.Score(fastShort, MountedContext.Mounted, mountedWeights).CombatTotal;
-            var slowLongMounted = WeaponScorer.Score(slowLong, MountedContext.Mounted, mountedWeights).CombatTotal;
+            var fastShortOnFoot = WeaponScorer.Score(fastShort, MountedContext.OnFoot, footWeights, ScoreReference.Typical).CombatTotal;
+            var slowLongOnFoot = WeaponScorer.Score(slowLong, MountedContext.OnFoot, footWeights, ScoreReference.Typical).CombatTotal;
+            var fastShortMounted = WeaponScorer.Score(fastShort, MountedContext.Mounted, mountedWeights, ScoreReference.Typical).CombatTotal;
+            var slowLongMounted = WeaponScorer.Score(slowLong, MountedContext.Mounted, mountedWeights, ScoreReference.Typical).CombatTotal;
 
             Assert.True(fastShortOnFoot > slowLongOnFoot,
                 $"fast+short ({fastShortOnFoot}) should outrank slow+long ({slowLongOnFoot}) on foot.");

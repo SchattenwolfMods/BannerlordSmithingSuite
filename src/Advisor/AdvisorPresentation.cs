@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SmithingSuite.Logic;
 
 namespace SmithingSuite.Advisor
 {
@@ -45,6 +46,34 @@ namespace SmithingSuite.Advisor
     /// </summary>
     public static class AdvisorPresentation
     {
+        /// <summary>
+        /// Why a design scored as it did, for the proof log: "damage=26.4/30=0.88*1 speed=...", per combat
+        /// axis value / class reference = share * weight.
+        /// </summary>
+        public static string ProofBreakdown(WeaponScore score)
+        {
+            return string.Join(" ", score.Axes
+                .Where(axis => axis.Kind != AdvisorAxisKind.SaleValue)
+                .Select(axis => ProofName(axis.Kind) + "=" + ProofFormat.Number(axis.Value) + "/"
+                    + ProofFormat.Number(axis.Reference) + "=" + ProofFormat.Number(axis.Share) + "*"
+                    + ProofFormat.Number(axis.Weight)));
+        }
+
+        private static string ProofName(AdvisorAxisKind kind)
+        {
+            switch (kind)
+            {
+                case AdvisorAxisKind.EffectiveDamage:
+                    return "damage";
+                case AdvisorAxisKind.AttackSpeed:
+                    return "speed";
+                case AdvisorAxisKind.Reach:
+                    return "reach";
+                default:
+                    return "handling";
+            }
+        }
+
         /// <summary>Turns a finished search into what the click does.</summary>
         /// <param name="current">The design on screen.</param>
         public static SuggestDecision Decide(OptimizationResult result, DesignCandidate current, int skill, bool forOrder)

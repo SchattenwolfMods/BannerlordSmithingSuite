@@ -38,6 +38,9 @@ namespace SmithingSuite.Advisor
         public MountedContext Context { get; }
         public ScoreWeights Weights { get; }
 
+        /// <summary>The weapon class's yardstick; the same for every design of one search.</summary>
+        public ScoreReference Reference { get; }
+
         /// <summary>
         /// Highest design difficulty the result may have (AC4). The shipped caller passes the selected
         /// smith's crafting skill (<c>WeaponDesignVM.CurrentHeroCraftingSkill</c>), not vanilla's
@@ -66,11 +69,13 @@ namespace SmithingSuite.Advisor
         /// </summary>
         public Func<bool> ShouldAbort { get; }
 
-        public OptimizerOptions(int evaluationBudget, MountedContext context, ScoreWeights weights, int maxDifficulty, Func<bool> shouldAbort = null)
+        public OptimizerOptions(int evaluationBudget, MountedContext context, ScoreWeights weights, ScoreReference reference, int maxDifficulty,
+            Func<bool> shouldAbort = null)
         {
             EvaluationBudget = evaluationBudget;
             Context = context;
             Weights = weights;
+            Reference = reference;
             MaxDifficulty = maxDifficulty;
             ShouldAbort = shouldAbort;
         }
@@ -546,7 +551,7 @@ namespace SmithingSuite.Advisor
 
             public float CombatScoreOf(DesignEvaluation evaluation)
             {
-                return WeaponScorer.Score(evaluation.Stats, _options.Context, _options.Weights).CombatTotal;
+                return WeaponScorer.Score(evaluation.Stats, _options.Context, _options.Weights, _options.Reference).CombatTotal;
             }
 
             /// <summary>A design that could not be built is further from an order than any built one.</summary>
@@ -640,14 +645,14 @@ namespace SmithingSuite.Advisor
             {
                 if (_bestLegalCandidate != null)
                 {
-                    var score = WeaponScorer.Score(_bestLegalEvaluation.Stats, _options.Context, _options.Weights);
+                    var score = WeaponScorer.Score(_bestLegalEvaluation.Stats, _options.Context, _options.Weights, _options.Reference);
                     return new OptimizationResult(_bestLegalCandidate, true, score, EvaluationsUsed, BudgetExhausted,
                         bestDifficulty: _bestLegalEvaluation.Difficulty, exceededDifficultyCap: _capRaised);
                 }
 
                 var seedEvaluation = TryEvaluate(seed);
                 var seedScore = seedEvaluation != null
-                    ? WeaponScorer.Score(seedEvaluation.Stats, _options.Context, _options.Weights)
+                    ? WeaponScorer.Score(seedEvaluation.Stats, _options.Context, _options.Weights, _options.Reference)
                     : null;
                 return new OptimizationResult(seed, false, seedScore, EvaluationsUsed, BudgetExhausted);
             }

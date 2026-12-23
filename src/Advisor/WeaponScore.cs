@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SmithingSuite.Advisor
 {
@@ -17,11 +18,25 @@ namespace SmithingSuite.Advisor
         public float Value { get; }
         public AxisReason Reason { get; }
 
-        public ScoreAxis(AdvisorAxisKind kind, float value, AxisReason reason)
+        /// <summary>The weapon class's strong value on this axis; 0 for an axis outside the combat score.</summary>
+        public float Reference { get; }
+
+        /// <summary>The weight this axis had in the combat score.</summary>
+        public float Weight { get; }
+
+        /// <summary><see cref="Value"/> as a share of <see cref="Reference"/>: what the weights apply to.</summary>
+        public float Share
+        {
+            get { return Reference > 0f ? Value / Reference : 0f; }
+        }
+
+        public ScoreAxis(AdvisorAxisKind kind, float value, AxisReason reason, float reference = 0f, float weight = 0f)
         {
             Kind = kind;
             Value = value;
             Reason = reason;
+            Reference = reference;
+            Weight = weight;
         }
     }
 
@@ -35,7 +50,10 @@ namespace SmithingSuite.Advisor
     {
         public IReadOnlyList<ScoreAxis> Axes { get; }
 
-        /// <summary>Sum of the weighted combat axes only - never includes <see cref="SaleValue"/>.</summary>
+        /// <summary>
+        /// The weighted average of the combat axes' shares of their references, in percent (100 = as
+        /// strong on every weighted axis as the reference). Never includes <see cref="SaleValue"/>.
+        /// </summary>
         public float CombatTotal { get; }
 
         public float SaleValue { get; }
@@ -64,7 +82,7 @@ namespace SmithingSuite.Advisor
         private const float MediumArmourTier = 40f;
         private const float HeavyArmourTier = 60f;
 
-        public static WeaponScore Score(WeaponStats stats, MountedContext context, ScoreWeights weights)
+        public static WeaponScore Score(WeaponStats stats, MountedContext context, ScoreWeights weights, ScoreReference reference)
         {
             if (stats == null)
             {
@@ -75,36 +93,17 @@ namespace SmithingSuite.Advisor
                 throw new ArgumentNullException(nameof(weights));
             }
 
-            // A weapon swings and thrusts differently - reporting swing's speed next to thrust's
-            // damage (or vice versa) would describe an attack the weapon cannot actually make.
-            // Evaluate both modes once, at the anchor tier, and commit to whichever one actually
-            // gets through better there; every other axis below follows that same chosen mode so
-            // the whole row of numbers describes one coherent way of fighting with this weapon.
-            var swingEffectiveAtMedium = ArmourModel.EffectiveDamage(stats.SwingDamage, stats.SwingDamageType, MediumArmourTier);
-            var thrustEffectiveAtMedium = ArmourModel.EffectiveDamage(stats.ThrustDamage, stats.ThrustDamageType, MediumArmourTier);
-            var useThrust = thrustEffectiveAtMedium > swingEffectiveAtMedium;
+            if (reference == null)
+            {
+                throw new ArgumentNullException(nameof(reference));
+            }
 
-            float chosenSpeed;
-            float chosenDamage;
-            DamageKind chosenDamageType;
-            float chosenEffectiveAtMedium;
-            AttackMode chosenMode;
-            if (useThrust)
-            {
-                chosenSpeed = stats.ThrustSpeed;
-                chosenDamage = stats.ThrustDamage;
-                chosenDamageType = stats.ThrustDamageType;
-                chosenEffectiveAtMedium = thrustEffectiveAtMedium;
-                chosenMode = AttackMode.Thrust;
-            }
-            else
-            {
-                chosenSpeed = stats.SwingSpeed;
-                chosenDamage = stats.SwingDamage;
-                chosenDamageType = stats.SwingDamageType;
-                chosenEffectiveAtMedium = swingEffectiveAtMedium;
-                chosenMode = AttackMode.Swing;
-            }
+            var attack = BestAttack(stats);
+            var chosenMode = attack.Mode;
+            var chosenSpeed = attack.Speed;
+            var chosenDamage = attack.Damage;
+            var chosenDamageType = attack.DamageType;
+            var chosenEffectiveAtMedium = attack.EffectiveAtMedium;
 
             var effectiveAtLight = ArmourModel.EffectiveDamage(chosenDamage, chosenDamageType, LightArmourTier);
             var effectiveAtHeavy = ArmourModel.EffectiveDamage(chosenDamage, chosenDamageType, HeavyArmourTier);
@@ -121,22 +120,30 @@ namespace SmithingSuite.Advisor
                     HeavyArmourTier,
                     effectiveAtLight,
                     chosenEffectiveAtMedium,
-                    effectiveAtHeavy));
+                    effectiveAtHeavy),
+                reference.EffectiveDamage,
+                weights.EffectiveDamageWeight);
 
             var attackSpeedAxis = new ScoreAxis(
                 AdvisorAxisKind.AttackSpeed,
                 chosenSpeed,
-                AxisReason.AttackSpeed(chosenMode, chosenSpeed));
+                AxisReason.AttackSpeed(chosenMode, chosenSpeed),
+                reference.AttackSpeed,
+                weights.AttackSpeedWeight);
 
             var reachAxis = new ScoreAxis(
                 AdvisorAxisKind.Reach,
                 stats.WeaponLength,
-                AxisReason.Reach(stats.WeaponLength));
+                AxisReason.Reach(stats.WeaponLength),
+                reference.Reach,
+                weights.ReachWeight);
 
             var handlingAxis = new ScoreAxis(
                 AdvisorAxisKind.Handling,
                 stats.Handling,
-                AxisReason.Handling(stats.Handling));
+                AxisReason.Handling(stats.Handling),
+                reference.Handling,
+                weights.HandlingWeight);
 
             var saleValueAxis = new ScoreAxis(
                 AdvisorAxisKind.SaleValue,
@@ -152,15 +159,45 @@ namespace SmithingSuite.Advisor
                 saleValueAxis,
             };
 
-            // Sale value is deliberately excluded here (AC11) - it is reported above as its own
-            // axis and read from WeaponScore.SaleValue, never added into the ranking total.
-            var combatTotal =
-                weights.EffectiveDamageWeight * chosenEffectiveAtMedium +
-                weights.AttackSpeedWeight * chosenSpeed +
-                weights.ReachWeight * stats.WeaponLength +
-                weights.HandlingWeight * stats.Handling;
+            // Each axis counts as its share of the class reference: the raw numbers are on very
+            // different scales (damage around 15, speed around 100), so summing them made speed decide
+            // nearly everything. Sale value has no weight (AC11) - it is read from WeaponScore.SaleValue.
+            var weightSum = axes.Sum(axis => axis.Weight);
+            var combatTotal = weightSum > 0f ? 100f * axes.Sum(axis => axis.Weight * axis.Share) / weightSum : 0f;
 
             return new WeaponScore(axes, combatTotal, stats.Value);
+        }
+
+        /// <summary>
+        /// A weapon swings and thrusts differently - reporting swing's speed next to thrust's damage
+        /// would describe an attack the weapon cannot make. So one mode is committed to, whichever gets
+        /// more through the anchor armour, and every axis follows it.
+        /// </summary>
+        internal static Attack BestAttack(WeaponStats stats)
+        {
+            var swing = ArmourModel.EffectiveDamage(stats.SwingDamage, stats.SwingDamageType, MediumArmourTier);
+            var thrust = ArmourModel.EffectiveDamage(stats.ThrustDamage, stats.ThrustDamageType, MediumArmourTier);
+            return thrust > swing
+                ? new Attack(AttackMode.Thrust, stats.ThrustSpeed, stats.ThrustDamage, stats.ThrustDamageType, thrust)
+                : new Attack(AttackMode.Swing, stats.SwingSpeed, stats.SwingDamage, stats.SwingDamageType, swing);
+        }
+
+        internal struct Attack
+        {
+            public readonly AttackMode Mode;
+            public readonly float Speed;
+            public readonly float Damage;
+            public readonly DamageKind DamageType;
+            public readonly float EffectiveAtMedium;
+
+            public Attack(AttackMode mode, float speed, float damage, DamageKind damageType, float effectiveAtMedium)
+            {
+                Mode = mode;
+                Speed = speed;
+                Damage = damage;
+                DamageType = damageType;
+                EffectiveAtMedium = effectiveAtMedium;
+            }
         }
     }
 }

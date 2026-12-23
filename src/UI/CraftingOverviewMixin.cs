@@ -239,6 +239,8 @@ namespace SmithingSuite.UI
             Step("Smelting.RefreshList", () =>
             {
                 vm.Smelting.RefreshList();
+                // The rebuilt list is in roster order while the header still shows the chosen sort.
+                vm.Smelting.SortController.SortByCurrentState();
                 // RefreshList keeps a CurrentSelectedItem that left the roster; vanilla smelting it would add
                 // the materials and fail to remove the weapon (material duplication). Drop it (R-C2).
                 var stale = vm.Smelting.CurrentSelectedItem;

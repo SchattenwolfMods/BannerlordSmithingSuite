@@ -136,18 +136,18 @@ namespace SmithingSuite.Tests
         }
 
         [Theory]
-        [InlineData("SmithingSuite_Advisor_SuggestHint")]
-        [InlineData("SmithingSuite_Advisor_Suggestion")]
+        [InlineData("SmithingSuite_Advisor_Action")]
+        [InlineData("SmithingSuite_Advisor_ActionOrder")]
         public void SearchTextsClaimTheBestFoundNotTheBest(string key) // B3
         {
             var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
 
-            Assert.Contains("best found", LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"))[key].ToLowerInvariant());
+            Assert.Contains("best design found", LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"))[key].ToLowerInvariant());
             Assert.Contains("gefunden", LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"))[key]);
         }
 
         [Theory]
-        [InlineData("SmithingSuite_Advisor_OrderMet")]
+        [InlineData("SmithingSuite_Advisor_ActionOrder")]
         [InlineData("SmithingSuite_Advisor_NoOrderMatch")]
         public void OrderTextsSayTheCheckIgnoresTheQualityModifier(string key) // B2
         {
@@ -165,6 +165,36 @@ namespace SmithingSuite.Tests
 
             Assert.DoesNotContain("skill", LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"))[key]);
             Assert.DoesNotContain("fertigkeit", LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"))[key].ToLowerInvariant());
+        }
+
+        [Fact]
+        public void AdvisorMessagesFitOnOneChatLine()
+        {
+            var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
+            foreach (var file in new[] { Path.Combine(languages, "std_smithingsuite_strings.xml"), Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml") })
+            {
+                var messages = LoadStrings(file).Where(s => s.Key.StartsWith("SmithingSuite_Advisor_Msg_", StringComparison.Ordinal)).ToList();
+                Assert.Equal(12, messages.Count);
+                foreach (var message in messages)
+                {
+                    // Longest values: a three-digit skill, a long usage name.
+                    var shown = message.Value.Replace("{DIFFICULTY}", "300").Replace("{SKILL}", "300").Replace("{USAGE}", new string('x', 25));
+                    Assert.DoesNotContain("\n", shown);
+                    Assert.DoesNotContain("{", shown);
+                    Assert.True(shown.Length <= 90, message.Key + " has " + shown.Length + " characters");
+                }
+            }
+        }
+
+        [Fact]
+        public void EveryAdvisorStringIsUsed()
+        {
+            var root = RepoRoot();
+            var used = string.Concat(Directory.EnumerateFiles(Path.Combine(root, "src", "UI"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+            var unused = LoadStrings(Path.Combine(root, "src", "ModuleData", "Languages", "std_smithingsuite_strings.xml")).Keys
+                .Where(k => k.StartsWith("SmithingSuite_Advisor_", StringComparison.Ordinal) && !used.Contains("{=" + k + "}"));
+
+            Assert.Empty(unused);
         }
 
         [Fact]

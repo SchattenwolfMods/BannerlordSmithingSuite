@@ -24,7 +24,7 @@ namespace SmithingSuite.Tests
         private static readonly Regex ViewModelOrMixinClass = new Regex(@"class\s+(\w+)\s*:\s*(?:BaseViewModelMixin<|ViewModel\b)", RegexOptions.Compiled);
 
         // Prefabs that are fragments injected into a vanilla screen and bound to a mixin (the overview window has its own view model).
-        private static readonly string[] MixinFragments = { "AdvisorTriggerButton.xml", "AdvisorPopup.xml", "SmithingSuiteOverviewButton.xml", "SmithingSuiteBulkHint.xml" };
+        private static readonly string[] MixinFragments = { "AdvisorButtons.xml", "SmithingSuiteOverviewButton.xml", "SmithingSuiteBulkHint.xml" };
 
         // Vanilla's hint pair, provided by the engine on the data source of every HintWidget; not a method of ours.
         private static readonly string[] HintCommands = { "ExecuteBeginHint", "ExecuteEndHint" };

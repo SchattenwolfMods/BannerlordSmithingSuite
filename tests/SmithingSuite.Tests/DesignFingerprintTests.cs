@@ -40,15 +40,14 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void The_seed_carries_the_real_scales_slots_and_names()
+        public void The_seed_carries_the_real_scales_and_slots()
         {
-            DesignCandidate seed = Design(110, 90, 105, 95).ToCandidate(slot => "name" + slot);
+            DesignCandidate seed = Design(110, 90, 105, 95).ToCandidate();
 
             Assert.Equal("OneHandedSword", seed.TemplateId);
             Assert.Equal(new[] { 0, 1, 2, 3 }, seed.Pieces.Select(p => p.PieceType));
             Assert.Equal(new[] { 110, 90, 105, 95 }, seed.Pieces.Select(p => p.ScalePercentage));
             Assert.Equal(new[] { 3, 2, 2, 1 }, seed.Pieces.Select(p => p.PieceTier));
-            Assert.Equal(new[] { "name0", "name1", "name2", "name3" }, seed.Pieces.Select(p => p.DisplayName));
         }
 
         [Fact]

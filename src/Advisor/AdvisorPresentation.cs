@@ -3,164 +3,87 @@ using System.Linq;
 
 namespace SmithingSuite.Advisor
 {
-    /// <summary>Which of the two things the advisor can say about a finished search.</summary>
-    public enum AdvisorSuggestionKey
+    /// <summary>The kinds of rows in the Suggest Best tooltip.</summary>
+    public enum AdvisorTooltipRowKind
     {
-        /// <summary>A verified, craftable design the player can act on.</summary>
-        Suggestion = 0,
-
-        /// <summary>Nothing legal was found - the refusal case (FINDING 1), never a design.</summary>
-        NoImprovement = 1,
-
-        /// <summary>No design examined passes the active crafting order.</summary>
-        NoOrderMatch = 2
+        CombatScore = 0,
+        BestAttack = 1,
+        DamageAgainstLightArmour = 2,
+        DamageAgainstMediumArmour = 3,
+        DamageAgainstHeavyArmour = 4,
+        SaleValue = 5
     }
 
-    /// <summary>One piece of a suggested design, as the player needs to read it back on the screen.</summary>
-    public sealed class SuggestionPiece
+    /// <summary>One tooltip row about the design on screen: a key and numbers, never a sentence.</summary>
+    public sealed class AdvisorTooltipRow
     {
-        public AdvisorPieceKind Kind { get; }
-        public string PieceId { get; }
-        public int ScalePercentage { get; }
+        public AdvisorTooltipRowKind Kind { get; }
 
-        /// <summary>Player-facing piece name; empty when unknown - use <see cref="ShownName"/> to read it.</summary>
-        public string DisplayName { get; }
+        /// <summary>The number shown; 0 for <see cref="AdvisorTooltipRowKind.BestAttack"/>.</summary>
+        public float Value { get; }
 
-        public SuggestionPiece(AdvisorPieceKind kind, string pieceId, int scalePercentage, string displayName = null)
+        /// <summary>The armour value the damage is for; 0 for the other kinds.</summary>
+        public float Armour { get; }
+
+        /// <summary>The attack the damage rows are for.</summary>
+        public AttackMode Mode { get; }
+
+        public AdvisorTooltipRow(AdvisorTooltipRowKind kind, float value, float armour = 0f, AttackMode mode = AttackMode.Swing)
         {
             Kind = kind;
-            PieceId = pieceId;
-            ScalePercentage = scalePercentage;
-            DisplayName = displayName ?? string.Empty;
-        }
-
-        /// <summary>
-        /// What the player should read: the display name, or the id when the engine gave no usable
-        /// name (empty or whitespace). Lives here, not in the renderer, so the fallback is unit-tested.
-        /// </summary>
-        public string ShownName
-        {
-            get { return string.IsNullOrWhiteSpace(DisplayName) ? PieceId : DisplayName; }
+            Value = value;
+            Armour = armour;
+            Mode = mode;
         }
     }
 
     /// <summary>
-    /// Everything the advisor's headline needs about the design currently on screen. Numbers and a
-    /// context enum only - never a sentence, see <see cref="AdvisorPresentation"/>.
-    /// </summary>
-    public sealed class VerdictData
-    {
-        public MountedContext Context { get; }
-        public float CombatTotal { get; }
-        public float SaleValue { get; }
-
-        public VerdictData(MountedContext context, float combatTotal, float saleValue)
-        {
-            Context = context;
-            CombatTotal = combatTotal;
-            SaleValue = saleValue;
-        }
-    }
-
-    /// <summary>
-    /// Everything the advisor's suggestion line needs about a finished search - including the
-    /// refusal case, which is a <see cref="AdvisorSuggestionKey"/> value rather than a magic empty
-    /// result, so a renderer cannot accidentally present an unverified design as a suggestion.
-    /// </summary>
-    public sealed class SuggestionData
-    {
-        public AdvisorSuggestionKey Key { get; }
-
-        /// <summary>The suggested design's pieces, ordered by slot. Always empty for <see cref="AdvisorSuggestionKey.NoImprovement"/>.</summary>
-        public IReadOnlyList<SuggestionPiece> Pieces { get; }
-
-        public float CombatTotal { get; }
-        public float SaleValue { get; }
-
-        /// <summary>
-        /// The search stopped early and this is only the best design found so far (AC7). Always
-        /// false for <see cref="AdvisorSuggestionKey.NoImprovement"/>: that refusal is unconditional
-        /// and carries no "best so far" qualifier, because there is no design to qualify.
-        /// </summary>
-        public bool BudgetExhausted { get; }
-
-        /// <summary>Difficulty of the suggested design; 0 unless <see cref="Key"/> is <see cref="AdvisorSuggestionKey.Suggestion"/>.</summary>
-        public int Difficulty { get; }
-
-        /// <summary>The selected smith's crafting skill. A <see cref="Difficulty"/> above it costs quality odds.</summary>
-        public int Skill { get; }
-
-        /// <summary>The suggested design was checked against the active crafting order and meets it.</summary>
-        public bool ForOrder { get; }
-
-        private SuggestionData(AdvisorSuggestionKey key, IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
-            int difficulty, int skill, bool forOrder = false)
-        {
-            ForOrder = forOrder;
-            Key = key;
-            Pieces = pieces;
-            CombatTotal = combatTotal;
-            SaleValue = saleValue;
-            BudgetExhausted = budgetExhausted;
-            Difficulty = difficulty;
-            Skill = skill;
-        }
-
-        public static SuggestionData ForDesign(IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
-            int difficulty, int skill, bool forOrder = false)
-        {
-            return new SuggestionData(AdvisorSuggestionKey.Suggestion, pieces, combatTotal, saleValue, budgetExhausted, difficulty, skill,
-                forOrder);
-        }
-
-        public static SuggestionData NoOrderMatch()
-        {
-            return new SuggestionData(AdvisorSuggestionKey.NoOrderMatch, new SuggestionPiece[0], 0f, 0f, false, 0, 0);
-        }
-
-        public static SuggestionData NoImprovement()
-        {
-            return new SuggestionData(AdvisorSuggestionKey.NoImprovement, new SuggestionPiece[0], 0f, 0f, false, 0, 0);
-        }
-    }
-
-    /// <summary>
-    /// Pure presentation functions over engine-free Advisor types: deciding WHAT the crafting-advisor
-    /// panel says about a <see cref="WeaponScore"/> or <see cref="OptimizationResult"/>. Moved out of
-    /// <c>WeaponDesignAdvisorMixin</c> (a structural fix from architecture review) so these functions
-    /// compile and are unit-tested on the host .NET SDK - the mixin itself only compiles inside the
-    /// game, so nothing that lives there can be exercised by the test project.
-    ///
-    /// The decisions live here; the WORDS live in <c>SmithingSuite.UI.AdvisorTextRenderer</c>. That
-    /// split is what makes the advisor localisable without giving up the tests: this layer may not
-    /// reference <c>TextObject</c>, so it returns keys plus typed numbers and the UI boundary renders
-    /// them. The refusal guard below is therefore also strictly stronger than it was as prose - a
-    /// caller cannot mistake <see cref="AdvisorSuggestionKey.NoImprovement"/> for a design.
+    /// Pure presentation functions over engine-free Advisor types: deciding WHAT the crafting advisor says and
+    /// sets. They live here so they are unit-tested on the host .NET SDK; the mixin only compiles against the game.
+    /// The decisions live here; the WORDS live in <c>SmithingSuite.UI.AdvisorTextRenderer</c>, which turns the
+    /// returned keys and numbers into localisable text.
     /// </summary>
     public static class AdvisorPresentation
     {
-        public static VerdictData BuildVerdict(WeaponScore score, MountedContext context)
+        /// <summary>Turns a finished search into what the click does.</summary>
+        /// <param name="current">The design on screen.</param>
+        public static SuggestDecision Decide(OptimizationResult result, DesignCandidate current, int skill, bool forOrder)
         {
-            return new VerdictData(context, score.CombatTotal, score.SaleValue);
-        }
-
-        public static SuggestionData DescribeSuggestion(OptimizationResult result, int skill, bool forOrder = false)
-        {
-            // HasLegalResult is the ONLY thing that makes result.Best trustworthy (FINDING 1) - an
-            // unverified seed must never be shown as "Suggested", so this checks it before Score at
-            // all, rather than trusting a non-null Score to imply legality.
+            // HasLegalResult is the ONLY thing that makes result.Best trustworthy (FINDING 1): without it Best is
+            // the unverified seed, whatever its score.
             if (result == null || !result.HasLegalResult || result.Score == null)
             {
-                return forOrder ? SuggestionData.NoOrderMatch() : SuggestionData.NoImprovement();
+                return new SuggestDecision(forOrder ? SuggestOutcome.NoOrderMatch : SuggestOutcome.NothingBuildable,
+                    result != null && result.BudgetExhausted);
             }
 
-            var pieces = result.Best.Pieces
-                .OrderBy(p => p.PieceType)
-                .Select(p => new SuggestionPiece(PieceKindFor(p.PieceType), p.PieceId, p.ScalePercentage, p.DisplayName))
-                .ToList();
+            ApplyPlan plan = AdvisorApplyPlanner.Plan(result.Best, current);
+            return new SuggestDecision(
+                plan.Availability == ApplyAvailability.AlreadyCurrent ? SuggestOutcome.NothingBetter : SuggestOutcome.Found,
+                result.BudgetExhausted, plan.Operations, result.BestDifficulty, skill);
+        }
 
-            return SuggestionData.ForDesign(pieces, result.Score.CombatTotal, result.Score.SaleValue, result.BudgetExhausted,
-                result.BestDifficulty, skill, forOrder);
+        /// <summary>
+        /// The tooltip rows for the design on screen, top to bottom. Only what the crafting screen itself does not
+        /// show: speed, reach, handling and difficulty are on it already. Empty without a score.
+        /// </summary>
+        public static IReadOnlyList<AdvisorTooltipRow> TooltipRows(WeaponScore score)
+        {
+            AxisReason damage = score?.Axes.FirstOrDefault(a => a.Kind == AdvisorAxisKind.EffectiveDamage)?.Reason;
+            if (damage == null)
+            {
+                return new AdvisorTooltipRow[0];
+            }
+
+            return new[]
+            {
+                new AdvisorTooltipRow(AdvisorTooltipRowKind.CombatScore, score.CombatTotal),
+                new AdvisorTooltipRow(AdvisorTooltipRowKind.BestAttack, 0f, 0f, damage.Mode),
+                new AdvisorTooltipRow(AdvisorTooltipRowKind.DamageAgainstLightArmour, damage.EffectiveAtLight, damage.LightArmour, damage.Mode),
+                new AdvisorTooltipRow(AdvisorTooltipRowKind.DamageAgainstMediumArmour, damage.EffectiveAtMedium, damage.MediumArmour, damage.Mode),
+                new AdvisorTooltipRow(AdvisorTooltipRowKind.DamageAgainstHeavyArmour, damage.EffectiveAtHeavy, damage.HeavyArmour, damage.Mode),
+                new AdvisorTooltipRow(AdvisorTooltipRowKind.SaleValue, score.SaleValue)
+            };
         }
 
         /// <summary>

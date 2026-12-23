@@ -5,62 +5,25 @@ using Bannerlord.UIExtenderEx.Prefabs2;
 namespace SmithingSuite.UI
 {
     /// <summary>
-    /// Adds the advisor's trigger button to the vanilla crafting screen's bottom-right control
-    /// cluster (SPEC-SLICE4-5.md Slice 5).
+    /// Adds the advisor's two buttons to the vanilla crafting screen, as a third row under Undo/Redo.
     ///
-    /// XPath anchor: <c>//ListPanel[@Id='RightBottomButtons']/Children</c> in <c>Crafting.xml</c>.
-    /// That <c>Id</c> is load-bearing rather than decorative - the <c>NavigationScopeTargeter</c> one
-    /// line above it addresses the panel by name (<c>ScopeParent="..\RightBottomButtons"</c>), so
-    /// TaleWorlds cannot rename it without editing the same file in the same breath, and the widget
-    /// is a real <c>ListPanel</c>: appending a child adds a stacked row instead of landing on top of
-    /// something, which is exactly why this cluster was chosen over the Randomize/History/Undo/Redo
-    /// one. That cluster's four buttons are absolutely positioned into a full 2x2 grid (columns at
-    /// x=22 and x=81, rows at MarginBottom 85 and 35) inside a 140x470 panel whose remaining vertical
-    /// space is 139px, of which the cluster already uses 125 - a fifth 54x40 button there would have
-    /// to overlap either the piece-type selector above it or the panel edge below it.
+    /// XPath anchor: the part tab box in <c>Crafting.xml</c>, found as the parent of its button cluster
+    /// <c>ControlButtons</c>. The box itself has no <c>Id</c>; that of the cluster is load-bearing, because the
+    /// <c>NavigationScopeTargeter</c> one line above it addresses it by name (<c>ScopeParent="..\ControlButtons"</c>).
+    /// Append inserts the fragment as the box's next sibling: it draws right above the box and below everything vanilla
+    /// declares later, its popups included. Why it is a plate of its own and not a row inside the box:
+    /// see <c>AdvisorButtons.xml</c>.
     ///
     /// If the XPath ever stops matching, UIExtenderEx logs an error and skips this patch while the
     /// vanilla screen keeps loading (AC15), which is why this class carries no fallback of its own.
     /// </summary>
-    [PrefabExtension("Crafting", "//ListPanel[@Id='RightBottomButtons']/Children")]
-    public sealed class AdvisorTriggerButtonPrefab : PrefabExtensionInsertPatch
+    [PrefabExtension("Crafting", "//Widget[Children/Widget[@Id='ControlButtons']]")]
+    public sealed class AdvisorButtonsPrefab : PrefabExtensionInsertPatch
     {
-        // Child, not Append: Append inserts as the matched node's NEXT SIBLING (verified against
-        // Bannerlord.UIExtenderEx.Components.PrefabComponent), which would place the button next to
-        // the <Children> element rather than inside it. See AdvisorPopupPrefab for the same note.
-        public override InsertType Type => InsertType.Child;
-
-        // Beyond any realistic child count, so the button always lands after vanilla's two buttons
-        // (InsertAsChild clamps to "after the last existing child"). The list stacks bottom-to-top,
-        // so last means topmost.
-        public override int Index => int.MaxValue;
+        public override InsertType Type => InsertType.Append;
 
         [PrefabExtensionFileName]
-        public string TriggerButtonFileName => "AdvisorTriggerButton";
-    }
-
-    /// <summary>
-    /// Adds the docked advisor panel to the vanilla crafting screen (SPEC-SLICE4-5.md Slice 5, T-0739).
-    ///
-    /// XPath anchor: <c>//CraftingScreenWidget/Children</c> in <c>Crafting.xml</c>. This is the
-    /// movie's root widget and its element name is the C# widget class the screen instantiates, so
-    /// unlike any <c>Id</c> in the file it cannot be renamed without a matching engine change - the
-    /// most stable node the document has. The panel is non-modal, so it is inserted as the FIRST child:
-    /// everything vanilla declares, its popups included, draws and takes clicks above it. Index 0 stays
-    /// valid however vanilla reorders or adds children.
-    ///
-    /// Same fallback story as <see cref="AdvisorTriggerButtonPrefab"/>: a missing XPath is logged and
-    /// skipped by UIExtenderEx, and the vanilla screen still loads.
-    /// </summary>
-    [PrefabExtension("Crafting", "//CraftingScreenWidget/Children")]
-    public sealed class AdvisorPopupPrefab : PrefabExtensionInsertPatch
-    {
-        public override InsertType Type => InsertType.Child;
-
-        public override int Index => 0;
-
-        [PrefabExtensionFileName]
-        public string PopupFileName => "AdvisorPopup";
+        public string AdvisorButtonsFileName => "AdvisorButtons";
     }
 
     /// <summary>

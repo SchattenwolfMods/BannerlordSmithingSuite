@@ -29,7 +29,7 @@ namespace SmithingSuite.UI
             try
             {
                 RegisterCore();
-                SmithingLog.Line("UIExtenderEx mixins registered - crafting advisor panel active");
+                SmithingLog.Line("UIExtenderEx mixins registered - crafting advisor buttons active");
             }
             catch (Exception ex)
             {

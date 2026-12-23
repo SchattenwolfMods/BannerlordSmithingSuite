@@ -97,32 +97,15 @@ namespace SmithingSuite.Tests
             Assert.Empty(restricted.MissingSlots);
         }
 
-        private static DesignFingerprint Fingerprint(string usageId, string blade = "blade-a")
-            => new DesignFingerprint("polearm", 100, new SlotPiece(blade, 1, 100), default(SlotPiece),
+        private static DesignFingerprint Fingerprint(string usageId)
+            => new DesignFingerprint("polearm", 100, new SlotPiece("blade-a", 1, 100), default(SlotPiece),
                 new SlotPiece("handle-a", 1, 100), default(SlotPiece), usageId);
-
-        private static DesignCandidate Suggestion() => new DesignCandidate("polearm", new[]
-        {
-            new DesignPiece("blade-b", 0, 1, 100),
-            new DesignPiece("handle-a", 2, 1, 100),
-        });
 
         [Fact]
         public void Fingerprint_DiffersByUsage()
         {
             Assert.NotEqual(Fingerprint("TwoHandedPolearm"), Fingerprint("OneHandedPolearm"));
             Assert.Equal(Fingerprint("OneHandedPolearm"), Fingerprint("OneHandedPolearm"));
-        }
-
-        [Fact]
-        public void Suggestion_GoesStaleWhenOnlyTheUsageChanges()
-        {
-            var baseline = Fingerprint("TwoHandedPolearm");
-
-            Assert.Equal(SuggestionState.Applicable, SuggestionValidity.Assess(Suggestion(), baseline, Fingerprint("TwoHandedPolearm")));
-            Assert.Equal(SuggestionState.Stale, SuggestionValidity.Assess(Suggestion(), baseline, Fingerprint("OneHandedPolearm")));
-            Assert.Equal(SuggestionState.Applied, SuggestionValidity.Assess(Suggestion(), baseline, Fingerprint("TwoHandedPolearm", "blade-b")));
-            Assert.Equal(SuggestionState.Stale, SuggestionValidity.Assess(Suggestion(), baseline, Fingerprint("OneHandedPolearm", "blade-b")));
         }
     }
 }

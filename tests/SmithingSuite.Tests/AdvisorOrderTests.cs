@@ -88,25 +88,21 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void DescribeSuggestion_InOrderModeSaysWhetherTheOrderCouldBeMet()
+        public void Decide_InOrderModeSetsOnlyADesignThatFillsTheOrder()
         {
-            var none = Run(Seed("blade-a", "handle-a"), candidate => Evaluate(50f, shortfall: 1f));
-            var met = Run(Seed("blade-a", "handle-a"), candidate => Evaluate(50f, shortfall: 0f));
+            var seed = Seed("blade-a", "handle-a");
+            var none = Run(seed, candidate => Evaluate(50f, shortfall: 1f));
+            var met = Run(seed, candidate => Evaluate(50f, shortfall: Has(candidate, "blade-b") ? 0f : 1f));
 
-            Assert.Equal(AdvisorSuggestionKey.NoOrderMatch, AdvisorPresentation.DescribeSuggestion(none, 100, forOrder: true).Key);
-            Assert.True(AdvisorPresentation.DescribeSuggestion(met, 100, forOrder: true).ForOrder);
-            Assert.False(AdvisorPresentation.DescribeSuggestion(met, 100).ForOrder);
+            Assert.Equal(SuggestOutcome.NoOrderMatch, AdvisorPresentation.Decide(none, seed, 100, forOrder: true).Outcome);
+            Assert.Contains(AdvisorPresentation.Decide(met, seed, 100, forOrder: true).Operations, o => o.PieceId == "blade-b");
         }
 
         [Fact]
-        public void Suggestion_GoesStaleWhenOnlyTheOrderChanges()
+        public void Fingerprint_DiffersByOrder()
         {
-            var suggestion = Seed("blade-b", "handle-a");
-
-            Assert.Equal(SuggestionState.Applicable, SuggestionValidity.Assess(suggestion, Fingerprint("lord/a"), Fingerprint("lord/a")));
-            Assert.Equal(SuggestionState.Stale, SuggestionValidity.Assess(suggestion, Fingerprint("lord/a"), Fingerprint("lord/b")));
-            Assert.Equal(SuggestionState.Stale, SuggestionValidity.Assess(suggestion, Fingerprint("lord/a"), Fingerprint(null)));
             Assert.NotEqual(Fingerprint("lord/a"), Fingerprint("lord/b"));
+            Assert.NotEqual(Fingerprint("lord/a"), Fingerprint(null));
         }
 
         private static DesignFingerprint Fingerprint(string orderKey)

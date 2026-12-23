@@ -283,7 +283,7 @@ namespace SmithingSuite.Advisor
                     break;
                 }
 
-                var trial = WithPiece(current, slotType, candidatePiece.PieceId, candidatePiece.PieceTier, currentScale, candidatePiece.DisplayName);
+                var trial = WithPiece(current, slotType, candidatePiece.PieceId, candidatePiece.PieceTier, currentScale);
                 var evaluation = state.TryEvaluate(trial);
                 if (evaluation == null)
                 {
@@ -348,7 +348,7 @@ namespace SmithingSuite.Advisor
                         break;
                     }
 
-                    var trial = WithPiece(current, slotType, piece.PieceId, piece.PieceTier, scale, piece.DisplayName);
+                    var trial = WithPiece(current, slotType, piece.PieceId, piece.PieceTier, scale);
                     var evaluation = state.TryEvaluate(trial);
                     if (evaluation == null)
                     {
@@ -422,7 +422,7 @@ namespace SmithingSuite.Advisor
         }
 
         /// <summary>Returns a new candidate with the given slot's piece replaced (or added, if absent).</summary>
-        private static DesignCandidate WithPiece(DesignCandidate source, int slotType, string pieceId, int pieceTier, int scalePercentage, string displayName)
+        private static DesignCandidate WithPiece(DesignCandidate source, int slotType, string pieceId, int pieceTier, int scalePercentage)
         {
             var pieces = new List<DesignPiece>();
             var replaced = false;
@@ -430,7 +430,7 @@ namespace SmithingSuite.Advisor
             {
                 if (piece.PieceType == slotType)
                 {
-                    pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage, displayName));
+                    pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage));
                     replaced = true;
                 }
                 else
@@ -440,7 +440,7 @@ namespace SmithingSuite.Advisor
             }
             if (!replaced)
             {
-                pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage, displayName));
+                pieces.Add(new DesignPiece(pieceId, slotType, pieceTier, scalePercentage));
             }
             return new DesignCandidate(source.TemplateId, pieces);
         }

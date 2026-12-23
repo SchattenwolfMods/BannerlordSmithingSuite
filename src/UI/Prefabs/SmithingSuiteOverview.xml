@@ -2,13 +2,13 @@
   Smithing Suite - Smithy overview window (SPEC-SLICE8-UI Part 1B, layout SPEC-SLICE10 L/S, variant B).
 
   A standalone movie: SmithyOverviewScreen loads it by name ("SmithingSuiteOverview") into its own
-  GauntletLayer, so unlike AdvisorPopup.xml this is a full <Prefab>/<Window> and not a UIExtenderEx
+  GauntletLayer, so unlike AdvisorButtons.xml this is a full <Prefab>/<Window> and not a UIExtenderEx
   fragment. DataSource is SmithyOverviewVM.
 
   Look: vanilla only. Frame = StdAssets\Popup\canvas + canvas_gradient + divider + frame_9, close button
   Popup.CloseButton, buttons Popup.Cancel/Done.Button.NineGrid, text brushes Popup.Title.Text,
   Clan.Subtitle.Text, Clan.Stat.Name.Text, Popup.Description.Text - the structure of
-  AdvisorPopup.xml and MultiSelectionQueryPopup.xml (Native).
+  MultiSelectionQueryPopup.xml (Native).
   Background levels (PRINZIPIEN section 11): window canvas -> section panel (Frame1_canvas with a frame_small_9
   9 px frame inside) -> row or card plate (Crafting.History.Tuple, Crafting.Order.Card) -> content. Header rows
   (material column header, phase headers) use a solid nine-grid plate (BlankWhiteSquare_9 + WhiteFrame_9) because

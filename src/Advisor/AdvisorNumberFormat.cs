@@ -4,7 +4,7 @@ using System.Globalization;
 namespace SmithingSuite.Advisor
 {
     /// <summary>
-    /// How the advisor popup prints its numbers (UI principle 3: read at a glance). Engine-free so it is
+    /// How the advisor prints its numbers (UI principle 3: read at a glance). Engine-free so it is
     /// unit-tested; the culture is a parameter so the UI passes the game's current culture and the tests
     /// pin EN and DE.
     /// </summary>

@@ -113,8 +113,7 @@ namespace SmithingSuite.Advisor
         }
 
         /// <summary>The filled slots as a candidate, at their real sizes. Allocates - never call it on an unchanged refresh.</summary>
-        /// <param name="displayName">Player-facing name per slot index, asked for filled slots only; null = no names.</param>
-        public DesignCandidate ToCandidate(Func<int, string> displayName = null)
+        public DesignCandidate ToCandidate()
         {
             var pieces = new List<DesignPiece>();
             SlotPiece[] slots = { Blade, Guard, Handle, Pommel };
@@ -122,8 +121,7 @@ namespace SmithingSuite.Advisor
             {
                 if (!slots[slot].IsEmpty)
                 {
-                    pieces.Add(new DesignPiece(slots[slot].PieceId, slot, slots[slot].PieceTier, slots[slot].ScalePercentage,
-                        displayName?.Invoke(slot)));
+                    pieces.Add(new DesignPiece(slots[slot].PieceId, slot, slots[slot].PieceTier, slots[slot].ScalePercentage));
                 }
             }
 

@@ -46,8 +46,6 @@ namespace SmithingSuite.Tests
         [InlineData("SmithingSuiteOverview.xml", "MaterialPanel")]
         [InlineData("SmithingSuiteOverview.xml", "BlockedPanel")]
         [InlineData("SmithingSuiteOverview.xml", "StatusPanel")]
-        [InlineData("AdvisorPopup.xml", "AdvisorStatPanel")]
-        [InlineData("AdvisorPopup.xml", "AdvisorExplanationPanel")]
         public void Sections_are_framed_panels(string file, string id)
         {
             XElement panel = Assert.Single(Prefab(file).Descendants(), e => (string)e.Attribute("Id") == id);
@@ -60,7 +58,6 @@ namespace SmithingSuite.Tests
         [Theory]
         [InlineData("SmithingSuiteOverview.xml", "ActionPlate", 1)]
         [InlineData("SmithingSuiteOverview.xml", "MaterialPlate", 1)]
-        [InlineData("AdvisorPopup.xml", "AdvisorRowPlate", 1)]
         [InlineData("DesignMissingPanel.xml", "SmithingSuiteDesignMissingPlate", 1)]
         public void Entries_sit_on_the_vanilla_row_plate(string file, string id, int count)
         {

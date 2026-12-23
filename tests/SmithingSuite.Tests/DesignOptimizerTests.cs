@@ -340,23 +340,6 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Optimize_CarriesTheCataloguePiecesDisplayNameIntoTheResult() // AC10
-        {
-            var seed = Candidate("dagger", Piece("blade-a", BladeType, tier: 1));
-            var catalogue = new PieceCatalogue(
-                "dagger",
-                new[] { new DesignPiece("blade-a", BladeType, 1, 100, "Fine Blade"), new DesignPiece("blade-b", BladeType, 2, 100, "Better Blade") },
-                new[] { 100 });
-            var evaluator = new FakeDesignEvaluator(c =>
-                new DesignEvaluation(Stats(10f * c.Pieces.First(p => p.PieceType == BladeType).PieceTier), difficulty: 1));
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), maxDifficulty: 50);
-
-            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, options);
-
-            Assert.Equal("Better Blade", result.Best.Pieces.First(p => p.PieceType == BladeType).DisplayName);
-        }
-
-        [Fact]
         public void Optimize_OnlyEverProposesDesignsWithinTheSeedsTemplate() // AC5
         {
             var seed = Candidate(

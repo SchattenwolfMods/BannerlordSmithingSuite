@@ -195,7 +195,7 @@
     <Compile Include="Logic\DesignRefineRun.cs" />
     <Compile Include="Logic\DesignPlanCache.cs" />
     <Compile Include="Advisor\AdvisorApplyPlanner.cs" />
-    <Compile Include="Advisor\SuggestionValidity.cs" />
+    <Compile Include="Advisor\SuggestDecision.cs" />
     <Compile Include="Advisor\UsageSelection.cs" />
     <Compile Include="Advisor\UsageCatalogue.cs" />
     <Compile Include="Advisor\OrderRule.cs" />
@@ -260,16 +260,13 @@
     <Content Include="SubModule.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="UI\Prefabs\AdvisorTriggerButton.xml">
+    <Content Include="UI\Prefabs\AdvisorButtons.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="UI\Prefabs\SmithingSuiteOverviewButton.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="UI\Prefabs\SmithingSuiteBulkHint.xml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="UI\Prefabs\AdvisorPopup.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="UI\Prefabs\DesignMissingPanel.xml">
@@ -318,7 +315,7 @@
     <!-- SmithingSuiteOverview.xml is the standalone movie the overview screen loads by name (LoadMovie).
          The advisor's XML fragments - PrefabExtensionFileName (AdvisorPrefabExtensions.cs) searches
          this module's GUI folder recursively at runtime, so they must be deployed alongside the DLL. -->
-    <Copy SourceFiles="$(ProjectDir)UI\Prefabs\AdvisorTriggerButton.xml;$(ProjectDir)UI\Prefabs\AdvisorPopup.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverviewButton.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteBulkHint.xml;$(ProjectDir)UI\Prefabs\DesignMissingPanel.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverview.xml" DestinationFolder="$(ModOutputPath)\GUI\Prefabs" />
+    <Copy SourceFiles="$(ProjectDir)UI\Prefabs\AdvisorButtons.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverviewButton.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteBulkHint.xml;$(ProjectDir)UI\Prefabs\DesignMissingPanel.xml;$(ProjectDir)UI\Prefabs\SmithingSuiteOverview.xml" DestinationFolder="$(ModOutputPath)\GUI\Prefabs" />
     <!-- Language files (language_data.xml + std_smithingsuite_strings.xml) - loaded by the game's
          localisation manager from ModuleData\Languages at startup, no SubModule.xml <Xmls> entry
          needed. Recursive copy mirrors AutoTrader's own CopyToBannerlord target. -->

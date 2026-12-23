@@ -1,7 +1,7 @@
 <!--
   Smithing Suite "Smithy overview" button for the vanilla crafting screen (SPEC-SLICE10 E2, R-W2/R-W3).
 
-  UIExtenderEx Prefabs2 insertion FRAGMENT (same rules as AdvisorTriggerButton.xml): the document element is
+  UIExtenderEx Prefabs2 insertion FRAGMENT (same rules as AdvisorButtons.xml): the document element is
   inserted as it is, so there is no <Prefab>/<Window> wrapper and every size is a literal. Inserted by
   OverviewButtonPrefab (AdvisorPrefabExtensions.cs) as the next sibling of Crafting.xml's "CharacterSelection"
   list, i.e. a child of CraftingScreenWidget, whose DataSource is CraftingVM; the bindings below are served by

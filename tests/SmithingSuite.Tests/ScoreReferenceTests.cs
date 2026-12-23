@@ -34,6 +34,18 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void From_OneFreakWeaponDoesNotSetTheScaleOfASmallClass()
+        {
+            var ordinary = Weapon();
+            var freak = Weapon(swingDamage: 500f, swingSpeed: 300f, handling: 300f, length: 600f);
+
+            var reference = ScoreReference.From(Enumerable.Repeat(ordinary, 5).Concat(new[] { freak }));
+
+            Assert.Equal(EffectiveDamageOf(ordinary), reference.EffectiveDamage, 3);
+            Assert.Equal(95f, reference.Reach, 3);
+        }
+
+        [Fact]
         public void From_SitsNearTheTopOfTheClass()
         {
             // Lengths 1..100: nineteen of twenty weapons are no longer than the reference.

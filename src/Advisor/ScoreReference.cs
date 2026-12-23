@@ -45,7 +45,8 @@ namespace SmithingSuite.Advisor
                 NearTheTop(all.Select(weapon => weapon.Handling), Typical.Handling));
         }
 
-        // The 95th percentile (nearest rank), so that one freak or modded weapon does not set the scale.
+        // The 95th percentile (nearest rank), but never the single highest value: a class with fewer than twenty
+        // weapons would otherwise take its scale from one freak or modded weapon.
         private static float NearTheTop(IEnumerable<float> values, float fallback)
         {
             var sorted = values.OrderBy(value => value).ToList();
@@ -54,7 +55,8 @@ namespace SmithingSuite.Advisor
                 return fallback;
             }
 
-            var nearTop = sorted[(sorted.Count * 95 + 99) / 100 - 1];
+            var rank = (sorted.Count * 95 + 99) / 100 - 1;
+            var nearTop = sorted[Math.Max(0, Math.Min(rank, sorted.Count - 2))];
             return nearTop > 0f ? nearTop : fallback;
         }
     }

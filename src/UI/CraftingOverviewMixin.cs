@@ -155,6 +155,8 @@ namespace SmithingSuite.UI
                 }
 
                 ProofLog.Event("UI", "button", "SmithingSuiteOverviewButton", "result", "clicked");
+                // The screen saves its weapon locks only when it closes, but the planner reads the saved list.
+                ViewModel.Smelting.SaveItemLockStates();
                 behavior.OpenOverview(ranAny => RefreshCraftingScreen(ranAny));
                 SmithingLog.Line("CraftingOverviewMixin: open attempt - OpenOverview returned");
             }

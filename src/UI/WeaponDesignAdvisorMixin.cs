@@ -98,6 +98,9 @@ namespace SmithingSuite.UI
         // The forging panel's usage selector; vanilla creates it once per design screen and only refills it.
         private SelectorVM<CraftingSecondaryUsageItemVM> _usageSelector;
 
+        // Vanilla's Design History popup; vanilla creates it once per design screen.
+        private CraftingHistoryVM _history;
+
         public WeaponDesignAdvisorMixin(WeaponDesignVM vm) : base(vm)
         {
             // Bridged once when the crafting screen (and this mixin) is constructed (code review
@@ -122,6 +125,12 @@ namespace SmithingSuite.UI
                 if (_usageSelector != null)
                 {
                     _usageSelector.PropertyChangedWithIntValue += OnUsageSelectorChanged;
+                }
+                // Loading a design from the history sets the pieces after vanilla's last RefreshItem [V-BIN].
+                _history = vm.CraftingHistory;
+                if (_history != null)
+                {
+                    _history.PropertyChangedWithBoolValue += OnHistoryVisibilityChanged;
                 }
             }
 
@@ -232,6 +241,10 @@ namespace SmithingSuite.UI
             {
                 _usageSelector.PropertyChangedWithIntValue -= OnUsageSelectorChanged;
             }
+            if (_history != null)
+            {
+                _history.PropertyChangedWithBoolValue -= OnHistoryVisibilityChanged;
+            }
             CampaignEvents.CraftingPartUnlockedEvent.ClearListeners(this);
             base.OnFinalize();
         }
@@ -243,6 +256,18 @@ namespace SmithingSuite.UI
                 && _usageSelector.GetCurrentItem() != null)
             {
                 OnRefresh();
+            }
+        }
+
+        /// <summary>
+        /// The history popup closed. After "Done" the loaded design is in place by now; after "Cancel" nothing changed
+        /// and the re-score returns at once. It guards itself, so nothing can escape into vanilla's close call.
+        /// </summary>
+        private void OnHistoryVisibilityChanged(object sender, PropertyChangedWithBoolValueEventArgs e)
+        {
+            if (e.PropertyName == nameof(CraftingHistoryVM.IsVisible) && !e.Value)
+            {
+                RefreshFromCurrentItem(force: false);
             }
         }
 
@@ -309,6 +334,7 @@ namespace SmithingSuite.UI
 
             _isBusy = true;
             bool searching = true;
+            bool applying = false;
             try
             {
                 // Bridged again at the start of the one entry point allowed to run the optimizer
@@ -359,7 +385,10 @@ namespace SmithingSuite.UI
                 if (decision.Outcome == SuggestOutcome.Found)
                 {
                     // In order mode the design was searched under the order's usage (see the search), so that one is selected.
-                    if (!SetDesign(vm, crafting, decision, ActiveOrder(vm)?.GetStatWeapon()?.WeaponDescriptionId ?? SelectedUsageId(crafting)))
+                    applying = true;
+                    bool set = SetDesign(vm, crafting, decision, ActiveOrder(vm)?.GetStatWeapon()?.WeaponDescriptionId ?? SelectedUsageId(crafting));
+                    applying = false;
+                    if (!set)
                     {
                         return;
                     }
@@ -379,6 +408,11 @@ namespace SmithingSuite.UI
                 {
                     LogNoSearch("error: " + ex.Message);
                     Say(AdvisorTextRenderer.SearchFailed);
+                }
+                else if (applying)
+                {
+                    // Thrown outside SetDesign's own guard, before the first change to the design.
+                    FailSet("unexpected error while applying", ex);
                 }
             }
             finally
@@ -549,13 +583,22 @@ namespace SmithingSuite.UI
                 return false;
             }
 
-            // RefreshItem above already re-scored through OnRefresh; this only catches up if the crafted item was
-            // not ready then (a no-op otherwise).
-            RefreshFromCurrentItem(force: false);
-            ProofLog.Event("ADVISOR", "action", "apply", "result", "ok", "pieces", steps.Count.ToString(),
-                "design", ReadLiveDesign(crafting, 0).DescribePieces());
-            SmithingLog.Line("WeaponDesignAdvisorMixin: set the found design with " + steps.Count + " pieces");
-            SmithingLog.Flush();
+            // The design is set and in vanilla's history: a failing report must not reach the caller as a failed apply.
+            try
+            {
+                // RefreshItem above already re-scored through OnRefresh; this only catches up if the crafted item was
+                // not ready then (a no-op otherwise).
+                RefreshFromCurrentItem(force: false);
+                ProofLog.Event("ADVISOR", "action", "apply", "result", "ok", "pieces", steps.Count.ToString(),
+                    "design", ReadLiveDesign(crafting, 0).DescribePieces());
+                SmithingLog.Line("WeaponDesignAdvisorMixin: set the found design with " + steps.Count + " pieces");
+                SmithingLog.Flush();
+            }
+            catch (Exception ex)
+            {
+                LogFailureOnce(ex);
+            }
+
             return true;
         }
 

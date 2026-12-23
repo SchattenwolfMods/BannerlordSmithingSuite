@@ -24,7 +24,8 @@ namespace SmithingSuite.Tests
 
             Assert.Contains("string usageId = order == null ? live.UsageId : order.GetStatWeapon()?.WeaponDescriptionId;", source);
             Assert.Contains("SetDesign(vm, crafting, decision, ActiveOrder(vm)?.GetStatWeapon()?.WeaponDescriptionId ?? SelectedUsageId(crafting))", source);
-            Assert.Contains("SelectUsage(vm, crafting, usageId);", source);
+            // The success path as a sequence: the catch path selects the usage too and must not satisfy this.
+            Assert.Matches(@"vm\.RefreshItem\(\);\s*SelectUsage\(vm, crafting, usageId\);\s*crafting\.UpdateHistory\(\);", source);
         }
     }
 }

@@ -58,7 +58,7 @@ namespace SmithingSuite.UI.Overview
 
         public static string Explain { get { return Localized("{=SmithingSuite_Overview_Explain}The plan is made automatically from your party's inventory and each smith's stamina. Untick a weapon to keep it; the freed stamina goes to other work."); } }
 
-        public static string ToggleHint { get { return Localized("{=SmithingSuite_Overview_ToggleHint}Untick to keep this weapon stack out of the plan; the freed stamina goes to other work. Only while this window is open: to protect a stack permanently, lock it in the inventory."); } }
+        public static string ToggleHint { get { return Localized("{=SmithingSuite_Overview_ToggleHint}Untick to keep this weapon. It stays left out until you load or start a campaign, also for 'Smelt and refine automatically'. To protect a stack permanently, lock it in the inventory."); } }
         public static string ToggleHintLeftOut { get { return Localized("{=SmithingSuite_Overview_ToggleHintLeftOut}Tick to put this stack back into the plan. To protect a stack permanently, lock it in the inventory."); } }
 
         public static string SectionLeftOut(int count)

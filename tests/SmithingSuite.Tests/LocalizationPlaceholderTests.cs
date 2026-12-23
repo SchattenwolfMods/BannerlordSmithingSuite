@@ -23,7 +23,8 @@ namespace SmithingSuite.Tests
             RegexOptions.Compiled);
 
         private static readonly Regex Piece = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Compiled);
-        private static readonly Regex Placeholder = new Regex("\\{([A-Za-z_][A-Za-z0-9_]*)\\}", RegexOptions.Compiled);
+        private static readonly Regex ContinuedByIdentifier = new Regex("\\G\\s*\\+\\s*[A-Za-z_]", RegexOptions.Compiled);
+        private static readonly Regex Placeholder =new Regex("\\{([A-Za-z_][A-Za-z0-9_]*)\\}", RegexOptions.Compiled);
 
         private static string RepoRoot()
         {
@@ -73,6 +74,52 @@ namespace SmithingSuite.Tests
                     {
                         mismatches.Add(m.Groups["id"].Value + ": code {" + string.Join(",", code)
                             + "} vs xml {" + string.Join(",", xmlNames) + "} in " + Path.GetFileName(file));
+                    }
+                }
+            }
+
+            Assert.True(checkedCount > 20, "Expected to compare many literals, compared " + checkedCount);
+            Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
+        }
+
+        /// <summary>
+        /// With the game language set to English the engine shows the in-code literal, not the XML
+        /// entry (MBTextManager.GetLocalizedText), so both have to carry the same sentence.
+        /// </summary>
+        [Fact]
+        public void EveryKeyedFallbackLiteralEqualsItsEnglishXmlText()
+        {
+            var root = RepoRoot();
+            var english = LoadStrings(Path.Combine(root, "src", "ModuleData", "Languages", "std_smithingsuite_strings.xml"));
+
+            var checkedCount = 0;
+            var mismatches = new List<string>();
+            var sep = Path.DirectorySeparatorChar;
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(sep + "obj" + sep) && !f.Contains(sep + "bin" + sep)))
+            {
+                var source = File.ReadAllText(file);
+                foreach (Match m in KeyedLiteral.Matches(source))
+                {
+                    string xmlValue;
+                    if (!english.TryGetValue(m.Groups["id"].Value, out xmlValue))
+                    {
+                        continue;
+                    }
+
+                    // "{=Id}text" + SomeConstant: the sentence is completed elsewhere, nothing to compare here.
+                    if (ContinuedByIdentifier.Match(source, m.Index + m.Length).Success)
+                    {
+                        continue;
+                    }
+
+                    var fallback = Regex.Unescape(m.Groups["first"].Value
+                        + string.Concat(Piece.Matches(m.Groups["rest"].Value).Cast<Match>().Select(p => p.Groups[1].Value)));
+                    checkedCount++;
+                    if (!string.Equals(fallback, xmlValue, StringComparison.Ordinal))
+                    {
+                        mismatches.Add(m.Groups["id"].Value + " in " + Path.GetFileName(file)
+                            + Environment.NewLine + "  code: " + fallback + Environment.NewLine + "  xml:  " + xmlValue);
                     }
                 }
             }

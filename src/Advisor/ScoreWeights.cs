@@ -2,7 +2,8 @@ namespace SmithingSuite.Advisor
 {
     /// <summary>
     /// Weights that turn <see cref="WeaponScore"/>'s named combat axes into a single
-    /// <see cref="WeaponScore.CombatTotal"/> for ranking. These are an OPINION, not truth: no
+    /// <see cref="WeaponScore.CombatTotal"/> for ranking. Each applies to the axis's share of its
+    /// <see cref="ScoreReference"/>, never to the raw number. These are an OPINION, not truth: no
     /// public source quantifies a speed-vs-damage (or speed-vs-reach) trade-off for Bannerlord's
     /// combat (see SPEC-SLICE4-5.md, "Honest limitation, carried from research"). Effective damage
     /// itself is engine-verified via <see cref="ArmourModel"/>; only the BLEND between it, speed,

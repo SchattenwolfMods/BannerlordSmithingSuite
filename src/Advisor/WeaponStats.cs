@@ -47,5 +47,15 @@ namespace SmithingSuite.Advisor
             Tier = tier;
             Value = value;
         }
+
+        /// <summary>
+        /// The damage type behind <see cref="ThrustDamage"/>, or null when there is no such attack. On a
+        /// thrown weapon that number is the missile damage, and most throwing-axe blades define no thrust
+        /// type; the game's own stat bars then show the missile damage with the swing type.
+        /// </summary>
+        public static DamageKind? ThrustKind(DamageKind? thrust, DamageKind? swing, bool isThrown)
+        {
+            return thrust ?? (isThrown ? swing : null);
+        }
     }
 }

@@ -55,6 +55,9 @@ namespace SmithingSuite.UI
         // would hide a genuinely different failure an hour later.
         private readonly SeenMessages _loggedFailures = new SeenMessages();
 
+        // Per screen, so the tooltip and the suggestion rate against the same numbers.
+        private readonly EngineScoreReference _references = new EngineScoreReference();
+
         // Separate one-shot flags per message (not a single shared bool): OnRefresh can fire every
         // frame, and the "not yet ready" case legitimately happens on the very first tick or two
         // before Crafting.GetCurrentCraftedItemObject() has a real design to return - it must log
@@ -447,6 +450,9 @@ namespace SmithingSuite.UI
                 return new SuggestDecision(SuggestOutcome.NoPartsForUsage, missingSlots: usage.MissingSlots, usageId: usageId);
             }
 
+            // Before the clock starts: measuring a weapon class the first time is not part of the search.
+            ScoreReference reference = _references.For(usageId, crafting.GetCurrentCraftedItemObject());
+
             // The wall-clock guard (see ExecuteSuggestBest): owned here, not by
             // DesignOptimizer, so the optimizer stays a deterministic, engine-free, unit-tested
             // pure search and this UI-thread caller alone carries the timing dependency. Clamped
@@ -457,7 +463,7 @@ namespace SmithingSuite.UI
             var searchClock = Stopwatch.StartNew();
             int timeBudgetMs = Math.Max(0, SmithingSuiteConfig.AdvisorTimeBudgetMs);
             int evaluationBudget = SmithingSuiteConfig.AdvisorEvaluationBudget;
-            var options = new OptimizerOptions(evaluationBudget, context, weights, live.Skill,
+            var options = new OptimizerOptions(evaluationBudget, context, weights, reference, live.Skill,
                 shouldAbort: () => searchClock.ElapsedMilliseconds > timeBudgetMs);
             var optimizer = new DesignOptimizer(new EngineDesignEvaluator(usageId, EngineDesignEvaluator.OrderCheck(order)));
             // The search starts from the design on screen, at its real sizes.
@@ -472,6 +478,7 @@ namespace SmithingSuite.UI
                 "best_found", legal ? "yes" : "no",
                 "outcome", decision.Outcome.ToString(),
                 "score", legal ? ProofFormat.Number(result.Score.CombatTotal) : "-",
+                "axes", legal ? AdvisorPresentation.ProofBreakdown(result.Score) : "-",
                 "difficulty", legal ? result.BestDifficulty.ToString() : "-",
                 "skill", live.Skill.ToString(),
                 "evals", result.EvaluationsUsed.ToString(),
@@ -934,7 +941,8 @@ namespace SmithingSuite.UI
 
                 MountedContext context = CurrentContext();
                 ScoreWeights weights = ScoreWeights.ForContext(context);
-                WeaponScore score = WeaponScorer.Score(stats, context, weights);
+                WeaponScore score = WeaponScorer.Score(stats, context, weights,
+                    _references.For(live.UsageId, crafting.GetCurrentCraftedItemObject()));
 
                 // Commit only now that a score was actually computed - see the comment on the
                 // stats == null branch above for why an early-out must never reach this line.
@@ -945,7 +953,9 @@ namespace SmithingSuite.UI
                     ProofLog.Event("ADVISOR", "action", "rate", "template", live.TemplateId,
                         "blade", live.Blade.ToString(), "guard", live.Guard.ToString(),
                         "handle", live.Handle.ToString(), "pommel", live.Pommel.ToString(),
-                        "skill", live.Skill.ToString(), "usage", live.UsageId ?? "-");
+                        "skill", live.Skill.ToString(), "usage", live.UsageId ?? "-",
+                        "score", ProofFormat.Number(score.CombatTotal),
+                        "axes", AdvisorPresentation.ProofBreakdown(score));
                 }
 
                 if (!_hasLoggedFirstSuccess)

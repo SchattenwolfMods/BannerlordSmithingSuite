@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Smelting protection is adjustable: new options **Protect from smelting by quality** (Fine / Masterwork / Legendary
   / none) and **Keep my own crafted weapons** (on). The quality default is now **Masterwork** (before: Fine), so
   Fine weapons are smelted unless you set it back. Smelting cannot be undone.
+- Crafting advisor: **Suggest Best** no longer prefers fast, weak weapons. Damage, speed, reach and handling are now each
+  rated against strong weapons of the same class before your weights apply, so the combat score has a new scale (about
+  100 = as strong as the best of the class).
+- Crafting advisor: throwing axes are rated with their damage, which counted as 0 for most of their heads.
 - Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
   waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
   Switching smithing on from that menu always starts with smelting off.

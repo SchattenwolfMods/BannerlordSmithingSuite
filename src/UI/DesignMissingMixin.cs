@@ -226,6 +226,7 @@ namespace SmithingSuite.UI
             // Nothing missing: done, no smith is read (the common case).
             var key = new System.Text.StringBuilder();
             key.Append(SmithingSuiteConfig.CharcoalReserve);
+            key.Append('|').Append(SmithingSuiteConfig.HardwoodReserve).Append('|').Append(SmithingSuiteConfig.OreReserve);
             for (int material = 0; material < MaterialNames.Count; material++)
             {
                 key.Append('|').Append(stock.Get(material)).Append(':').Append(cost.Get(material));
@@ -349,6 +350,11 @@ namespace SmithingSuite.UI
                 hint += " " + new TextObject("{=SmithingSuite_DesignMissing_HintReserve}Uses {USED} of your {RESERVE} reserve charcoal.", null)
                     .SetTextVariable("USED", plan.ReserveUsed)
                     .SetTextVariable("RESERVE", plan.Reserve).ToString();
+            }
+
+            if (SmithingSuiteConfig.HardwoodReserve > 0 || SmithingSuiteConfig.OreReserve > 0)
+            {
+                hint += " " + Localized("{=SmithingSuite_DesignMissing_HintIgnored}The Hardwood Reserve and Ore Reserve options do not apply to this button.");
             }
 
             return hint;

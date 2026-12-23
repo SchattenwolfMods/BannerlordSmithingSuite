@@ -274,6 +274,7 @@
     <string id="SmithingSuite_DesignMissing_Button" text="Fehlendes veredeln" />
     <string id="SmithingSuite_DesignMissing_Hint" text="Veredelt genau das, was diesem Entwurf fehlt, mit der Ausdauer deiner Schmiede." />
     <string id="SmithingSuite_DesignMissing_HintReserve" text="Verbraucht {USED} deiner {RESERVE} Holzkohle aus der Reserve." />
+    <string id="SmithingSuite_DesignMissing_HintIgnored" text="Die Mod-Optionen Hartholz-Reserve und Erz-Reserve gelten für diesen Knopf nicht." />
     <string id="SmithingSuite_DesignMissing_DisabledHint" text="Das Fehlende lässt sich nicht veredeln: {WHY}." />
     <string id="SmithingSuite_DesignMissing_ReserveTitle" text="Reserve-Holzkohle verwenden?" />
     <string id="SmithingSuite_DesignMissing_ReserveText" text="Das Veredeln des Fehlenden verbraucht {USED} deiner {RESERVE} Holzkohle aus der Reserve (du hast {HAVE}). Fortfahren?" />

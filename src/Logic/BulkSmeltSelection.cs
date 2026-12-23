@@ -42,6 +42,15 @@ namespace SmithingSuite.Logic
     /// </summary>
     public static class BulkSmeltSelection
     {
+        /// <summary>
+        /// Whether the player marked the stack to keep: locked in the inventory, or unticked in the Smithy overview
+        /// (<paramref name="leftOut"/>, stack keys). Bulk and hold Enter treat both as locked.
+        /// </summary>
+        public static bool IsKeptByPlayer(bool isLocked, string stackKey, ICollection<string> leftOut)
+        {
+            return isLocked || (leftOut != null && leftOut.Contains(stackKey));
+        }
+
         /// <summary>Eligible stacks of the item kind, in list order.</summary>
         public static List<BulkSmeltStack> Eligible(IEnumerable<BulkSmeltStack> stacks, string itemId)
         {

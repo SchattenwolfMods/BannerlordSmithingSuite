@@ -35,7 +35,7 @@
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Gestoppt: {RESERVE} Holzkohle bleiben erhalten (Mod-Option Holzkohle-Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Gestoppt: {RESERVE} Hartholz bleiben erhalten (Mod-Option Hartholz-Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Gestoppt: {RESERVE} Eisenerz bleiben erhalten (Mod-Option Erz-Reserve)." />
-    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist geschützt (gesperrt, selbst geschmiedet, nicht im Handel erhältlich, Qualität Fein oder besser oder ab dem maximalen Einschmelzwert). Ein normaler Klick schmilzt ihn weiterhin ein." />
+    <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist geschützt (gesperrt, in der Übersicht abgewählt, selbst geschmiedet, nicht im Handel erhältlich, Qualität Fein oder besser oder ab dem maximalen Einschmelzwert). Ein normaler Klick schmilzt ihn weiterhin ein." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Wiederholt schmieden" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben?" />
     <string id="SmithingSuite_Hold_Again" text="Halte die Eingabetaste erneut gedrückt, um zu wiederholen." />

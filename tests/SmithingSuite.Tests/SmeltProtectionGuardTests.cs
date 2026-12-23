@@ -18,6 +18,13 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void BulkStacksKeepWhatIsUntickedInTheOverview()
+        {
+            Assert.Contains("BulkSmeltSelection.IsKeptByPlayer(item.IsLocked, key, SmithingSession.ExcludedStacks)",
+                Source("UI", "BulkActionMixin.cs"));
+        }
+
+        [Fact]
         public void TheOverviewNamesEveryBlockReason()
         {
             string source = Source("UI", "Overview", "OverviewTextRenderer.cs");

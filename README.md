@@ -64,7 +64,7 @@ command methods lacked `[DataSourceMethod]`.
 **Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
 click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon and
-follows the protection rules of automatic smithing: it never takes locked weapons, weapons you smithed yourself, weapons merchants do not sell, Fine or
+follows the protection rules of automatic smithing: it never takes locked weapons, weapons unticked in the Smithy overview, weapons you smithed yourself, weapons merchants do not sell, Fine or
 better ones, or ones worth Max Smelt Value or more (with such a weapon selected it does nothing; a plain click still
 smelts it). It asks once per game session before the first bulk smelt; refining asks
 nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint.

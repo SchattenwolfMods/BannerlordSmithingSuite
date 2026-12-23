@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Bannerlord.UIExtenderEx.ViewModels;
 using Helpers;
@@ -11,6 +12,7 @@ using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Localization;
 using TaleWorlds.ObjectSystem;
@@ -21,11 +23,9 @@ using TestRig.Harness.Logic;
 namespace SmithingSuite.Scenarios
 {
     /// <summary>
-    /// Proves the advisor popup in German and takes ONE screenshot of it (<c>advisor-popup-de</c>). Runs in its own
-    /// small suite because the main suite is at the rig's screenshot cap. The active text language is switched to
-    /// "Deutsch" BEFORE the crafting screen is opened (texts and number formats are resolved when the advisor is
-    /// built), the popup is opened with a real click, checked against the German strings and closed with the footer
-    /// button; the original language is restored in finally.
+    /// Proves the advisor's tooltips in German and takes a screenshot of the suggest tooltip (<c>advisor-tooltip-de</c>), then
+    /// one per language at 32:9. Runs in its own small suite because the main suite is at the rig's screenshot cap. The active
+    /// text language is switched to "Deutsch" BEFORE the crafting screen is opened; the original language is restored in finally.
     /// </summary>
     public sealed class AdvisorDeScenario : IScenario
     {
@@ -35,12 +35,11 @@ namespace SmithingSuite.Scenarios
         private const int WaitTicks = 180;
         private const int CleanupLoopCap = 5;
 
-        // src/ModuleData/Languages/DE/std_smithingsuite_strings_de.xml: SmithingSuite_Advisor_Close (line 30).
-        private const string GermanClose = "Schlie\u00DFen";
-        // Same file, SmithingSuite_Advisor_Title (line 22); English literal is "Crafting Advisor".
-        private const string GermanTitle = "Schmiedeberater";
-        private const string EnglishTitle = "Crafting Advisor";
-        // Same file, SmithingSuite_Advisor_GoldAmount (line 31) is "{GOLD} Gold".
+        // src/ModuleData/Languages/DE/std_smithingsuite_strings_de.xml: SmithingSuite_Advisor_SuggestBest, _OnFootTitle, _MountedTitle.
+        private const string GermanSuggestTitle = "Bestes vorschlagen";
+        private const string GermanOnFootTitle = "Kampf zu Fu\u00DF";
+        private const string GermanMountedTitle = "Kampf zu Pferd";
+        // Same file, SmithingSuite_Advisor_GoldAmount is "{GOLD} Gold".
         private const string GermanGoldSuffix = " Gold";
 
         public string Id => "smithing.advisor-de";
@@ -100,7 +99,7 @@ namespace SmithingSuite.Scenarios
                     yield return ScenarioStep.Ticks(1);
                     craftingVm = AdvisorApplyScenario.DataSource(ScreenManager.TopScreen);
                     mixin = craftingVm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(craftingVm.WeaponDesign);
-                    if (mixin != null && mixin.AdvisorAxes.Count == 0)
+                    if (mixin != null && mixin.LastScore == null)
                     {
                         mixin = null; // advisor data not scored yet
                     }
@@ -114,89 +113,35 @@ namespace SmithingSuite.Scenarios
                     yield break;
                 }
 
-                var opened = new ClickResult();
-                foreach (ScenarioStep step in CraftingEntry.Press(root, "SmithingSuiteAdvisorButton", true, opened))
-                {
-                    yield return step;
-                }
-                for (int tick = 0; tick < WaitTicks && !mixin.AdvisorIsPopupOpen; tick++)
-                {
-                    yield return ScenarioStep.Ticks(1);
-                }
-
                 yield return ScenarioStep.Ticks(3);
-                Widget popup = root.FindChild("SmithingSuiteAdvisorPopup", true);
-                ctx.Check("popup.present", opened.Clicked && mixin.AdvisorIsPopupOpen && popup != null && popup.IsVisible,
-                    "popup open and visible after clicking the trigger button", "open " + mixin.AdvisorIsPopupOpen + ", " + opened.Note);
+                List<TooltipProperty> suggestTooltip = Rows(mixin.AdvisorSuggestHint);
+                string title = suggestTooltip.Count == 0 ? null : suggestTooltip[0].ValueLabel;
+                ctx.Check("de.suggest-title", string.Equals(title, GermanSuggestTitle, StringComparison.Ordinal),
+                    "the suggest tooltip's title is '" + GermanSuggestTitle + "'", "'" + title + "'");
+                string contextTitle = Rows(mixin.AdvisorContextHint).FirstOrDefault()?.ValueLabel;
+                string expectedContext = mixin.AdvisorIsMounted ? GermanMountedTitle : GermanOnFootTitle;
+                ctx.Check("de.context-title", string.Equals(contextTitle, expectedContext, StringComparison.Ordinal),
+                    "the context tooltip's title is '" + expectedContext + "'", "'" + contextTitle + "'");
 
-                string closeText = mixin.AdvisorFooterCloseText;
-                ctx.Check("de.close-text", string.Equals(closeText, GermanClose, StringComparison.Ordinal),
-                    "footer close button text is '" + GermanClose + "'", "'" + closeText + "'");
-
-                string title = mixin.AdvisorTitleText;
-                ctx.Check("de.title-differs-from-english", string.Equals(title, GermanTitle, StringComparison.Ordinal)
-                    && !string.Equals(title, EnglishTitle, StringComparison.Ordinal),
-                    "popup title is '" + GermanTitle + "', not the English '" + EnglishTitle + "'", "'" + title + "'");
-
-                // WeaponScorer lists SaleValue as the last axis.
-                AdvisorAxisItemVM saleRow = mixin.AdvisorAxes.LastOrDefault();
-                string sale = saleRow == null ? null : saleRow.ValueText;
-                string number = sale != null && sale.EndsWith(GermanGoldSuffix, StringComparison.Ordinal)
-                    ? sale.Substring(0, sale.Length - GermanGoldSuffix.Length) : null;
                 // Whole digits with the German unit, never "," and never a trailing ".0". The "." thousands separator is
                 // only reached for values of 1000 or more, so this check claims the unit and the whole-number format, not
                 // the grouping (AdvisorNumberFormatTests covers the grouping per culture).
-                bool wholeWithUnit = number != null && Regex.IsMatch(number, @"^\d{1,3}(\.\d{3})*$");
-                ctx.Check("de.sale-value-gold-unit", wholeWithUnit,
-                    "sale value text is '<whole number> Gold' (no ',' and no trailing '.0')",
-                    sale == null ? "no axis rows" : "'" + sale + "'");
+                string sale = suggestTooltip.Select(p => p.ValueLabel).FirstOrDefault(v => v != null && v.EndsWith(GermanGoldSuffix, StringComparison.Ordinal));
+                string number = sale?.Substring(0, sale.Length - GermanGoldSuffix.Length);
+                ctx.Check("de.sale-value-gold-unit", number != null && Regex.IsMatch(number, @"^\d{1,3}(\.\d{3})*$"),
+                    "the sale value is '<whole number> Gold' (no ',' and no trailing '.0')",
+                    sale == null ? "no such row" : "'" + sale + "'");
 
-                // The two long texts of the explanation slot, in German: first the suggestion, then the effective-damage
-                // reason. Suggest Best spends nothing.
-                var suggested = new ClickResult();
-                foreach (ScenarioStep step in CraftingEntry.Press(root, "AdvisorSuggestButton", true, suggested))
-                {
-                    yield return step;
-                }
-                yield return ScenarioStep.Ticks(3);
-                for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
-                {
-                    yield return ScenarioStep.Ticks(1);
-                }
-                ctx.Check("de.suggestion", suggested.Clicked && mixin.LastSuggestion != null && mixin.LastSuggestion.Pieces.Count > 0,
-                    "Suggest Best clicked and a suggestion with pieces shown",
-                    suggested.Note + ", '" + mixin.AdvisorExplanationText + "'");
-                yield return ScenarioStep.Ticks(3);
-                GeometryChecks.CheckAdvisorTextInSlot(ctx, "geometry.advisor-text-de", root);
-
-                // Same reason as in AdvisorApplyScenario: the forge scene behind the popup appears late (T-0715).
+                // Same reason as in AdvisorApplyScenario: the forge scene appears late (T-0715).
                 yield return ScenarioStep.Ticks(WaitTicks);
-                foreach (ScenarioStep step in ctx.Screenshot("advisor-suggestion-de"))
-                {
-                    yield return step;
-                }
-
-                // Effective Damage is the first axis. The hover is raised on the row's view model, so no mouse is needed.
-                AdvisorAxisItemVM damageRow = mixin.AdvisorAxes.FirstOrDefault();
-                damageRow?.Hint.ExecuteBeginHint();
+                // The hover is raised on the hint's view model, so no mouse is needed.
+                mixin.AdvisorSuggestHint.ExecuteBeginHint();
                 yield return ScenarioStep.Ticks(10);
-                ctx.Check("de.damage-reason", damageRow != null && !string.IsNullOrEmpty(damageRow.Reason),
-                    "the Effective Damage row has a reason for its hover hint", "'" + damageRow?.Reason + "'");
-                foreach (ScenarioStep step in ctx.Screenshot("advisor-popup-de"))
+                foreach (ScenarioStep step in ctx.Screenshot("advisor-tooltip-de"))
                 {
                     yield return step;
                 }
-                damageRow?.Hint.ExecuteEndHint();
-
-                var footerClosed = new ClickResult();
-                foreach (ScenarioStep step in CraftingEntry.Press(root, "AdvisorFooterCloseButton", true, footerClosed))
-                {
-                    yield return step;
-                }
-                yield return ScenarioStep.Ticks(2);
-                ctx.Check("close.footer-button", footerClosed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible,
-                    "popup hidden after clicking AdvisorFooterCloseButton",
-                    "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
+                mixin.AdvisorSuggestHint.ExecuteEndHint();
 
                 craftingVm.ExecuteCancel();
                 foreach (ScenarioStep step in WaitForMap())
@@ -255,6 +200,19 @@ namespace SmithingSuite.Scenarios
             }
         }
 
+        /// <summary>The rows a hover would show (the hint keeps its delegate private).</summary>
+        private static List<TooltipProperty> Rows(BasicTooltipViewModel hint)
+        {
+            FieldInfo field = typeof(BasicTooltipViewModel).GetField("_tooltipProperties", BindingFlags.Instance | BindingFlags.NonPublic);
+            var rows = field == null ? null : field.GetValue(hint) as Func<List<TooltipProperty>>;
+            if (rows == null)
+            {
+                throw new InvalidOperationException("BasicTooltipViewModel._tooltipProperties not found or empty");
+            }
+
+            return rows();
+        }
+
         private static IEnumerable<ScenarioStep> WaitForMap()
         {
             for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is TaleWorlds.CampaignSystem.GameState.MapState); tick++)
@@ -263,7 +221,7 @@ namespace SmithingSuite.Scenarios
             }
         }
 
-        /// <summary>Opens the advisor on a suggestion, checks it stays inside its frame and takes one screenshot.</summary>
+        /// <summary>Opens the crafting screen, checks place and hit test of the advisor buttons and takes one screenshot with the suggest tooltip.</summary>
         private static IEnumerable<ScenarioStep> Shoot32x9(IScenarioContext ctx, CraftingTemplate template, string tag)
         {
             CraftingHelper.OpenCrafting(template);
@@ -274,7 +232,7 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(1);
                 craftingVm = AdvisorApplyScenario.DataSource(ScreenManager.TopScreen);
                 mixin = craftingVm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(craftingVm.WeaponDesign);
-                if (mixin != null && mixin.AdvisorAxes.Count == 0)
+                if (mixin != null && mixin.LastScore == null)
                 {
                     mixin = null;
                 }
@@ -287,28 +245,19 @@ namespace SmithingSuite.Scenarios
                 yield break;
             }
 
-            foreach (string button in new[] { "SmithingSuiteAdvisorButton", "AdvisorSuggestButton" })
-            {
-                var click = new ClickResult();
-                foreach (ScenarioStep step in CraftingEntry.Press(root, button, true, click))
-                {
-                    yield return step;
-                }
-
-                yield return ScenarioStep.Ticks(3);
-                ctx.Check("32x9." + button + "-" + tag, click.Clicked, button + " clicked", click.Note);
-            }
-
             yield return ScenarioStep.Ticks(WaitTicks);
-            GeometryChecks.CheckInside(ctx, "geometry.advisor-32x9-" + tag, root.FindChild("AdvisorPopupContainer", true));
-            GeometryChecks.CheckAdvisorClearOfNative(ctx, "geometry.advisor-clear-32x9-" + tag, root);
-            GeometryChecks.CheckAdvisorTextInSlot(ctx, "geometry.advisor-text-32x9-" + tag, root);
+            GeometryChecks.CheckInside(ctx, "geometry.advisor-32x9-" + tag, root.FindChild(GeometryChecks.AdvisorPlateId, true));
+            GeometryChecks.CheckAdvisorButtons(ctx, "geometry.advisor-32x9-" + tag, root);
+            GeometryChecks.CheckHit(ctx, "32x9.suggest-hit-" + tag, root.FindChild(GeometryChecks.AdvisorSuggestId, true));
+            GeometryChecks.CheckHit(ctx, "32x9.context-hit-" + tag, root.FindChild(GeometryChecks.AdvisorContextId, true));
+            mixin.AdvisorSuggestHint.ExecuteBeginHint();
+            yield return ScenarioStep.Ticks(10);
             foreach (ScenarioStep step in ctx.Screenshot("advisor-32x9-" + tag))
             {
                 yield return step;
             }
 
-            mixin.ExecuteCloseAdvisorFooter();
+            mixin.AdvisorSuggestHint.ExecuteEndHint();
             craftingVm.ExecuteCancel();
             foreach (ScenarioStep step in WaitForMap())
             {

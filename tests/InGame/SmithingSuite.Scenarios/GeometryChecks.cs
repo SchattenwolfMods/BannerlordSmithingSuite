@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TestRig.Harness.Fixtures;
 using TestRig.Harness.Logic;
 
 namespace SmithingSuite.Scenarios
@@ -17,6 +18,12 @@ namespace SmithingSuite.Scenarios
         public const float Tolerance = 1f;
 
         private const int ReportLimit = 5;
+
+        // src/UI/Prefabs/AdvisorButtons.xml
+        public const string AdvisorPlateId = "SmithingSuiteAdvisorPanel";
+        public const string AdvisorSuggestWrapperId = "SmithingSuiteAdvisorSuggestWrapper";
+        public const string AdvisorSuggestId = "SmithingSuiteAdvisorSuggestButton";
+        public const string AdvisorContextId = "SmithingSuiteAdvisorContextButton";
 
         /// <summary>
         /// Every visible descendant of <paramref name="from"/> (default: the panel's own descendants) must lie inside the global
@@ -91,83 +98,58 @@ namespace SmithingSuite.Scenarios
         }
 
         /// <summary>
-        /// One check: the docked advisor panel (T-0739) overlaps none of the native controls the player keeps using.
+        /// Two checks on the advisor's buttons: their plate continues vanilla's part tab box downwards without a gap, and
+        /// neither button overlaps any other visible button of the screen.
         /// <paramref name="root"/> is the crafting screen's root widget or any ancestor of it. A missing widget fails.
         /// </summary>
-        public static void CheckAdvisorClearOfNative(IScenarioContext ctx, string checkId, Widget root)
+        public static void CheckAdvisorButtons(IScenarioContext ctx, string checkId, Widget root)
         {
-            Widget panel = root.FindChild("AdvisorPopupContainer", true);
-            Widget screen = root.FindChild("SmithingSuiteAdvisorDock", true)?.ParentWidget;
-            if (panel == null || screen == null)
+            Widget plate = root.FindChild(AdvisorPlateId, true);
+            Widget box = root.FindChild("ControlButtons", true)?.ParentWidget;
+            if (plate == null || box == null)
             {
-                ctx.Check(checkId, false, "the advisor panel exists", "panel not found");
+                ctx.Check(checkId, false, "the advisor plate and vanilla's part tab box exist",
+                    "plate " + (plate != null) + ", box " + (box != null));
                 return;
             }
 
-            var natives = new Dictionary<string, Widget>
-            {
-                { "RightPanel", screen.FindChild("RightPanel", true) },
-                { "part tabs", Find(screen, w => w.Sprite != null && w.Sprite.Name == "Crafting\\left_panel_crafting") },
-                { "material bar", Enumerable.Range(0, screen.ChildCount).Select(screen.GetChild).FirstOrDefault(w => w is TaleWorlds.GauntletUI.BaseTypes.ListPanel
-                    && w.VerticalAlignment == TaleWorlds.GauntletUI.VerticalAlignment.Bottom && w.MarginRight == 675f && w.MarginBottom == 0f) },
-                { "bottom buttons", screen.FindChild("RightBottomButtons", true) },
-                { "category tabs", screen.FindChild("CategoryParent", true) }
-            };
+            float boxBottom = box.GlobalPosition.Y + box.Size.Y;
+            bool continues = Math.Abs(plate.GlobalPosition.X - box.GlobalPosition.X) <= Tolerance && Math.Abs(plate.Size.X - box.Size.X) <= Tolerance
+                && plate.GlobalPosition.Y < boxBottom && plate.GlobalPosition.Y + plate.Size.Y > boxBottom;
+            ctx.Check(checkId + "-continues-box", continues, "the plate has the box's left edge and width and extends it downwards",
+                "plate " + Rect(plate) + ", box " + Rect(box));
 
             var problems = new List<string>();
-            foreach (KeyValuePair<string, Widget> native in natives)
+            foreach (string id in new[] { AdvisorSuggestId, AdvisorContextId })
             {
-                if (native.Value == null)
+                Widget button = root.FindChild(id, true);
+                if (button == null)
                 {
-                    problems.Add(native.Key + " not found");
+                    problems.Add(id + " missing");
+                    continue;
                 }
-                else if (native.Value.IsVisible && Intersects(panel, native.Value))
-                {
-                    problems.Add(native.Key + " " + Rect(native.Value));
-                }
+
+                problems.AddRange(root.GetAllChildrenRecursive()
+                    .Where(w => w is ButtonWidget && w != button && w.IsRecursivelyVisible() && Intersects(button, w))
+                    .Select(w => id + " " + Rect(button) + " on " + Name(w) + " " + Rect(w)));
             }
 
-            Widget missing = screen.FindChild("SmithingSuiteDesignMissingPanel", true);
-            if (missing != null && missing.IsVisible && Intersects(panel, missing))
-            {
-                problems.Add("design-missing line " + Rect(missing));
-            }
+            ctx.Check(checkId + "-clear-of-buttons", problems.Count == 0, "the advisor buttons overlap no other button",
+                problems.Count == 0 ? "ok" : string.Join("; ", problems.Take(ReportLimit)));
+        }
 
-            ctx.Check(checkId, problems.Count == 0, "advisor panel " + Rect(panel) + " overlaps no native control",
-                problems.Count == 0 ? "ok" : string.Join("; ", problems));
+        /// <summary>One check: a mouse press on the middle of the widget reaches it, by the engine's own hit test.</summary>
+        public static void CheckHit(IScenarioContext ctx, string checkId, Widget target)
+        {
+            Widget hit = target == null ? null : UiClick.HitAt(target, UiClick.PointIn(target));
+            ctx.Check(checkId, target != null && ReferenceEquals(hit, target), "a mouse press on " + (target == null ? "the widget" : Name(target)) + " reaches it",
+                target == null ? "widget missing" : "hit " + UiClick.Describe(hit));
         }
 
         private static bool Intersects(Widget a, Widget b)
         {
             return a.GlobalPosition.X + a.Size.X > b.GlobalPosition.X + Tolerance && b.GlobalPosition.X + b.Size.X > a.GlobalPosition.X + Tolerance
                 && a.GlobalPosition.Y + a.Size.Y > b.GlobalPosition.Y + Tolerance && b.GlobalPosition.Y + b.Size.Y > a.GlobalPosition.Y + Tolerance;
-        }
-
-        private static Widget Find(Widget widget, Func<Widget, bool> match)
-        {
-            if (match(widget))
-            {
-                return widget;
-            }
-
-            for (int i = 0; i < widget.ChildCount; i++)
-            {
-                Widget found = Find(widget.GetChild(i), match);
-                if (found != null)
-                {
-                    return found;
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>The advisor's verdict/suggestion headline and detail line stay inside their fixed-height slot.</summary>
-        public static void CheckAdvisorTextInSlot(IScenarioContext ctx, string checkId, Widget root)
-        {
-            Widget slot = root.FindChild("AdvisorExplanationSlot", true);
-            CheckWithin(ctx, checkId + "-explanation", root.FindChild("AdvisorExplanation", true), slot);
-            CheckWithin(ctx, checkId + "-detail", root.FindChild("AdvisorDetail", true), slot);
         }
 
         private static string Name(Widget w)

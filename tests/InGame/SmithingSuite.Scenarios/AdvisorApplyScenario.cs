@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using Bannerlord.UIExtenderEx.ViewModels;
 using Helpers;
 using SmithingSuite.Advisor;
@@ -28,11 +27,11 @@ using TestRig.Harness.Logic;
 namespace SmithingSuite.Scenarios
 {
     /// <summary>
-    /// SM-7 (SPEC-SLICE8-UI.md AC14, AC15, gate G0): opens the vanilla crafting screen the way the
-    /// game does (<c>CraftingHelper.OpenCrafting</c>), waits for the advisor mixin, opens the advisor
-    /// popup by clicking the trigger button (real widget click, T-0627), checks it shows real piece names and
-    /// "difficulty D / skill S", screenshots it (G0), then clicks Apply and checks the design equals the suggestion and nothing was spent, screenshots that, and
-    /// finally that ONE vanilla Undo brings the previous design back. Setup: the main hero as the
+    /// SM-7 (SPEC-SLICE8-UI.md AC15): opens the vanilla crafting screen the way the
+    /// game does (<c>CraftingHelper.OpenCrafting</c>), waits for the advisor mixin and checks its two buttons under
+    /// Undo/Redo: place, hit test, tooltip. Suggest Best (real widget click, T-0627) sets the found design in one click and
+    /// spends nothing, ONE vanilla Undo brings the previous design back, and the button turns itself off once nothing
+    /// better is found. Setup: the main hero as the
     /// smith with crafting skill 250 (restored afterwards), the sword template with whatever pieces the
     /// save has unlocked (the interface has no public unlock call) - the checks adapt to that set.
     /// </summary>
@@ -42,6 +41,9 @@ namespace SmithingSuite.Scenarios
         private const int SetupSkill = 250;
         private const int WaitTicks = 180;
         private const int CleanupLoopCap = 5;
+
+        // Every click improves the design, so a few searches settle it.
+        private const int MaxSuggestClicks = 8;
 
         public string Id => "smithing.advisor-apply";
 
@@ -65,7 +67,7 @@ namespace SmithingSuite.Scenarios
             // hero's progress inside the level - so the XP is saved and written back afterwards.
             float skillXpBefore = hero.HeroDeveloper.GetSkillXp(DefaultSkills.Crafting);
             Hero activeBefore = behavior.GetActiveCraftingHero();
-            // Proof log: only what this scenario writes counts (CheckProofLog after the popup closed).
+            // Proof log: only what this scenario writes counts (CheckProofLog at the end).
             ModLogTail logTail = ModLogTail.Begin();
             int clickStart = CraftingEntry.Clicks.Count;
             try
@@ -99,7 +101,7 @@ namespace SmithingSuite.Scenarios
                     yield return ScenarioStep.Ticks(1);
                     craftingVm = DataSource(ScreenManager.TopScreen);
                     mixin = craftingVm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(craftingVm.WeaponDesign);
-                    if (mixin != null && mixin.AdvisorAxes.Count == 0)
+                    if (mixin != null && mixin.LastScore == null)
                     {
                         mixin = null; // advisor data not scored yet
                     }
@@ -126,252 +128,105 @@ namespace SmithingSuite.Scenarios
                 }
 
                 Widget root = FindRoot(ScreenManager.TopScreen);
-                ctx.Check("popup.layer", root != null, "Gauntlet layer of the crafting screen found", root != null ? "ok" : "none");
+                ctx.Check("advisor.layer", root != null, "Gauntlet layer of the crafting screen found", root != null ? "ok" : "none");
                 if (root == null)
                 {
                     yield break;
                 }
 
-                // Open the popup by clicking the trigger button (real widget click, never the VM method).
-                var opened = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "SmithingSuiteAdvisorButton", true, opened))
+                yield return ScenarioStep.Ticks(3);
+                Widget plate = root.FindChild(GeometryChecks.AdvisorPlateId, true);
+                Widget wrapper = root.FindChild(GeometryChecks.AdvisorSuggestWrapperId, true);
+                Widget suggestButton = root.FindChild(GeometryChecks.AdvisorSuggestId, true);
+                Widget contextButton = root.FindChild(GeometryChecks.AdvisorContextId, true);
+                bool present = plate != null && plate.IsRecursivelyVisible() && wrapper != null && suggestButton != null && contextButton != null;
+                ctx.Check("advisor.present", present, "the advisor plate is visible and has both buttons",
+                    "plate " + (plate == null ? "missing" : plate.IsRecursivelyVisible().ToString()) + ", wrapper " + (wrapper != null)
+                        + ", suggest " + (suggestButton != null) + ", context " + (contextButton != null));
+                if (!present)
                 {
-                    yield return step;
-                }
-                for (int tick = 0; tick < WaitTicks && !mixin.AdvisorIsPopupOpen; tick++)
-                {
-                    yield return ScenarioStep.Ticks(1);
+                    yield break;
                 }
 
-                yield return ScenarioStep.Ticks(3);
-                ctx.Check("popup.trigger-click", opened.Clicked, "trigger button SmithingSuiteAdvisorButton found visible and clicked", opened.Note);
-                Widget popup = root.FindChild("SmithingSuiteAdvisorPopup", true);
-                Widget applyButton = root.FindChild("AdvisorApplyButton", true);
-                ctx.Check("popup.present", mixin.AdvisorIsPopupOpen && popup != null && popup.IsVisible,
-                    "popup widget exists and is visible after clicking the trigger button",
-                    "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
-                ctx.Check("popup.apply-disabled-without-suggestion", applyButton != null && !applyButton.IsEnabled && mixin.ApplyState == ApplyAvailability.NoSuggestion,
-                    "Apply button exists and is disabled before any suggestion",
-                    "button " + (applyButton == null ? "missing" : applyButton.IsEnabled.ToString()) + ", state " + mixin.ApplyState);
+                ctx.Check("advisor.enabled-before-search", suggestButton.IsEnabled && mixin.AdvisorCanSuggest, "Suggest Best is on before any search",
+                    "button " + suggestButton.IsEnabled + ", state " + mixin.AdvisorCanSuggest);
+                GeometryChecks.CheckInside(ctx, "geometry.advisor-inside", plate);
+                GeometryChecks.CheckAdvisorButtons(ctx, "geometry.advisor", root);
+                GeometryChecks.CheckHit(ctx, "advisor.suggest-hit", suggestButton);
+                GeometryChecks.CheckHit(ctx, "advisor.context-hit", contextButton);
 
                 // The mounted/foot toggle: a real click flips the context, a second one flips it back.
                 bool mountedBefore = mixin.AdvisorIsMounted;
                 var toggled = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorContextButton", true, toggled))
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorContextId, true, toggled))
                 {
                     yield return step;
                 }
                 yield return ScenarioStep.Ticks(3);
                 bool mountedFlipped = mixin.AdvisorIsMounted != mountedBefore;
                 var toggledBack = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorContextButton", true, toggledBack))
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorContextId, true, toggledBack))
                 {
                     yield return step;
                 }
                 yield return ScenarioStep.Ticks(3);
                 ctx.Check("toggle.click-flips-context", toggled.Clicked && mountedFlipped && toggledBack.Clicked && mixin.AdvisorIsMounted == mountedBefore,
-                    "clicking AdvisorContextButton flips the mounted context, a second click restores it",
+                    "clicking the context button flips the mounted context, a second click restores it",
                     "before " + mountedBefore + ", flipped " + mountedFlipped + ", after " + mixin.AdvisorIsMounted + "; " + toggled.Note + " / " + toggledBack.Note);
 
                 // T-0620: a size-only change (vanilla's slider property) must re-rate the design; the blade stays at
                 // +10 so the suggest line's seed has to carry 110 (checked in CheckProofLog).
-                string axesAtDefaultSize = AxesOf(mixin);
+                string rowsAtDefaultSize = RowsOf(mixin);
                 design.BladeSize = 10;
                 yield return ScenarioStep.Ticks(3);
-                ctx.Check("size.slider-rerates", AxesOf(mixin) != axesAtDefaultSize, "advisor axis values change after a blade size change",
-                    "before " + axesAtDefaultSize + " / after " + AxesOf(mixin));
+                ctx.Check("size.slider-rerates", RowsOf(mixin) != rowsAtDefaultSize, "the tooltip values change after a blade size change",
+                    "before " + rowsAtDefaultSize + " / after " + RowsOf(mixin));
 
-                // The suggestion: runs the optimizer on the real engine, may take a moment.
+                // The forge scene and weapon preview appear some time after the screen opens;
+                // without this wait the screenshot shows a black background (T-0715).
+                yield return ScenarioStep.Ticks(WaitTicks);
+                mixin.AdvisorSuggestHint.ExecuteBeginHint();
+                yield return ScenarioStep.Ticks(10);
+                foreach (ScenarioStep step in ctx.Screenshot("advisor-tooltip"))
+                {
+                    yield return step;
+                }
+                mixin.AdvisorSuggestHint.ExecuteEndHint();
+                yield return ScenarioStep.Ticks(2);
+
+                // One click: search on the real engine, then set the found design.
+                string designBefore = DesignOf(crafting);
+                string spentBefore = Spent(hero, behavior);
+                string rowsBefore = RowsOf(mixin);
                 var suggested = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, suggested))
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, suggested))
                 {
                     yield return step;
                 }
                 yield return ScenarioStep.Ticks(3);
-                ctx.Check("suggest.click", suggested.Clicked, "AdvisorSuggestButton found, enabled and clicked", suggested.Note);
-                for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
-                {
-                    yield return ScenarioStep.Ticks(1);
-                }
-
-                DesignCandidate suggestion = mixin.LastSuggestion;
-                ctx.Check("suggest.legal", suggestion != null && suggestion.Pieces.Count > 0, "Suggest Best produced a legal suggestion",
-                    suggestion == null ? "none: " + mixin.AdvisorExplanationText : suggestion.Pieces.Count + " pieces");
-                if (suggestion == null || suggestion.Pieces.Count == 0)
+                ctx.Check("suggest.click", suggested.Clicked, "Suggest Best found, enabled and clicked", suggested.Note);
+                SuggestDecision decision = mixin.LastDecision;
+                ctx.Check("suggest.found", decision != null && decision.Outcome == SuggestOutcome.Found && decision.Operations.Count > 0,
+                    "Suggest Best found a better design", Describe(decision));
+                if (decision == null || decision.Outcome != SuggestOutcome.Found || decision.Operations.Count == 0)
                 {
                     yield break;
                 }
 
-                // AC14: real names and "difficulty D / skill S".
-                string text = mixin.AdvisorExplanationText + " " + mixin.AdvisorDetailText;
-                Match m = Regex.Match(text, @"difficulty (\d+) / skill (\d+)");
-                ctx.Check("ac14.difficulty-skill", m.Success && int.Parse(m.Groups[2].Value) == SetupSkill && int.Parse(m.Groups[1].Value) <= SetupSkill,
-                    "text has 'difficulty D / skill " + SetupSkill + "' with D <= skill", m.Success ? m.Value : "no match in: " + text);
-                var namesMissing = new List<string>();
-                var namesAreIds = new List<string>();
-                foreach (DesignPiece piece in suggestion.Pieces)
-                {
-                    string name = NameOf(design, piece);
-                    if (string.IsNullOrWhiteSpace(name) || !text.Contains(name))
-                    {
-                        namesMissing.Add(piece.PieceId + " (" + name + ")");
-                    }
-
-                    if (name == piece.PieceId)
-                    {
-                        namesAreIds.Add(piece.PieceId);
-                    }
-                }
-
-                ctx.Check("ac14.piece-names", namesMissing.Count == 0, "suggestion text contains the player-facing name of every piece",
-                    namesMissing.Count == 0 ? "ok" : "missing: " + string.Join(", ", namesMissing));
-                ctx.Check("ac14.names-not-ids", namesAreIds.Count == 0, "no piece is shown by its raw id",
-                    namesAreIds.Count == 0 ? "ok" : "ids shown: " + string.Join(", ", namesAreIds));
-
-                // The current design must differ from the suggestion, else Apply proves nothing: nudge
-                // the blade size with vanilla's own slider property (this also leaves the design
-                // unrecorded in vanilla's history - the case Apply's Undo guard exists for).
-                if (mixin.ApplyState == ApplyAvailability.AlreadyCurrent)
-                {
-                    DesignPiece blade = suggestion.Pieces.FirstOrDefault(p => p.PieceType == 0);
-                    design.BladeSize = blade != null && blade.ScalePercentage >= 105 ? -10 : 10;
-                    yield return ScenarioStep.Ticks(2);
-
-                    // The nudge discards the suggestion (the panel is non-modal): ask again for the new design.
-                    foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, new ClickResult()))
-                    {
-                        yield return step;
-                    }
-                    for (int tick = 0; tick < WaitTicks && (tick < 3 || mixin.AdvisorIsBusy); tick++)
-                    {
-                        yield return ScenarioStep.Ticks(1);
-                    }
-                    ctx.Check("apply.suggest-again-after-nudge", mixin.LastSuggestion != null, "the second Suggest after the nudge produced a suggestion",
-                        mixin.LastSuggestion == null ? "none: " + mixin.AdvisorExplanationText : "ok");
-                    suggestion = mixin.LastSuggestion ?? suggestion;
-                }
-
-                ctx.Check("apply.available", mixin.ApplyState == ApplyAvailability.Available && applyButton != null && applyButton.IsEnabled,
-                    "Apply is available and the button enabled while the design differs from the suggestion",
-                    "state " + mixin.ApplyState + ", button " + (applyButton == null ? "missing" : applyButton.IsEnabled.ToString()));
-                // Layout, not just data: every action button must lie inside the popup's content frame
-                // (a StretchToParent child inside a CoverChildren row once pushed them below it).
-                Widget frame = root.FindChild("AdvisorPopupContent", true);
-                var misplaced = new List<string>();
-                if (frame == null)
-                {
-                    misplaced.Add("frame AdvisorPopupContent missing");
-                }
-                else
-                {
-                    foreach (string buttonId in new[] { "AdvisorSuggestButton", "AdvisorContextButton", "AdvisorApplyButton" })
-                    {
-                        Widget button = root.FindChild(buttonId, true);
-                        if (button == null)
-                        {
-                            misplaced.Add(buttonId + " missing");
-                        }
-                        else if (button.GlobalPosition.X < frame.GlobalPosition.X
-                            || button.GlobalPosition.Y < frame.GlobalPosition.Y
-                            || button.GlobalPosition.X + button.Size.X > frame.GlobalPosition.X + frame.Size.X + 1f
-                            || button.GlobalPosition.Y + button.Size.Y > frame.GlobalPosition.Y + frame.Size.Y + 1f)
-                        {
-                            misplaced.Add(buttonId + " at y " + (int)button.GlobalPosition.Y + ".." + (int)(button.GlobalPosition.Y + button.Size.Y)
-                                + " vs frame y " + (int)frame.GlobalPosition.Y + ".." + (int)(frame.GlobalPosition.Y + frame.Size.Y));
-                        }
-                    }
-                }
-
-                // Footer Close (UI principle 2): inside the frame and clear of every action button.
-                Widget footerClose = root.FindChild("AdvisorFooterCloseButton", true);
-                var footerProblems = new List<string>();
-                if (footerClose == null || frame == null)
-                {
-                    footerProblems.Add("AdvisorFooterCloseButton or frame missing");
-                }
-                else
-                {
-                    float fTop = footerClose.GlobalPosition.Y;
-                    float fBottom = fTop + footerClose.Size.Y;
-                    if (fTop < frame.GlobalPosition.Y || fBottom > frame.GlobalPosition.Y + frame.Size.Y + 1f)
-                    {
-                        footerProblems.Add("outside frame: y " + (int)fTop + ".." + (int)fBottom);
-                    }
-
-                    foreach (string buttonId in new[] { "AdvisorSuggestButton", "AdvisorContextButton", "AdvisorApplyButton" })
-                    {
-                        Widget other = root.FindChild(buttonId, true);
-                        if (other != null && other.GlobalPosition.Y + other.Size.Y > fTop)
-                        {
-                            footerProblems.Add(buttonId + " bottom " + (int)(other.GlobalPosition.Y + other.Size.Y) + " > footer top " + (int)fTop);
-                        }
-                    }
-                }
-
-                ctx.Check("popup.footer-close-layout", footerProblems.Count == 0,
-                    "AdvisorFooterCloseButton lies inside the frame below Suggest, Context and Apply",
-                    footerProblems.Count == 0 ? "ok" : string.Join("; ", footerProblems));
-                bool valueTextsClean = mixin.AdvisorAxes.Count > 0 && mixin.AdvisorAxes.All(a => !string.IsNullOrEmpty(a.ValueText)
-                    && !a.ValueText.EndsWith(".0", StringComparison.Ordinal) && !a.ValueText.EndsWith(",0", StringComparison.Ordinal));
-                ctx.Check("popup.value-text-no-trailing-zero", valueTextsClean, "axis value texts are non-empty and carry no trailing .0",
-                    AxesOf(mixin));
-                // The sale-value row carries the localized unit ("gold" / "Gold"), derived from the same string the popup uses.
-                // WeaponScorer lists SaleValue as the last axis.
-                var unitText = new TaleWorlds.Localization.TextObject("{=SmithingSuite_Advisor_GoldAmount}{GOLD} gold", null);
-                unitText.SetTextVariable("GOLD", "0");
-                string saleUnit = unitText.ToString().Substring(1);
-                AdvisorAxisItemVM saleRow = mixin.AdvisorAxes.LastOrDefault();
-                ctx.Check("popup.sale-value-unit", saleRow != null && saleUnit.Trim().Length > 0 && saleRow.ValueText.EndsWith(saleUnit, StringComparison.Ordinal),
-                    "the last (sale-value) row text ends with the localized gold unit '" + saleUnit.Trim() + "'",
-                    saleRow == null ? "no axis rows" : "text '" + saleRow.ValueText + "'");
-                ctx.Check("popup.buttons-inside-frame", misplaced.Count == 0,
-                    "Suggest, Context and Apply buttons lie inside the popup content frame",
-                    misplaced.Count == 0 ? "ok" : string.Join("; ", misplaced));
-                GeometryChecks.CheckInside(ctx, "geometry.advisor-popup-inside", root.FindChild("AdvisorPopupContainer", true));
-                GeometryChecks.CheckAdvisorClearOfNative(ctx, "geometry.advisor-clear-of-native", root);
-                // The forge scene and weapon preview behind the popup appear some time after the screen opens;
-                // without this wait the screenshot shows a black background (T-0715).
-                yield return ScenarioStep.Ticks(WaitTicks);
-                foreach (ScenarioStep step in ctx.Screenshot("advisor-popup"))
-                {
-                    yield return step;
-                }
-
-                yield return ScenarioStep.Ticks(2);
-                GeometryChecks.CheckAdvisorTextInSlot(ctx, "geometry.advisor-text", root);
-                string suggestedText = mixin.AdvisorExplanationText;
-                string suggestedDetail = mixin.AdvisorDetailText;
-
-                // AC15: Apply.
-                string designBefore = DesignOf(crafting);
-                string spentBefore = Spent(hero, behavior);
-                string expected = ExpectedDesign(suggestion);
-                ctx.Check("apply.before-differs", designBefore != expected, "design before Apply differs from the suggestion",
-                    designBefore == expected ? "identical: " + designBefore : "before " + designBefore + " / suggestion " + expected);
-
-                string axesBefore = AxesOf(mixin);
-                var applied = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", true, applied))
-                {
-                    yield return step;
-                }
-                yield return ScenarioStep.Ticks(3);
-                ctx.Check("apply.click", applied.Clicked, "Apply button AdvisorApplyButton found, enabled and clicked", applied.Note);
+                string expected = ExpectedDesign(decision);
                 string designAfter = DesignOf(crafting);
-                string axesAfter = AxesOf(mixin);
-                // W4: the axes must follow Apply, including a scale-only change.
-                ctx.Check("apply.axes-refreshed", axesAfter != axesBefore, "advisor axis values changed after Apply",
-                    axesAfter == axesBefore ? "unchanged: " + axesAfter : "before " + axesBefore + " / after " + axesAfter);
-                ctx.Check("ac15.design-equals-suggestion", designAfter == expected, "design pieces and scales equal the suggestion",
-                    "after " + designAfter + " / suggestion " + expected);
+                ctx.Check("suggest.within-skill", decision.Difficulty <= SetupSkill && !decision.NeedsMoreSkill, "the found design is within skill " + SetupSkill,
+                    "difficulty " + decision.Difficulty);
+                ctx.Check("ac15.design-equals-suggestion", designAfter == expected && designAfter != designBefore, "design pieces and scales equal the found design",
+                    "before " + designBefore + " / after " + designAfter + " / found " + expected);
                 ctx.Check("ac15.sliders-match", SlidersMatch(design, crafting), "the size sliders show the applied scales",
                     "sliders " + design.BladeSize + "/" + design.GuardSize + "/" + design.HandleSize + "/" + design.PommelSize);
+                // W4: the values must follow, including a scale-only change.
+                ctx.Check("suggest.values-refreshed", RowsOf(mixin) != rowsBefore, "the tooltip values changed with the design",
+                    "before " + rowsBefore + " / after " + RowsOf(mixin));
                 string spentAfter = Spent(hero, behavior);
-                ctx.Check("ac15.nothing-spent", spentAfter == spentBefore, "gold, materials and smith stamina unchanged by Apply",
+                ctx.Check("ac15.nothing-spent", spentAfter == spentBefore, "gold, materials and smith stamina unchanged",
                     spentAfter == spentBefore ? "identical" : "before " + spentBefore + " / after " + spentAfter);
-                ctx.Check("ac15.apply-disabled-after", mixin.ApplyState == ApplyAvailability.AlreadyCurrent && applyButton != null && !applyButton.IsEnabled,
-                    "Apply is disabled (design equals suggestion) after applying",
-                    "state " + mixin.ApplyState + ", button " + (applyButton == null ? "missing" : applyButton.IsEnabled.ToString()));
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-applied"))
                 {
                     yield return step;
@@ -381,59 +236,41 @@ namespace SmithingSuite.Scenarios
                 design.ExecuteUndo();
                 yield return ScenarioStep.Ticks(3);
                 string designUndone = DesignOf(crafting);
-                ctx.Check("ac15.one-undo-restores", designUndone == designBefore, "one vanilla Undo restores the design from before Apply",
+                ctx.Check("ac15.one-undo-restores", designUndone == designBefore, "one vanilla Undo restores the design from before the click",
                     "after undo " + designUndone + " / before " + designBefore);
-                ctx.Check("ac15.apply-available-again", mixin.ApplyState == ApplyAvailability.Available, "Apply is available again after the Undo",
-                    mixin.ApplyState.ToString());
-                ctx.Check("ac15.suggestion-text-restored", mixin.AdvisorExplanationText == suggestedText && mixin.AdvisorDetailText == suggestedDetail,
-                    "after the Undo the suggestion and its detail line are shown again",
-                    "'" + mixin.AdvisorExplanationText + "' / '" + mixin.AdvisorDetailText + "' vs '" + suggestedText + "' / '" + suggestedDetail + "'");
                 string spentUndone = Spent(hero, behavior);
                 ctx.Check("ac15.undo-spent-nothing", spentUndone == spentBefore, "gold, materials and stamina still unchanged after the Undo",
                     spentUndone == spentBefore ? "identical" : "before " + spentBefore + " / after " + spentUndone);
 
-                // Apply, Apply, Undo: the second Apply is a no-op (AlreadyCurrent) and ONE Undo
-                // still restores the design from before the first Apply.
-                var appliedFirst = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", true, appliedFirst))
+                // Click until nothing better is found: the design stays, the button turns off and still explains itself.
+                string settled = designUndone;
+                for (int click = 0; click < MaxSuggestClicks && suggestButton.IsEnabled; click++)
                 {
-                    yield return step;
+                    settled = DesignOf(crafting);
+                    foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, new ClickResult()))
+                    {
+                        yield return step;
+                    }
+                    yield return ScenarioStep.Ticks(3);
                 }
-                yield return ScenarioStep.Ticks(3);
-                ctx.Check("apply.twice-first-click", appliedFirst.Clicked, "the first Apply click went through", appliedFirst.Note);
-                string designFirst = DesignOf(crafting);
-                Widget applyAfterFirst = root.FindChild("AdvisorApplyButton", true);
-                ctx.Check("apply.twice-button-disabled", applyAfterFirst != null && !applyAfterFirst.IsEnabled,
-                    "AdvisorApplyButton is disabled after the first Apply (the design equals the suggestion)",
-                    applyAfterFirst == null ? "missing" : applyAfterFirst.IsEnabled.ToString());
 
-                // A disabled button is not clickable: the press is recorded as such, nothing is asserted on its result.
-                var appliedSecond = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", false, appliedSecond))
-                {
-                    yield return step;
-                }
-                ctx.Log("second Apply press while disabled (not clickable): " + appliedSecond.Note);
+                ctx.Check("suggest.off-when-nothing-better", mixin.LastDecision.Outcome == SuggestOutcome.NothingBetter && !suggestButton.IsEnabled
+                        && !mixin.AdvisorCanSuggest && DesignOf(crafting) == settled,
+                    "after at most " + MaxSuggestClicks + " clicks nothing better is found: the design stays and the button is off",
+                    Describe(mixin.LastDecision) + ", button " + suggestButton.IsEnabled + ", design " + DesignOf(crafting) + " / " + settled);
+                GeometryChecks.CheckHit(ctx, "suggest.off-still-hovers", wrapper);
 
-                // The VM guard (Apply while AlreadyCurrent is a no-op), exercised once by a direct call: the button cannot reach it.
-                mixin.ExecuteApplySuggestion();
+                // Any change of the design turns it on again.
+                design.BladeSize = design.BladeSize == 5 ? -5 : 5;
                 yield return ScenarioStep.Ticks(3);
-                string designSecond = DesignOf(crafting);
-                ctx.Check("apply.twice-second-is-noop", designFirst == expected && designSecond == designFirst && mixin.ApplyState == ApplyAvailability.AlreadyCurrent,
-                    "first Apply sets the suggestion, the second (VM guard, button disabled, direct call) changes nothing and the state is AlreadyCurrent",
-                    "first " + designFirst + " / second " + designSecond + " / state " + mixin.ApplyState);
-                design.ExecuteUndo();
-                yield return ScenarioStep.Ticks(3);
-                string designTwiceUndone = DesignOf(crafting);
-                ctx.Check("apply.twice-one-undo-restores", designTwiceUndone == designBefore, "one Undo after Apply, Apply restores the design from before the first Apply",
-                    "after undo " + designTwiceUndone + " / before " + designBefore);
+                ctx.Check("suggest.on-after-change", suggestButton.IsEnabled && mixin.AdvisorCanSuggest, "a size change turns Suggest Best on again",
+                    "button " + suggestButton.IsEnabled);
 
-                // K1: a weapon class change makes vanilla build a NEW Crafting object; Apply must write
+                // K1: a weapon class change makes vanilla build a NEW Crafting object; the click must write
                 // into that one, not into the one the advisor saw earlier.
                 Crafting oldCrafting = crafting;
                 string oldDesign = DesignOf(oldCrafting);
                 Crafting newCrafting = null;
-                DesignCandidate classSuggestion = null;
                 var tried = new List<string>();
                 foreach (CraftingTemplate other in CraftingTemplate.All.Where(t => t.StringId != TemplateId).ToList())
                 {
@@ -444,133 +281,45 @@ namespace SmithingSuite.Scenarios
                     design.SelectPrimaryWeaponClass(other);
                     yield return ScenarioStep.Ticks(3);
                     var classSuggested = new ClickResult();
-                    foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, classSuggested))
+                    foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, classSuggested))
                     {
                         yield return step;
                     }
                     yield return ScenarioStep.Ticks(3);
-                    ctx.Check("apply.class-suggest-click", classSuggested.Clicked, "AdvisorSuggestButton clicked after the class change", classSuggested.Note);
-                    for (int tick = 0; tick < WaitTicks && mixin.AdvisorIsBusy; tick++)
-                    {
-                        yield return ScenarioStep.Ticks(1);
-                    }
-
-                    if (mixin.LastSuggestion != null && mixin.LastSuggestion.Pieces.Count > 0 && mixin.LastSuggestion.TemplateId == other.StringId)
+                    ctx.Check("class.suggest-click", classSuggested.Clicked, "Suggest Best clicked after the class change", classSuggested.Note);
+                    if (mixin.LastDecision.Outcome == SuggestOutcome.Found)
                     {
                         newCrafting = state.CraftingLogic;
-                        classSuggestion = mixin.LastSuggestion;
                         break;
                     }
 
-                    tried.Add(other.StringId + " (+" + unlocked + " parts): " + mixin.AdvisorExplanationText);
+                    tried.Add(other.StringId + " (+" + unlocked + " parts): " + Describe(mixin.LastDecision));
                 }
 
-                bool classChanged = newCrafting != null && !ReferenceEquals(newCrafting, oldCrafting)
-                    && newCrafting.CurrentCraftingTemplate.StringId == classSuggestion.TemplateId;
-                ctx.Check("apply.class-change-new-crafting", classChanged, "switching the weapon class gives a new Crafting object and a legal suggestion for it",
-                    newCrafting == null ? "no other weapon class produced a legal suggestion; " + string.Join(" || ", tried) : "same object " + ReferenceEquals(newCrafting, oldCrafting)
-                        + ", template " + newCrafting.CurrentCraftingTemplate.StringId);
-                if (classChanged)
+                ctx.Check("class.new-crafting", newCrafting != null && !ReferenceEquals(newCrafting, oldCrafting),
+                    "switching the weapon class gives a new Crafting object and a better design for it",
+                    newCrafting == null ? "no other weapon class had a better design; " + string.Join(" || ", tried)
+                        : "same object " + ReferenceEquals(newCrafting, oldCrafting) + ", template " + newCrafting.CurrentCraftingTemplate.StringId);
+                if (newCrafting != null)
                 {
-                    if (mixin.ApplyState == ApplyAvailability.AlreadyCurrent)
-                    {
-                        DesignPiece blade = classSuggestion.Pieces.FirstOrDefault(p => p.PieceType == 0);
-                        design.BladeSize = blade != null && blade.ScalePercentage >= 105 ? -10 : 10;
-                        yield return ScenarioStep.Ticks(2);
-
-                        // The nudge discards the suggestion (the panel is non-modal): ask again for the new design.
-                        foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, new ClickResult()))
-                        {
-                            yield return step;
-                        }
-                        for (int tick = 0; tick < WaitTicks && (tick < 3 || mixin.AdvisorIsBusy); tick++)
-                        {
-                            yield return ScenarioStep.Ticks(1);
-                        }
-                        ctx.Check("apply.class-suggest-again", mixin.LastSuggestion != null, "the second Suggest after the nudge produced a suggestion",
-                            mixin.LastSuggestion == null ? "none: " + mixin.AdvisorExplanationText : "ok");
-                        classSuggestion = mixin.LastSuggestion ?? classSuggestion;
-                    }
-
-                    var classApplied = new ClickResult();
-                    foreach (ScenarioStep step in PressButton(root, "AdvisorApplyButton", true, classApplied))
-                    {
-                        yield return step;
-                    }
-                    yield return ScenarioStep.Ticks(3);
-                    ctx.Check("apply.class-apply-click", classApplied.Clicked, "AdvisorApplyButton clicked after the class change", classApplied.Note);
-                    string classExpected = ExpectedDesign(classSuggestion);
+                    string classExpected = ExpectedDesign(mixin.LastDecision);
                     string classActual = DesignOf(newCrafting);
-                    ctx.Check("apply.after-class-change", classActual == classExpected, "after a class change Apply sets the suggestion on the NEW Crafting",
-                        "new crafting " + classActual + " / suggestion " + classExpected);
-                    ctx.Check("apply.after-class-change-old-untouched", DesignOf(oldCrafting) == oldDesign, "the stale Crafting object was not written to",
+                    ctx.Check("class.design-equals-suggestion", classActual == classExpected, "after a class change the click sets the design on the NEW Crafting",
+                        "new crafting " + classActual + " / found " + classExpected);
+                    ctx.Check("class.old-untouched", DesignOf(oldCrafting) == oldDesign, "the stale Crafting object was not written to",
                         "old crafting now " + DesignOf(oldCrafting) + " / before " + oldDesign);
                 }
 
-                // T-0739: the panel is non-modal - after the player changes a part no stale suggestion may remain.
-                foreach (ScenarioStep step in PressButton(root, "AdvisorSuggestButton", true, new ClickResult()))
-                {
-                    yield return step;
-                }
-                for (int tick = 0; tick < WaitTicks && (tick < 3 || mixin.AdvisorIsBusy); tick++)
-                {
-                    yield return ScenarioStep.Ticks(1);
-                }
-
-                DesignCandidate beforeChange = mixin.LastSuggestion;
-                string suggestionText = mixin.AdvisorExplanationText;
-                int bladeTarget = beforeChange?.Pieces.FirstOrDefault(p => p.PieceType == 0)?.ScalePercentage ?? 100;
-                // A size that is neither the current one nor the suggested one.
-                design.BladeSize = new[] { 5, -5, 7 }.First(size => size != design.BladeSize && 100 + size != bladeTarget);
-                yield return ScenarioStep.Ticks(3);
-                applyButton = root.FindChild("AdvisorApplyButton", true);
-                ctx.Check("stale.discarded-after-change", beforeChange != null && mixin.LastSuggestion == null
-                        && mixin.ApplyState == ApplyAvailability.SuggestionDiscarded && applyButton != null && !applyButton.IsEnabled
-                        && mixin.AdvisorExplanationText != suggestionText,
-                    "after a part change the suggestion is gone, Apply is disabled and the text is the verdict again",
-                    "before " + (beforeChange != null) + ", now " + (mixin.LastSuggestion != null) + ", state " + mixin.ApplyState
-                        + ", text '" + mixin.AdvisorExplanationText + "'");
-
-                // T-0739: the docked panel belongs to forging; smelting mode hides it, switching back shows it.
-                Widget dock = root.FindChild("SmithingSuiteAdvisorDock", true);
+                // The buttons belong to forging; smelting mode hides them, switching back shows them.
                 craftingVm.ExecuteSwitchToSmelting();
                 yield return ScenarioStep.Ticks(3);
-                bool hiddenOutside = dock != null && !dock.IsVisible;
+                bool hiddenOutside = !plate.IsVisible;
                 craftingVm.ExecuteSwitchToCrafting();
                 yield return ScenarioStep.Ticks(3);
-                ctx.Check("panel.hidden-outside-crafting", hiddenOutside && dock.IsVisible,
-                    "the advisor dock is hidden in smelting mode and visible again in crafting mode",
-                    dock == null ? "dock missing" : "hidden " + hiddenOutside + ", after return " + dock.IsVisible);
+                ctx.Check("advisor.hidden-outside-crafting", hiddenOutside && plate.IsVisible,
+                    "the advisor buttons are hidden in smelting mode and visible again in crafting mode",
+                    "hidden " + hiddenOutside + ", after return " + plate.IsVisible);
 
-                // Close the popup and the screen; the map must have focus again.
-                var closed = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorCloseButton", true, closed))
-                {
-                    yield return step;
-                }
-                yield return ScenarioStep.Ticks(2);
-                ctx.Check("close.popup", closed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible, "popup hidden after clicking AdvisorCloseButton",
-                    "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
-
-                // Reopen and close with the footer button: a real click, the popup must hide again.
-                var reopened = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "SmithingSuiteAdvisorButton", true, reopened))
-                {
-                    yield return step;
-                }
-                for (int tick = 0; tick < WaitTicks && !mixin.AdvisorIsPopupOpen; tick++)
-                {
-                    yield return ScenarioStep.Ticks(1);
-                }
-                var footerClosed = new ClickResult();
-                foreach (ScenarioStep step in PressButton(root, "AdvisorFooterCloseButton", true, footerClosed))
-                {
-                    yield return step;
-                }
-                yield return ScenarioStep.Ticks(2);
-                ctx.Check("close.footer-button", reopened.Clicked && footerClosed.Clicked && !mixin.AdvisorIsPopupOpen && popup != null && !popup.IsVisible,
-                    "popup hidden after reopening it and clicking AdvisorFooterCloseButton",
-                    "open " + mixin.AdvisorIsPopupOpen + ", widget " + (popup == null ? "missing" : popup.IsVisible.ToString()));
                 CheckProofLog(ctx, logTail, CraftingEntry.Clicks.Skip(clickStart).ToList());
                 craftingVm.ExecuteCancel();
                 for (int tick = 0; tick < WaitTicks && !(Game.Current.GameStateManager.ActiveState is MapState); tick++)
@@ -694,9 +443,14 @@ namespace SmithingSuite.Scenarios
             setXp.Invoke(hero.HeroDeveloper, new object[] { DefaultSkills.Crafting, xp });
         }
 
-        private static string AxesOf(WeaponDesignAdvisorMixin mixin)
+        private static string RowsOf(WeaponDesignAdvisorMixin mixin)
         {
-            return string.Join(" | ", mixin.AdvisorAxes.Select(a => a.Name + "=" + a.ValueText + "/" + a.FillRatio.ToString("0.000")));
+            return string.Join(" | ", AdvisorPresentation.TooltipRows(mixin.LastScore).Select(r => r.Kind + "=" + r.Value.ToString("0.000") + "/" + r.Mode));
+        }
+
+        private static string Describe(SuggestDecision decision)
+        {
+            return decision == null ? "no decision" : decision.Outcome + ", stopped early " + decision.StoppedEarly + ", " + decision.Operations.Count + " operations";
         }
 
         // The screen keeps its VM private (production code is not edited for the test).
@@ -711,12 +465,9 @@ namespace SmithingSuite.Scenarios
             return field == null ? null : field.GetValue(screen) as CraftingVM;
         }
 
-        private static readonly string[] ProofButtonIds =
-        {
-            "SmithingSuiteAdvisorButton", "AdvisorSuggestButton", "AdvisorApplyButton", "AdvisorContextButton", "AdvisorCloseButton", "AdvisorFooterCloseButton"
-        };
+        private static readonly string[] ProofButtonIds = { GeometryChecks.AdvisorSuggestId, GeometryChecks.AdvisorContextId };
 
-        // Proof log (SPEC-SLICE11 AC3): every real click left an ADVISOR line with its button id, and the open, suggest and
+        // Proof log (SPEC-SLICE11 AC3): every real click left an ADVISOR line with its button id, and the suggest and
         // apply lines carry their result. The advisor has no Undo of its own (vanilla's Undo is called directly), so no line.
         private static void CheckProofLog(IScenarioContext ctx, ModLogTail tail, List<string> clicks)
         {
@@ -727,18 +478,17 @@ namespace SmithingSuite.Scenarios
             ctx.Check("proof.advisor-click-lines", diff == null && summary != "no click of the known buttons",
                 "every real click of an advisor button has an ADVISOR line with button=<widget id>", diff ?? summary);
 
-            ProofLine open = advisor.FirstOrDefault(l => l.Has("action", "open"));
-            ctx.Check("proof.advisor-open", open != null && open.Field("axes") != null && open.Field("axes") != "0", "ADVISOR action=open with the axes count",
-                open == null ? "no open line (" + advisor.Count + " ADVISOR lines)" : open.Raw);
-
             List<ProofLine> suggests = advisor.Where(l => l.Has("action", "suggest")).ToList();
-            ProofLine found = suggests.FirstOrDefault(l => l.Has("best_found", "yes"));
+            ProofLine found = suggests.FirstOrDefault(l => l.Has("outcome", "Found"));
             float score;
             int evals;
             bool numbers = found != null && float.TryParse(found.Field("score"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out score)
                 && int.TryParse(found.Field("evals"), out evals) && evals > 0 && (found.Field("budget_exhausted") == "yes" || found.Field("budget_exhausted") == "no");
-            ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest best_found=yes with score, evals > 0 and budget_exhausted",
-                found == null ? "no best_found=yes line (" + suggests.Count + " suggest lines)" : found.Raw);
+            ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest outcome=Found with score, evals > 0 and budget_exhausted",
+                found == null ? "no outcome=Found line (" + suggests.Count + " suggest lines)" : found.Raw);
+            ProofLine settled = suggests.FirstOrDefault(l => l.Has("outcome", "NothingBetter"));
+            ctx.Check("proof.advisor-nothing-better", settled != null, "ADVISOR action=suggest outcome=NothingBetter for the settled design",
+                settled == null ? "no such line" : settled.Raw);
 
             ProofLine rated = advisor.FirstOrDefault(l => l.Has("action", "rate") && (l.Field("blade") ?? string.Empty).EndsWith("@110", StringComparison.Ordinal));
             ctx.Check("proof.advisor-rate-size", rated != null, "ADVISOR action=rate with the blade at @110 after the size change",
@@ -748,9 +498,9 @@ namespace SmithingSuite.Scenarios
 
             ProofLine applied = advisor.FirstOrDefault(l => l.Has("action", "apply") && l.Has("result", "ok"));
             int pieces;
-            bool piecesOk = applied != null && int.TryParse(applied.Field("pieces"), out pieces) && pieces > 0;
+            bool piecesOk = applied != null && int.TryParse(applied.Field("pieces"), out pieces) && pieces > 0 && !string.IsNullOrEmpty(applied.Field("design"));
             int failed = advisor.Count(l => l.Has("action", "apply") && l.Has("result", "failed"));
-            ctx.Check("proof.advisor-apply", piecesOk && failed == 0, "ADVISOR action=apply result=ok pieces>0 and no result=failed line",
+            ctx.Check("proof.advisor-apply", piecesOk && failed == 0, "ADVISOR action=apply result=ok pieces>0 with the design and no result=failed line",
                 (applied == null ? "no ok line" : applied.Raw) + "; failed lines " + failed);
 
             List<ProofLine> contexts = advisor.Where(l => l.Has("action", "context")).ToList();
@@ -778,23 +528,6 @@ namespace SmithingSuite.Scenarios
             return null;
         }
 
-        private static string NameOf(WeaponDesignVM design, DesignPiece piece)
-        {
-            foreach (CraftingPieceListVM list in design.PieceLists)
-            {
-                foreach (CraftingPieceVM pieceVm in list.Pieces)
-                {
-                    CraftingPiece p = pieceVm?.CraftingPiece?.CraftingPiece;
-                    if (p != null && p.StringId == piece.PieceId)
-                    {
-                        return p.Name?.ToString();
-                    }
-                }
-            }
-
-            return null;
-        }
-
         /// <summary>The engine's live design as "slot:id@scale" per valid piece.</summary>
         private static string DesignOf(Crafting crafting)
         {
@@ -811,11 +544,10 @@ namespace SmithingSuite.Scenarios
             return string.Join(" ", parts);
         }
 
-        /// <summary>The suggestion in the same format, scales clamped like Apply does.</summary>
-        private static string ExpectedDesign(DesignCandidate suggestion)
+        /// <summary>The found design in the same format.</summary>
+        private static string ExpectedDesign(SuggestDecision decision)
         {
-            return string.Join(" ", suggestion.Pieces.OrderBy(p => p.PieceType)
-                .Select(p => p.PieceType + ":" + p.PieceId + "@" + AdvisorApplyPlanner.Clamp(p.ScalePercentage)));
+            return string.Join(" ", decision.Operations.Select(o => o.PieceType + ":" + o.PieceId + "@" + o.ScalePercentage));
         }
 
         private static bool SlidersMatch(WeaponDesignVM design, Crafting crafting)

@@ -54,14 +54,14 @@ namespace SmithingSuite.UI
         private const float EffectiveDamageDisplayCeiling = 100f;
         private const float SaleValueDisplayCeiling = 50000f;
 
-        // Logged once per run (not once per call) - RefreshItem can fire every frame, so a broken
+        // Each distinct failure is logged once (not once per call) - RefreshItem can fire every frame, so a broken
         // mixin must not spam the log the same way EngineDesignEvaluator's own failures do not.
         // Deliberately an INSTANCE field, not static (code review FINDING 2, mirroring
         // EngineDesignEvaluator._hasLoggedFailure's own reasoning): a static flag would persist for
         // the whole game session across every crafting-screen open and every mixin instance, so one
         // benign first-frame exception would burn it and a genuinely different failure an hour later
         // would then log nothing while the popup just silently refused to open.
-        private bool _hasLoggedFailure;
+        private readonly SeenMessages _loggedFailures = new SeenMessages();
 
         // Separate one-shot flags per message (not a single shared bool): OnRefresh can fire every
         // frame, and the "not yet ready" case legitimately happens on the very first tick or two
@@ -82,7 +82,7 @@ namespace SmithingSuite.UI
         // stale object (Apply would write into it). It is resolved afresh on every use, and a failed
         // resolution simply retries on the next call.
 
-        // One-shot, separate from _hasLoggedFailure (which covers the generic try/catch fail-safe):
+        // One-shot, separate from _loggedFailures (which covers the generic try/catch fail-safe):
         // this is a specific, actionable diagnosis - "the _crafting field is gone" - that must name
         // the field so a future maintainer does not have to rediscover this reflection dependency
         // from a generic exception message.
@@ -753,12 +753,37 @@ namespace SmithingSuite.UI
             }
             catch (Exception ex)
             {
-                AdvisorIsPopupOpen = false;
                 LogFailureOnce(ex);
+                ShowSearchFailure(ex);
             }
             finally
             {
                 AdvisorIsBusy = false;
+            }
+        }
+
+        /// <summary>
+        /// A failed search keeps the popup open and says so there; the earlier suggestion is dropped.
+        /// Guarded on its own, as the failure may have been in the UI it writes to.
+        /// </summary>
+        private void ShowSearchFailure(Exception failure)
+        {
+            try
+            {
+                ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no",
+                    "reason", "error: " + failure.Message);
+                bool hadSuggestion = _lastSuggestion != null;
+                DropSuggestion("search failed");
+                if (!hadSuggestion)
+                {
+                    NoteNothingFound();
+                }
+
+                SetExplanation(AdvisorTextRenderer.SearchFailed);
+            }
+            catch (Exception ex)
+            {
+                LogFailureOnce(ex);
             }
         }
 
@@ -1669,14 +1694,13 @@ namespace SmithingSuite.UI
 
         private void LogFailureOnce(Exception ex)
         {
-            if (_hasLoggedFailure)
+            if (!_loggedFailures.FirstTime(ex.Message))
             {
                 return;
             }
 
-            _hasLoggedFailure = true;
             // Error() flushes immediately: the crafting screen has no town-menu run around it.
-            SmithingLog.Error("WeaponDesignAdvisorMixin: disabling advisor after exception - " + ex.Message);
+            SmithingLog.Error("WeaponDesignAdvisorMixin: exception - " + ex.Message);
         }
     }
 

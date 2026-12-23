@@ -66,6 +66,7 @@
     <string id="SmithingSuite_Advisor_ApplyHint_NoUndo" text="Anwenden ist aus, weil der Rückgängig-Verlauf des Spiels nicht gelesen werden konnte und dein bisheriger Entwurf nicht gesichert werden konnte." />
     <string id="SmithingSuite_Advisor_ApplyFailedNoUndo" text="Der Vorschlag konnte nicht angewendet werden und dein Entwurf hat sich eventuell geändert. Rückgängig kann ihn nicht wiederherstellen - bitte prüfe deinen Entwurf." />
     <string id="SmithingSuite_Advisor_ApplyDoneStale" text="Angewendet. Die Anzeige des Beraters ist eventuell veraltet - drücke auf Bestes vorschlagen, um sie zu aktualisieren." />
+    <string id="SmithingSuite_Advisor_SearchFailed" text="Die Suche ist fehlgeschlagen. Dein Entwurf ist unverändert; Details stehen in smithingsuite.log." />
     <string id="SmithingSuite_Advisor_ApplyHint_Invalid" text="Der Vorschlag lässt sich nicht auf diesen Entwurf setzen. Drücke erneut auf Bestes vorschlagen." />
     <string id="SmithingSuite_Advisor_ContextButton_Mounted" text="Kontext: Beritten" />
     <string id="SmithingSuite_Advisor_ContextButton_OnFoot" text="Kontext: Zu Fuß" />

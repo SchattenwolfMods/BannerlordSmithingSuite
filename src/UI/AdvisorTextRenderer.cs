@@ -182,6 +182,15 @@ namespace SmithingSuite.UI
             }
         }
 
+        public static string SearchFailed
+        {
+            get
+            {
+                return Localized("{=SmithingSuite_Advisor_SearchFailed}The search failed. Your design is "
+                    + "unchanged; details are in smithingsuite.log.");
+            }
+        }
+
         public static string ApplyFailedNotRestored
         {
             get

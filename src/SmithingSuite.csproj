@@ -184,6 +184,7 @@
     <Compile Include="Logic\RunFingerprint.cs" />
     <Compile Include="Logic\RunPreview.cs" />
     <Compile Include="Logic\RunOutcome.cs" />
+    <Compile Include="Logic\SeenMessages.cs" />
     <Compile Include="Logic\SmithyAccess.cs" />
     <Compile Include="Logic\UiExtenderNotice.cs" />
     <Compile Include="Logic\OverviewPresentation.cs" />

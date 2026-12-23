@@ -6,19 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Crafting advisor: when no design is within the smith's skill, it now suggests the closest one and says which skill it
-  needs, instead of refusing and leaving **Apply** greyed out. The value bars are captioned as your current design.
+- Crafting advisor without a window: two buttons under Undo and Redo on the forging tab. **Suggest Best** now finds and sets
+  the design in one click (Undo brings yours back) and turns grey once nothing better is found; its tooltip shows the combat
+  score, the best attack, the damage against light, medium and heavy armour and the sale value. The second button switches
+  between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
+- Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
+  needs, instead of refusing.
 - Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
   waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
   Switching smithing on from that menu always starts with smelting off.
-- Smithy overview and crafting advisor: framed section panels and row plates, hero portraits on the smith cards, one
+- Smithy overview: framed section panels and row plates, hero portraits on the smith cards, one
   size for all overview buttons with the footer centred, and the close button inside the window frame.
 - Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and status messages sit
   in their own block under the plan.
-- Crafting advisor: now a panel docked next to the part tabs instead of a popup. The 3D weapon view is no longer dimmed
-  and you can keep working while it is open; a suggestion is discarded once you change the design.
-- Crafting advisor: calmer, game-like layout. The reason for each value is now a tooltip on its row, and suggestions
-  read as plain sentences.
 
 ## [1.0.0] - first public release
 

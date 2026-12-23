@@ -4,6 +4,9 @@ Follow-up spec to `SPEC-SLICE7.md` (its "Phase 2 spec"). Target: Bannerlord v1.5
 Two independent parts: **Part 1** a "Smithy overview" Gauntlet window with plan-then-execute,
 **Part 2** four fixes to the crafting-screen weapon design advisor.
 
+> **Superseded (2026-12-23):** the advisor panel, its trigger and its Apply button described here are gone. Two buttons under
+> Undo/Redo replace them (`src/UI/Prefabs/AdvisorButtons.xml`); one click searches and sets the design.
+
 > **Gate G0 - blocks all in-game work on Part 2.** The advisor popup (`src/UI/Prefabs/AdvisorPopup.xml`,
 > inserted by UIExtenderEx into vanilla `Crafting.xml`) has **never been confirmed on screen**
 > (`README.md` line 60, `CHANGELOG.md` lines 28 and 48). The owner was asked for a screenshot.

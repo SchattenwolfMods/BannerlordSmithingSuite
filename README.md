@@ -55,11 +55,12 @@ yield, then lowest cost, then party order; Crude Iron to Wrought Iron needs Crud
 comes from Hardwood). It keeps the charcoal reserve while Hardwood and stamina can cover the need and uses it only for the rest: the tooltip then says how much (*Uses 2 of your 5
 reserve charcoal*), and the first such click per session asks once. Needs UIExtenderEx.
 
-**A crafting advisor.** Weapon crafting stays a deliberate manual act, but the vanilla crafting
-screen gets an inline panel that scores the current design on named, explained axes and can suggest
-a better combination of pieces and part scales for the weapon form you already chose. Its buttons
-(Suggest, Apply, close, context) work again; they had been dead since the advisor slice because the
-command methods lacked `[DataSourceMethod]`.
+**A crafting advisor.** Two buttons under Undo and Redo on the forging tab. The star shield searches your unlocked parts
+for the best design of the weapon you chose, within the smith's skill if possible, and sets it in one click; Undo brings
+your design back and nothing is spent. With a crafting order active it only sets designs that fill the order. It turns grey
+once nothing better is found. Its tooltip shows the combat score, the best attack, the damage against light, medium and
+heavy armour and the sale value of the design on screen. The second button switches the rating between fighting on foot and
+mounted.
 
 **Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
@@ -174,7 +175,7 @@ what worked: `RUN` (start of a run: source - `menu-auto`, `window` or `design-mi
 `REFINE` (per smith and item or recipe, `x=N`, stamina before->after, and `why=` the planner chose it), `RUN-END` (counts, stamina spent,
 changed materials, a stable `reason=` code - `stale`, `nothing`, `left-out`, `refused`, `failed`, `aborted` - and
 the text the player saw; a run that threw says `aborted=yes` with the actions done before the failure and the
-measured material change), `UI`, `SLIDER`, `ADVISOR` (clicks and results; a button line says `result=clicked`,
+measured material change), `UI`, `SLIDER`, `ADVISOR` (clicks, search result and the design set; a button line says `result=clicked`,
 the window's own `opened` line proves it opened) and `DAY` (once per in-game day with activity: the campaign
 date it closes as `day=Y<year>-S<season>-D<day>`, runs, smelts, refines, stamina, travel recovery, material
 change). A build with uncommitted edits shows `commit=<hash>-dirty` in the session header. Only game
@@ -190,8 +191,8 @@ settlements.
 
 ## Status
 
-**In testing. Not released.** Production automation, the smithy overview window and the crafting
-advisor (including Apply) have been verified in-game on the test rig. Expect rough edges.
+**In testing. Not released.** Production automation and the smithy overview window have been
+verified in-game on the test rig; the advisor buttons have not yet. Expect rough edges.
 
 ## Design documents
 

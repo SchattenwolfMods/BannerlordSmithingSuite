@@ -39,7 +39,7 @@ The UI looks as if TaleWorlds built it: same frames, fonts, colours, sprites.
 
   | Need | Vanilla name (file) |
   |---|---|
-  | Mid-size window | sprite `StdAssets\Popup\canvas` + `canvas_gradient`, frame `Sprite="frame_9"` extended 18 on all sides; good example: SmithingSuite `src/UI/Prefabs/AdvisorPopup.xml` |
+  | Mid-size window | sprite `StdAssets\Popup\canvas` + `canvas_gradient`, frame `Sprite="frame_9"` extended 18 on all sides; good example: SmithingSuite `src/UI/Prefabs/SmithingSuiteOverview.xml` |
   | Full-screen panel | `Standard.TopPanel` + `Standard.DialogCloseButtons` (as `SandBox\GUI\Prefabs\Clan\ClanScreen.xml`) |
   | Title | `Popup.Title.Text` or `Clan.NameTitle.Text` |
   | Section header | `Clan.Subtitle.Text`, `InventoryHeaderFontBrush` |

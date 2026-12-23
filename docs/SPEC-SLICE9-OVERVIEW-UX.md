@@ -164,7 +164,7 @@ In-game (rig, screenshots viewed):
 ## Risks
 
 - No checkbox is used in the mod yet [V-SRC: grep of `UI/Prefabs`]. Use a `ButtonWidget` with
-  `IsSelected` + `DominantSelectedState` (as `AdvisorPopup.xml:149`) and a vanilla checkbox brush
+  `IsSelected` + `DominantSelectedState` (as the former `AdvisorPopup.xml`) and a vanilla checkbox brush
   [OPEN O1: brush name from the vanilla prefabs before step 3].
 - The rig runs in English; German widths are checked by text length review only [A].
 - The in-window path has no retry after a refused action (only the one-click path had it); a refused

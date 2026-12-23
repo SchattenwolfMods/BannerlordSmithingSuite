@@ -47,7 +47,7 @@ Build `src/SmithingSuite.csproj` with MSBuild:
 - **Debug** is what you build against while developing.
 - **Release** (`/p:Configuration=Release /p:Platform=x64`) is the configuration to ship.
 
-A post-build step deploys the DLL, PDB, `SubModule.xml`, the advisor's UI prefab XML files and the
+A post-build step deploys the DLL, PDB, `SubModule.xml`, the UI prefab XML files and the
 English language files into `<BannerlordPath>\Modules\SmithingSuite\`, matching the structure
 Bannerlord expects:
 
@@ -58,8 +58,11 @@ Modules\SmithingSuite\
         SmithingSuite.dll
         SmithingSuite.pdb
     GUI\Prefabs\
-        AdvisorTriggerButton.xml
-        AdvisorPopup.xml
+        AdvisorButtons.xml
+        DesignMissingPanel.xml
+        SmithingSuiteBulkHint.xml
+        SmithingSuiteOverview.xml
+        SmithingSuiteOverviewButton.xml
     ModuleData\Languages\
         language_data.xml
         std_smithingsuite_strings.xml

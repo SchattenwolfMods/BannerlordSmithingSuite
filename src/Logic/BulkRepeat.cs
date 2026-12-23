@@ -83,6 +83,16 @@ namespace SmithingSuite.Logic
             return ctrlDown ? BulkModifier.Ctrl : shiftDown ? BulkModifier.Shift : BulkModifier.None;
         }
 
+        /// <summary>
+        /// Whether an early end is announced on screen: the stops the player did not cause himself (stamina, materials,
+        /// reserves). Not the reached count, the released key or the last item gone.
+        /// </summary>
+        public static bool TellsThePlayer(BulkStop stop)
+        {
+            return stop == BulkStop.Stamina || stop == BulkStop.Materials
+                || stop == BulkStop.Reserve || stop == BulkStop.ReserveWood || stop == BulkStop.ReserveOre;
+        }
+
         /// <summary>The most steps the modifier may run; a plain click is one step.</summary>
         public static int Cap(BulkModifier modifier)
         {

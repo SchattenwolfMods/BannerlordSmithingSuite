@@ -30,7 +30,9 @@
 
     <string id="SmithingSuite_Bulk_Hint" text="Shift: up to 5x - Ctrl: as many as possible" />
     <string id="SmithingSuite_Bulk_SmeltTitle" text="Smelt several items" />
-    <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked and protected items are skipped." />
+    <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt up to {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked and protected items are skipped." />
+    <string id="SmithingSuite_Bulk_StoppedStamina" text="Stopped: the smith is out of stamina." />
+    <string id="SmithingSuite_Bulk_StoppedMaterials" text="Stopped: not enough materials." />
     <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve)." />
     <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve)." />

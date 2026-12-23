@@ -382,7 +382,7 @@ namespace SmithingSuite.UI
             }
         }
 
-        /// <summary>Writes the run's HOLD line once, refreshes the screen and tells the player about a reserve stop.</summary>
+        /// <summary>Writes the run's HOLD line once, refreshes the screen and tells the player why it stopped.</summary>
         private void Finish()
         {
             HoldRun run = _run;
@@ -403,9 +403,9 @@ namespace SmithingSuite.UI
 
             int staminaAfter = _behavior == null || _hero == null ? _staminaBefore : _behavior.GetHeroCraftingStamina(_hero);
             ProofLog.Hold(run.Action, _what, run.Done, run.Stop ?? BulkStop.Error, _staminaBefore, staminaAfter);
-            if (run.Stop == BulkStop.Reserve || run.Stop == BulkStop.ReserveWood || run.Stop == BulkStop.ReserveOre)
+            if (run.Stop.HasValue && BulkRepeat.TellsThePlayer(run.Stop.Value))
             {
-                BulkActionMixin.ShowReserveMessage(run.Stop.Value);
+                BulkActionMixin.ShowStopMessage(run.Stop.Value);
             }
         }
 
@@ -495,11 +495,11 @@ namespace SmithingSuite.UI
             int planned = BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl, reserveSteps);
             if (planned == 0)
             {
-                BulkActionMixin.ShowReserveMessage();
+                BulkActionMixin.ShowStopMessage(BulkStop.Reserve);
                 return;
             }
 
-            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
+            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt up to {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
                 .SetTextVariable("COUNT", planned)
                 .SetTextVariable("ITEMS", BulkSmeltSelection.Summary(eligible, planned))
                 .ToString();

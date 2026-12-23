@@ -160,15 +160,20 @@ namespace SmithingSuite.UI
             }
 
             ProofLog.Bulk(action, what, modifier, result, staminaBefore, behavior.GetHeroCraftingStamina(hero));
-            if (result.Stop == BulkStop.Reserve || result.Stop == BulkStop.ReserveWood || result.Stop == BulkStop.ReserveOre)
+            if (BulkRepeat.TellsThePlayer(result.Stop))
             {
-                ShowReserveMessage(result.Stop);
+                ShowStopMessage(result.Stop);
             }
         }
 
-        internal static void ShowReserveMessage(BulkStop stop = BulkStop.Reserve)
+        /// <summary>Only for the stops <see cref="BulkRepeat.TellsThePlayer"/> names.</summary>
+        internal static void ShowStopMessage(BulkStop stop)
         {
-            TextObject text = stop == BulkStop.ReserveOre
+            TextObject text = stop == BulkStop.Stamina
+                ? new TextObject("{=SmithingSuite_Bulk_StoppedStamina}Stopped: the smith is out of stamina.", null)
+                : stop == BulkStop.Materials
+                ? new TextObject("{=SmithingSuite_Bulk_StoppedMaterials}Stopped: not enough materials.", null)
+                : stop == BulkStop.ReserveOre
                 ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveOre}Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve).", null)
                     .SetTextVariable("RESERVE", BulkOreReserve.Current())
                 : stop == BulkStop.ReserveWood
@@ -342,12 +347,12 @@ namespace SmithingSuite.UI
             {
                 // The reserve leaves nothing to smelt: no question, only the reason.
                 int stamina = behavior.GetHeroCraftingStamina(hero);
-                ShowReserveMessage();
+                ShowStopMessage(BulkStop.Reserve);
                 ProofLog.Bulk("smelt", kindName, modifier, new BulkResult(0, BulkStop.Reserve), stamina, stamina);
                 return;
             }
 
-            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
+            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt up to {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
                 .SetTextVariable("COUNT", planned)
                 .SetTextVariable("ITEMS", BulkSmeltSelection.Summary(eligible, planned))
                 .ToString();

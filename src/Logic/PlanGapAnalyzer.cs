@@ -313,8 +313,10 @@ namespace SmithingSuite.Logic
             int bestGap = int.MaxValue;
             foreach (SmithSnapshot smith in smiths)
             {
-                int budget = SmithSnapshot.ForSmeltShare(smith, preview.SmeltSharePercent).Stamina;
-                int needed = smith.SmeltEnergyCost + refinesForCharcoal * smith.RefineEnergyCost;
+                SmithSnapshot budgeted = SmithSnapshot.ForSmeltShare(smith, preview.SmeltSharePercent);
+                int budget = budgeted.Stamina;
+                int needed = budgeted.StaminaNeeded(
+                    smith.SmeltEnergyCost + refinesForCharcoal * smith.RefineEnergyCost, smith.SmeltEnergyCost);
                 if (needed - budget < bestGap)
                 {
                     bestGap = needed - budget;
@@ -335,6 +337,9 @@ namespace SmithingSuite.Logic
 
             return null;
         }
+
+        private static int OneRefineNeeds(SmithSnapshot smith)
+            => smith.StaminaNeeded(smith.RefineEnergyCost, smith.RefineEnergyCost);
 
         // REFINE phase, rules 2-3 of D3 (rule 1 is handled by the caller), on the state smelting leaves.
         private static List<PlanGapReason> RefineReasons(RunPreview preview)
@@ -357,24 +362,23 @@ namespace SmithingSuite.Logic
             foreach (SmithSnapshot smith in smiths)
             {
                 if (smith.RefineEnergyCost > 0 && smith.RefineFormulas.Any(f => f != null && f.HighestOutputTier > 0)
-                    && (nearest == null || smith.RefineEnergyCost - smith.Stamina < nearest.RefineEnergyCost - nearest.Stamina))
+                    && (nearest == null || OneRefineNeeds(smith) - smith.Stamina < OneRefineNeeds(nearest) - nearest.Stamina))
                 {
                     nearest = smith;
                 }
             }
 
             RefineFormulaSnapshot charcoalFormula = CheapestCharcoalFormula(smiths);
-            if (nearest != null && nearest.Stamina < nearest.RefineEnergyCost)
+            // The charcoal total comes first: below the vanilla floor nearly every smith "cannot pay one refine",
+            // and naming only that one would understate what the recipe at hand really needs.
+            PlanGapReason withCharcoal = StaminaForRefineWithCharcoal(smiths, stock, charcoalFormula);
+            if (withCharcoal != null)
             {
-                found.Add(new PlanGapReason(PlanGapKind.NoStaminaForRefine) { Available = nearest.Stamina, Needed = nearest.RefineEnergyCost });
+                found.Add(withCharcoal);
             }
-            else
+            else if (nearest != null && nearest.Stamina < OneRefineNeeds(nearest))
             {
-                PlanGapReason withCharcoal = StaminaForRefineWithCharcoal(smiths, stock, charcoalFormula);
-                if (withCharcoal != null)
-                {
-                    found.Add(withCharcoal);
-                }
+                found.Add(new PlanGapReason(PlanGapKind.NoStaminaForRefine) { Available = nearest.Stamina, Needed = OneRefineNeeds(nearest) });
             }
 
             // An iron recipe (not the charcoal producer, which has no iron output) whose inputs are all at hand,
@@ -434,7 +438,7 @@ namespace SmithingSuite.Logic
                         return null;
                     }
 
-                    int needed = smith.RefineEnergyCost * (1 + refines);
+                    int needed = smith.StaminaNeeded(smith.RefineEnergyCost * (1 + refines), smith.RefineEnergyCost);
                     int gap = needed - smith.Stamina;
                     if (best == null || gap < bestGap)
                     {

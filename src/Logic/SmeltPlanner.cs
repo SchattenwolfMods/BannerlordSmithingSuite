@@ -274,7 +274,7 @@ namespace SmithingSuite.Logic
         /// </summary>
         private static bool CanPaySmelt(SmithSnapshot smith, int freeStamina)
         {
-            return smith.SmeltEnergyCost > 0 && freeStamina >= smith.SmeltEnergyCost;
+            return smith.CanPay(smith.SmeltEnergyCost, freeStamina);
         }
 
         private static SmeltRoutingReason DetermineReason(bool researchRelevant, bool isPreferredSmith, bool anyPerkedSmithInParty)

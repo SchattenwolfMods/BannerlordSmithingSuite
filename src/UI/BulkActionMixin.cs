@@ -33,9 +33,7 @@ namespace SmithingSuite.UI
     [ViewModelMixin]
     public sealed class BulkActionMixin : BaseViewModelMixin<CraftingVM>
     {
-        // Vanilla CraftingVM.HaveEnergy: the main action is enabled while stamina > 10.
-        // Internal: the steppers and helpers below are shared with hold Enter (Slice 18, HoldEnterController).
-        internal const int VanillaStaminaFloor = 10;
+        // The internal steppers and helpers below are shared with hold Enter (Slice 18, HoldEnterController).
 
         /// <summary>The command the patched main button binds; the prefab patch and this class share it (guarded by a test).</summary>
         public const string MainActionCommand = "ExecuteMainActionBulk";
@@ -244,7 +242,7 @@ namespace SmithingSuite.UI
                 }
 
                 // Vanilla's rule only (CraftingVM.HaveEnergy): above the floor an action is allowed, the game clamps at 0.
-                if (_behavior.GetHeroCraftingStamina(_hero) <= VanillaStaminaFloor)
+                if (_behavior.GetHeroCraftingStamina(_hero) <= SmithSnapshot.VanillaStaminaFloor)
                 {
                     return BulkStop.Stamina;
                 }
@@ -451,7 +449,7 @@ namespace SmithingSuite.UI
                 }
 
                 ItemObject item = selected.EquipmentElement.Item;
-                if (_behavior.GetHeroCraftingStamina(_hero) <= VanillaStaminaFloor)
+                if (_behavior.GetHeroCraftingStamina(_hero) <= SmithSnapshot.VanillaStaminaFloor)
                 {
                     return BulkStop.Stamina;
                 }

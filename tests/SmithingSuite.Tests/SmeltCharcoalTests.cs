@@ -154,12 +154,13 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Plan_BestProducerWouldLeaveNobodyToSmelt_NextProducerMakesTheCharcoal()
         {
-            // hero-maker (CharcoalMaker) ranks first, but its refine (6) would leave 9 < smelt
-            // cost 10 and hero-plain (6) cannot smelt at all - so the best producer fails the
-            // "someone can still pay the smelt" check. hero-plain's refine passes it: hero-maker
-            // keeps its 15 and smelts once. The planner must not give up after the best producer.
-            var maker = Smith("hero-maker", stamina: 15, charcoalYield: 3);
-            var plain = Smith("hero-plain", stamina: 6, charcoalYield: 1);
+            // hero-maker (CharcoalMaker) ranks first, but its refine (6) would leave 10, which is
+            // not above the game's floor, and hero-plain (smelt cost 20) cannot smelt at all - so
+            // the best producer fails the "someone can still pay the smelt" check. hero-plain's
+            // refine passes it: hero-maker keeps its 16 and smelts once. The planner must not give
+            // up after the best producer.
+            var maker = Smith("hero-maker", stamina: 16, charcoalYield: 3);
+            var plain = Smith("hero-plain", stamina: 12, smeltEnergyCost: 20, charcoalYield: 1);
 
             var plan = SmeltPlanner.Plan(new[] { maker, plain }, new[] { Candidate("item-sword", 50) }, Of((Wood, 10)), null);
 
@@ -202,7 +203,7 @@ namespace SmithingSuite.Tests
             // Twelve smiths who can each make one batch but never smelt, and an item costing 20
             // charcoal: an exhaustive search over producer orders would explode; the greedy check
             // must answer "not coverable" quickly.
-            var smiths = Enumerable.Range(0, 12).Select(i => Smith("hero-" + i, stamina: 6)).ToArray();
+            var smiths = Enumerable.Range(0, 12).Select(i => Smith("hero-" + i, stamina: 12, smeltEnergyCost: 20)).ToArray();
 
             var plan = SmeltPlanner.Plan(smiths, new[] { Candidate("item-huge", 1, charcoalDelta: -20) }, Of((Wood, 100)), null);
 

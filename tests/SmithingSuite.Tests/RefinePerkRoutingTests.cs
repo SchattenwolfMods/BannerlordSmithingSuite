@@ -20,9 +20,9 @@ namespace SmithingSuite.Tests
         public void Plan_CharcoalMakerMakesTheCharcoal_AndIronMakerRefinesTheOre()
         {
             // AC5 - roster order is deliberately the worst one: the plain smith first.
-            var plain = Smith("hero-plain", 60, 6, WoodToCharcoal(0, charcoalOut: 1), OreToIron1(1, iron1Out: 2));
-            var ironMaker = Smith("hero-ironmaker", 60, 6, WoodToCharcoal(0, charcoalOut: 1), OreToIron1(1, iron1Out: 3));
-            var charcoalMaker = Smith("hero-charcoalmaker", 60, 6, WoodToCharcoal(0, charcoalOut: 3), OreToIron1(1, iron1Out: 2));
+            var plain = Smith("hero-plain", 70, 6, WoodToCharcoal(0, charcoalOut: 1), OreToIron1(1, iron1Out: 2));
+            var ironMaker = Smith("hero-ironmaker", 70, 6, WoodToCharcoal(0, charcoalOut: 1), OreToIron1(1, iron1Out: 3));
+            var charcoalMaker = Smith("hero-charcoalmaker", 70, 6, WoodToCharcoal(0, charcoalOut: 3), OreToIron1(1, iron1Out: 2));
             var stock = Of((Wood, 100), (IronOre, 100));
 
             var plan = RefinePlanner.Plan(new[] { plain, ironMaker, charcoalMaker }, stock, null);
@@ -57,8 +57,8 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Plan_PracticalRefinerWinsAYieldTie_WithReasonLowerCost()
         {
-            var plain = Smith("hero-plain", 60, 6, OreToIron1(0));
-            var practical = Smith("hero-practical", 60, 4, OreToIron1(0));
+            var plain = Smith("hero-plain", 70, 6, OreToIron1(0));
+            var practical = Smith("hero-practical", 70, 4, OreToIron1(0));
             var stock = Of((IronOre, 1), (Charcoal, 10));
 
             var plan = RefinePlanner.Plan(new[] { plain, practical }, stock, null);
@@ -71,8 +71,8 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Plan_FullTie_GoesToRosterOrder_WithReasonRosterOrder()
         {
-            var first = Smith("hero-first", 60, 6, OreToIron1(0));
-            var second = Smith("hero-second", 60, 6, OreToIron1(0));
+            var first = Smith("hero-first", 70, 6, OreToIron1(0));
+            var second = Smith("hero-second", 70, 6, OreToIron1(0));
 
             var plan = RefinePlanner.Plan(new[] { first, second }, Of((IronOre, 1), (Charcoal, 10)), null);
 
@@ -86,8 +86,8 @@ namespace SmithingSuite.Tests
         {
             // Tier is decided before routing: the Iron2 refine wins over a cheaper, higher-yield
             // ore refine by another smith.
-            var steelSmith = Smith("hero-steel", 6, 6, Iron1ToIron2(0));
-            var oreSmith = Smith("hero-ore", 6, 3, OreToIron1(0, iron1Out: 3));
+            var steelSmith = Smith("hero-steel", 16, 6, Iron1ToIron2(0));
+            var oreSmith = Smith("hero-ore", 16, 3, OreToIron1(0, iron1Out: 3));
 
             var plan = RefinePlanner.Plan(new[] { oreSmith, steelSmith }, Of((IronOre, 5), (Iron1, 5), (Charcoal, 10)), null);
 
@@ -134,8 +134,8 @@ namespace SmithingSuite.Tests
             // listed first and wins the ore ties by roster order; hero-three (yield 3) makes every
             // charcoal batch by yield, only when the next ore refine lacks charcoal. Once hero-one
             // is spent, hero-three uses the leftover charcoal itself (no competitor: OnlyCandidate).
-            var one = Smith("hero-one", 24, 6, WoodToCharcoal(0, charcoalOut: 1), OreToIron1(1));
-            var three = Smith("hero-three", 24, 6, WoodToCharcoal(0, charcoalOut: 3), OreToIron1(1));
+            var one = Smith("hero-one", 34, 6, WoodToCharcoal(0, charcoalOut: 1), OreToIron1(1));
+            var three = Smith("hero-three", 34, 6, WoodToCharcoal(0, charcoalOut: 3), OreToIron1(1));
 
             var plan = RefinePlanner.Plan(new[] { one, three }, Of((Wood, 100), (IronOre, 100)), null);
 
@@ -170,8 +170,8 @@ namespace SmithingSuite.Tests
         {
             // hero-iron has no charcoal formula; hero-coal has one refine of stamina. Charcoal by
             // hero-coal is fine because hero-iron can still pay the ore refine afterwards.
-            var coal = Smith("hero-coal", 6, 6, WoodToCharcoal(0, charcoalOut: 3));
-            var iron = Smith("hero-iron", 6, 6, OreToIron1(0));
+            var coal = Smith("hero-coal", 16, 6, WoodToCharcoal(0, charcoalOut: 3));
+            var iron = Smith("hero-iron", 16, 6, OreToIron1(0));
 
             var plan = RefinePlanner.Plan(new[] { coal, iron }, Of((Wood, 100), (IronOre, 10)), null);
 
@@ -184,8 +184,8 @@ namespace SmithingSuite.Tests
             // hero-steel (CharcoalMaker, SteelMaker3) is the best charcoal producer AND the only
             // smith with the tier-6 formula, with stamina for one refine. Its own charcoal refine
             // would leave nobody to run tier 6, so hero-plain must make the charcoal instead.
-            var steel = Smith("hero-steel", 6, 6, WoodToCharcoal(0, charcoalOut: 3), Iron5ToIron6(1));
-            var plain = Smith("hero-plain", 60, 6, WoodToCharcoal(0), OreToIron1(1));
+            var steel = Smith("hero-steel", 16, 6, WoodToCharcoal(0, charcoalOut: 3), Iron5ToIron6(1));
+            var plain = Smith("hero-plain", 70, 6, WoodToCharcoal(0), OreToIron1(1));
 
             var plan = RefinePlanner.Plan(new[] { steel, plain }, Of((Iron5, 2), (Wood, 10)), null);
 
@@ -202,8 +202,8 @@ namespace SmithingSuite.Tests
             // hero-steel is the only charcoal producer and the only tier-6 smith, with stamina for
             // one refine: no charcoal can ever reach the tier-6 action. Spec B step 3 stops only
             // when NO iron action can get its charcoal - the tier-1 ore refine by hero-ore can.
-            var steel = Smith("hero-steel", 6, 6, WoodToCharcoal(0), Iron5ToIron6(1));
-            var ore = Smith("hero-ore", 60, 6, OreToIron1(0));
+            var steel = Smith("hero-steel", 16, 6, WoodToCharcoal(0), Iron5ToIron6(1));
+            var ore = Smith("hero-ore", 70, 6, OreToIron1(0));
 
             var plan = RefinePlanner.Plan(new[] { steel, ore }, Of((Iron5, 2), (IronOre, 5), (Wood, 2)), null);
 

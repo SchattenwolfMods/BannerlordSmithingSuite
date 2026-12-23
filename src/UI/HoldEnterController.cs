@@ -568,7 +568,7 @@ namespace SmithingSuite.UI
                 }
 
                 // Vanilla's materials and main-action state are current: HoldRun ran UpdateAll right before this check.
-                if (_owner.Stamina() <= BulkActionMixin.VanillaStaminaFloor)
+                if (_owner.Stamina() <= SmithSnapshot.VanillaStaminaFloor)
                 {
                     return BulkStop.Stamina;
                 }

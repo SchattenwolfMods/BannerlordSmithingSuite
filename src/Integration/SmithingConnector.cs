@@ -292,9 +292,10 @@ namespace SmithingSuite.Integration
             // than trusting the plan blindly.
             int smeltEnergyCost = Campaign.Current.Models.SmithingModel.GetEnergyCostForSmelting(item, hero);
             int stamina = behavior.GetHeroCraftingStamina(hero);
-            if (stamina < smeltEnergyCost)
+            if (stamina <= SmithSnapshot.VanillaStaminaFloor || stamina < smeltEnergyCost)
             {
-                LogSmeltAttempt(heroId, stackDescription, false, "stamina " + stamina + " < cost " + smeltEnergyCost);
+                LogSmeltAttempt(heroId, stackDescription, false,
+                    "stamina " + stamina + " too low for cost " + smeltEnergyCost + " (floor " + SmithSnapshot.VanillaStaminaFloor + ")");
                 return false;
             }
 
@@ -369,9 +370,10 @@ namespace SmithingSuite.Integration
             // re-resolves its item against the live roster instead of trusting the plan.
             int refineEnergyCost = Campaign.Current.Models.SmithingModel.GetEnergyCostForRefining(ref formula, hero);
             int stamina = behavior.GetHeroCraftingStamina(hero);
-            if (stamina < refineEnergyCost)
+            if (stamina <= SmithSnapshot.VanillaStaminaFloor || stamina < refineEnergyCost)
             {
-                LogRefineAttempt(heroId, formulaIndex, description, false, "stamina " + stamina + " < cost " + refineEnergyCost);
+                LogRefineAttempt(heroId, formulaIndex, description, false,
+                    "stamina " + stamina + " too low for cost " + refineEnergyCost + " (floor " + SmithSnapshot.VanillaStaminaFloor + ")");
                 return false;
             }
 

@@ -57,8 +57,8 @@ namespace SmithingSuite.Tests
             // same 3 charcoal from 2 wood. Slice 7 routes per action, by yield then cost, so the
             // perked smith must make the charcoal despite being listed second - and say why.
             // (Slice 7: ore in stock gives the charcoal a consumer, D4.)
-            var plainSmith = Smith("hero-plain", stamina: 6, refineEnergyCost: 6, hasPracticalRefiner: false, WoodToCharcoal(), OreToIron1());
-            var perkedSmith = Smith("hero-perked", stamina: 6, refineEnergyCost: 3, hasPracticalRefiner: true, WoodToCharcoal(), OreToIron1());
+            var plainSmith = Smith("hero-plain", stamina: 16, refineEnergyCost: 6, hasPracticalRefiner: false, WoodToCharcoal(), OreToIron1());
+            var perkedSmith = Smith("hero-perked", stamina: 16, refineEnergyCost: 3, hasPracticalRefiner: true, WoodToCharcoal(), OreToIron1());
             var stock = Stock((Wood, 10), (0, 10)); // 0 = IronOre
 
             var plan = RefinePlanner.Plan(new[] { plainSmith, perkedSmith }, stock, new MaterialStock());

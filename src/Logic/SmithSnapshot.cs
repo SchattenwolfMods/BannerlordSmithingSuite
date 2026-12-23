@@ -10,9 +10,24 @@ namespace SmithingSuite.Logic
     /// </summary>
     public sealed class SmithSnapshot
     {
+        /// <summary>
+        /// The smithy screen only enables crafting, smelting and refining while the smith has MORE than this much stamina
+        /// (vanilla CraftingVM.HaveEnergy), whatever the action costs.
+        /// </summary>
+        public const int VanillaStaminaFloor = 10;
+
         public string HeroId { get; }
         public string Name { get; }
-        public int Stamina { get; }
+
+        /// <summary>Stamina this snapshot may spend.</summary>
+        public int Stamina { get; private set; }
+
+        /// <summary>
+        /// Stamina the smith really has on top of <see cref="Stamina"/> but that this snapshot may not spend (smelt share,
+        /// "keep stamina" setting). It still counts towards <see cref="VanillaStaminaFloor"/>.
+        /// </summary>
+        public int HeldBack { get; private set; }
+
         public int MaxStamina { get; }
 
         /// <summary>
@@ -115,18 +130,33 @@ namespace SmithingSuite.Logic
         }
 
         /// <summary>
-        /// How many smelts this smith can afford right now. Guarding against a non-positive
-        /// cost matters: a zero (or negative) cost would otherwise mean infinite smelts via
-        /// integer division by zero or a sign flip, instead of correctly meaning "this smith
-        /// can't smelt" - so capacity is defined as 0 in that case, never negative.
+        /// How many smelts in a row this smith can do right now. A non-positive cost means "this smith can't smelt",
+        /// so capacity is 0 then, never infinite or negative.
         /// </summary>
-        public int Capacity => SmeltEnergyCost <= 0 ? 0 : Stamina / SmeltEnergyCost;
+        public int Capacity => ActionsAffordable(SmeltEnergyCost);
+
+        /// <summary>How many refines in a row this smith can do right now. Same rules as <see cref="Capacity"/>.</summary>
+        public int RefineCapacity => ActionsAffordable(RefineEnergyCost);
 
         /// <summary>
-        /// How many refines this smith can afford right now. Same non-positive-cost guard as
-        /// <see cref="Capacity"/>, applied to the refine cost instead of the smelt cost.
+        /// Whether one action of <paramref name="cost"/> may start when <paramref name="freeStamina"/> of this snapshot's
+        /// stamina is still unspent.
         /// </summary>
-        public int RefineCapacity => RefineEnergyCost <= 0 ? 0 : Stamina / RefineEnergyCost;
+        public bool CanPay(int cost, int freeStamina)
+            => cost > 0 && freeStamina >= cost && freeStamina + HeldBack > VanillaStaminaFloor;
+
+        /// <summary>
+        /// The spendable stamina needed for a sequence of actions costing <paramref name="totalCost"/> in all, the last of
+        /// them <paramref name="lastCost"/>: enough to pay them, and more than the floor left when the last one starts.
+        /// </summary>
+        public int StaminaNeeded(int totalCost, int lastCost)
+            => Math.Max(totalCost, VanillaStaminaFloor + 1 - HeldBack + totalCost - lastCost);
+
+        private int ActionsAffordable(int cost)
+        {
+            int aboveFloor = Stamina + HeldBack - VanillaStaminaFloor;
+            return cost <= 0 || aboveFloor <= 0 ? 0 : Math.Min(Stamina / cost, (aboveFloor - 1) / cost + 1);
+        }
 
         /// <summary>
         /// Returns a copy of this snapshot with <see cref="Stamina"/> replaced by a phase's
@@ -143,18 +173,24 @@ namespace SmithingSuite.Logic
         public SmithSnapshot WithStaminaBudget(int stamina)
         {
             int clampedStamina = Math.Max(0, Math.Min(stamina, Stamina));
-            return new SmithSnapshot(
+            return Copy(clampedStamina, HeldBack + Stamina - clampedStamina);
+        }
+
+        /// <summary>A copy after the smith really spent <paramref name="cost"/>; what was held back stays held back.</summary>
+        public SmithSnapshot AfterSpending(int cost) => Copy(Stamina - cost, HeldBack);
+
+        private SmithSnapshot Copy(int stamina, int heldBack)
+            => new SmithSnapshot(
                 HeroId,
                 Name,
-                clampedStamina,
+                stamina,
                 MaxStamina,
                 SmeltEnergyCost,
                 RefineEnergyCost,
                 RefineFormulas,
                 HasCuriousSmelter,
                 HasPracticalSmelter,
-                HasPracticalRefiner);
-        }
+                HasPracticalRefiner) { HeldBack = heldBack };
 
         /// <summary>
         /// The AC5 share arithmetic that actually satisfies "smelting may never spend more than

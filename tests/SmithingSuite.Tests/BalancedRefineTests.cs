@@ -289,8 +289,10 @@ namespace SmithingSuite.Tests
 
             var plan = RefinePlanner.Plan(smiths, start, null, new RefinePolicy(goal, 10, 5));
 
-            Assert.True(plan.Actions.Count <= 120 / 6 + 100 / 4, "actions " + plan.Actions.Count);
-            Assert.True(plan.Actions.Count >= 120 / 6 + 100 / 4 - 2, "stamina is what ends the plan");
+            // Vanilla needs more than 10 stamina per action: 120 at cost 6 = 19, 100 at cost 4 = 23.
+            const int capacity = 42;
+            Assert.True(plan.Actions.Count <= capacity, "actions " + plan.Actions.Count);
+            Assert.True(plan.Actions.Count >= capacity - 2, "stamina is what ends the plan");
             AssertFloorsHeld(Walk(plan, smiths, start), goal == RefineGoal.Balanced ? 10 : 0, 5);
         }
 

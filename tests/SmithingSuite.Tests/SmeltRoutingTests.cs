@@ -48,7 +48,7 @@ namespace SmithingSuite.Tests
             // Capacity is 1, so only one action fits. The bulk item is far more valuable (1000
             // vs 1) and appears first in the input list, but the research-relevant item must
             // still win - class beats both list order and value.
-            var smith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
+            var smith = Smith("hero-1", stamina: 11, smeltEnergyCost: 10);
             var bulkCandidate = Candidate("item-bulk", count: 5, value: 1000, templateId: "tpl-bulk", templateHasUnopenedParts: false);
             var researchCandidate = Candidate("item-research", count: 5, value: 1, templateId: "tpl-research", templateHasUnopenedParts: true);
 
@@ -63,7 +63,7 @@ namespace SmithingSuite.Tests
         {
             // Both candidates are research-relevant, so class is tied. Capacity is 1 and the
             // lower-value item is listed first, but the higher-value item must still win.
-            var smith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
+            var smith = Smith("hero-1", stamina: 11, smeltEnergyCost: 10);
             var lowValue = Candidate("item-low", count: 5, value: 10, templateId: "tpl-a", templateHasUnopenedParts: true);
             var highValue = Candidate("item-high", count: 5, value: 500, templateId: "tpl-b", templateHasUnopenedParts: true);
 
@@ -79,8 +79,8 @@ namespace SmithingSuite.Tests
             // hero-plain has no perk and is listed FIRST; hero-curious has CuriousSmelter and is
             // listed SECOND. Both have identical capacity, but the single research-relevant
             // candidate must still be routed to the CuriousSmelter smith.
-            var plainSmith = Smith("hero-plain", stamina: 10, smeltEnergyCost: 10);
-            var curiousSmith = Smith("hero-curious", stamina: 10, smeltEnergyCost: 10, hasCuriousSmelter: true);
+            var plainSmith = Smith("hero-plain", stamina: 11, smeltEnergyCost: 10);
+            var curiousSmith = Smith("hero-curious", stamina: 11, smeltEnergyCost: 10, hasCuriousSmelter: true);
             var candidate = Candidate("item-research", count: 1, value: 100, templateId: "tpl", templateHasUnopenedParts: true);
 
             var plan = SmeltPlanner.Plan(new[] { plainSmith, curiousSmith }, new[] { candidate }, TestStock.AmpleCharcoal(), null);
@@ -95,8 +95,8 @@ namespace SmithingSuite.Tests
             // hero-plain has no perk and is listed FIRST; hero-practical has PracticalSmelter and
             // is listed SECOND. Both have identical capacity, but the single bulk candidate must
             // still be routed to the PracticalSmelter smith.
-            var plainSmith = Smith("hero-plain", stamina: 10, smeltEnergyCost: 10);
-            var practicalSmith = Smith("hero-practical", stamina: 10, smeltEnergyCost: 10, hasPracticalSmelter: true);
+            var plainSmith = Smith("hero-plain", stamina: 11, smeltEnergyCost: 10);
+            var practicalSmith = Smith("hero-practical", stamina: 11, smeltEnergyCost: 10, hasPracticalSmelter: true);
             var candidate = Candidate("item-bulk", count: 1, value: 50, templateId: "tpl", templateHasUnopenedParts: false);
 
             var plan = SmeltPlanner.Plan(new[] { plainSmith, practicalSmith }, new[] { candidate }, TestStock.AmpleCharcoal(), null);

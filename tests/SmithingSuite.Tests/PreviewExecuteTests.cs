@@ -49,7 +49,7 @@ namespace SmithingSuite.Tests
             yield return new Fixture
             {
                 Name = "two smiths, mixed stacks, wood-rich",
-                Calls = 24,
+                Calls = 22,
                 Smelts = 7,
                 Share = 50,
                 Make = () => new SmithingRunTests.FakeSmithingConnector(
@@ -70,8 +70,8 @@ namespace SmithingSuite.Tests
             yield return new Fixture
             {
                 Name = "share 100, stamina does not divide",
-                Calls = 5,
-                Smelts = 3,
+                Calls = 3,
+                Smelts = 2,
                 Share = 100,
                 Make = () => new SmithingRunTests.FakeSmithingConnector(
                     new[] { Smith("a", 25), Smith("b", 17, smeltCost: 7) }, new[] { Stack("sword", 9) },
@@ -85,7 +85,7 @@ namespace SmithingSuite.Tests
                 Share = 100,
                 MaxValue = 100,
                 Make = () => new SmithingRunTests.FakeSmithingConnector(
-                    new[] { Smith("a", 60) },
+                    new[] { Smith("a", 70) },
                     new[]
                     {
                         Stack("locked", 2, locked: true), Stack("crafted", 2, playerCrafted: true),
@@ -101,7 +101,7 @@ namespace SmithingSuite.Tests
                 Share = 100,
                 // No wood in stock at all: the only wood is what the 2 smelts return (+2 each).
                 Make = () => new SmithingRunTests.FakeSmithingConnector(
-                    new[] { Smith("a", 40, smeltCost: 10, refineCost: 6) }, new[] { Stack("sword", 2) },
+                    new[] { Smith("a", 46, smeltCost: 10, refineCost: 6) }, new[] { Stack("sword", 2) },
                     TestStock.Of((TestStock.Charcoal, 2)))
             };
             yield return new Fixture

@@ -338,7 +338,7 @@ namespace SmithingSuite.UI
                 return Localized("{=SmithingSuite_DesignMissing_WhyRecipe}no smith knows the recipe");
             }
 
-            return Localized("{=SmithingSuite_DesignMissing_WhyStamina}no smith has stamina left");
+            return Localized("{=SmithingSuite_DesignMissing_WhyStamina}no smith has enough stamina");
         }
 
         private static string HintText(DesignRefinePlan plan)

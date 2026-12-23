@@ -37,8 +37,8 @@ namespace SmithingSuite.Tests
         {
             // hero-1 can afford exactly 1 smelt, hero-2 can afford 2. Supply is abundant, so the
             // planner must not stop after hero-1 runs dry - it must move on to hero-2.
-            var smith1 = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
-            var smith2 = Smith("hero-2", stamina: 20, smeltEnergyCost: 10);
+            var smith1 = Smith("hero-1", stamina: 11, smeltEnergyCost: 10);
+            var smith2 = Smith("hero-2", stamina: 21, smeltEnergyCost: 10);
             var candidates = new[] { Candidate("item-sword", count: 10) };
 
             var plan = SmeltPlanner.Plan(new[] { smith1, smith2 }, candidates, TestStock.AmpleCharcoal(), null);
@@ -53,8 +53,8 @@ namespace SmithingSuite.Tests
         {
             // hero-1's stamina (5) is below its own smelt cost (10) -> capacity 0. hero-2 must
             // still receive its full share; hero-1 must not block or consume anything.
-            var smith1 = Smith("hero-1", stamina: 5, smeltEnergyCost: 10);
-            var smith2 = Smith("hero-2", stamina: 20, smeltEnergyCost: 10);
+            var smith1 = Smith("hero-1", stamina: 15, smeltEnergyCost: 20);
+            var smith2 = Smith("hero-2", stamina: 21, smeltEnergyCost: 10);
             var candidates = new[] { Candidate("item-sword", count: 10) };
 
             var plan = SmeltPlanner.Plan(new[] { smith1, smith2 }, candidates, TestStock.AmpleCharcoal(), null);

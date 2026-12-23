@@ -258,7 +258,7 @@ namespace SmithingSuite.Tests
             var summary = new WaitSummary();
             Assert.False(summary.HasContent);
 
-            var rig = RefineRig(stamina: 60);
+            var rig = RefineRig(stamina: 70);
             MaterialStock start = rig.GetMaterialStock();
             summary.Add(SmithingRun.Execute(rig, SmithingRun.Preview(rig, RefineOnly(), new WaitTrace()), RefineOnly(), new WaitTrace()));
             WaitSummaryData one = summary.Snapshot();
@@ -279,7 +279,7 @@ namespace SmithingSuite.Tests
             summary.Add(null);
             Assert.Equal(1, summary.Snapshot().Ticks);
 
-            rig = RefineRig(stamina: 30);
+            rig = RefineRig(stamina: 40);
             MaterialStock start2 = rig.GetMaterialStock();
             summary.Add(SmithingRun.Execute(rig, SmithingRun.Preview(rig, RefineOnly(), new WaitTrace()), RefineOnly(), new WaitTrace()));
             WaitSummaryData two = summary.Snapshot();
@@ -387,7 +387,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void WaitTrace_accumulates_performed_actions_silently_over_calls()
         {
-            var rig = RefineRig(stamina: 60);
+            var rig = RefineRig(stamina: 70);
             var trace = new WaitTrace();
             Assert.Equal(0, trace.PerformedRefined);
 

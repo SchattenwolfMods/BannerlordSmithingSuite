@@ -41,7 +41,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void ResearchRelevantCandidateAssignedToCuriousSmelterSmith_IsCuriousSmelterPreferred()
         {
-            var curiousSmith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10, hasCuriousSmelter: true);
+            var curiousSmith = Smith("hero-1", stamina: 11, smeltEnergyCost: 10, hasCuriousSmelter: true);
 
             var plan = SmeltPlanner.Plan(new[] { curiousSmith }, new[] { ResearchCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
@@ -51,7 +51,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void BulkCandidateAssignedToPracticalSmelterSmith_IsPracticalSmelterPreferred()
         {
-            var practicalSmith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10, hasPracticalSmelter: true);
+            var practicalSmith = Smith("hero-1", stamina: 11, smeltEnergyCost: 10, hasPracticalSmelter: true);
 
             var plan = SmeltPlanner.Plan(new[] { practicalSmith }, new[] { BulkCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
@@ -62,8 +62,8 @@ namespace SmithingSuite.Tests
         public void ResearchRelevantCandidate_WithNoCuriousSmelterAnywhereInParty_IsFallbackNoPerkedSmith()
         {
             // Neither smith has CuriousSmelter - the perk does not exist in this roster at all.
-            var plainSmith1 = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
-            var plainSmith2 = Smith("hero-2", stamina: 10, smeltEnergyCost: 10);
+            var plainSmith1 = Smith("hero-1", stamina: 11, smeltEnergyCost: 10);
+            var plainSmith2 = Smith("hero-2", stamina: 11, smeltEnergyCost: 10);
 
             var plan = SmeltPlanner.Plan(new[] { plainSmith1, plainSmith2 }, new[] { ResearchCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
@@ -78,7 +78,7 @@ namespace SmithingSuite.Tests
             // through to hero-plain, and the reason must say "at capacity", not "no perked smith" -
             // the perk DOES exist in the party, it is simply busy/out of capacity.
             var curiousAtCapacity = Smith("hero-curious", stamina: 5, smeltEnergyCost: 10, hasCuriousSmelter: true);
-            var plainWithCapacity = Smith("hero-plain", stamina: 10, smeltEnergyCost: 10);
+            var plainWithCapacity = Smith("hero-plain", stamina: 11, smeltEnergyCost: 10);
 
             var plan = SmeltPlanner.Plan(new[] { curiousAtCapacity, plainWithCapacity }, new[] { ResearchCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
@@ -90,7 +90,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void BulkCandidate_WithNoPracticalSmelterAnywhereInParty_IsFallbackNoPerkedSmith()
         {
-            var plainSmith = Smith("hero-1", stamina: 10, smeltEnergyCost: 10);
+            var plainSmith = Smith("hero-1", stamina: 11, smeltEnergyCost: 10);
 
             var plan = SmeltPlanner.Plan(new[] { plainSmith }, new[] { BulkCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 
@@ -101,7 +101,7 @@ namespace SmithingSuite.Tests
         public void BulkCandidate_WithPracticalSmelterSmithAtCapacity_IsFallbackPerkedSmithAtCapacity()
         {
             var practicalAtCapacity = Smith("hero-practical", stamina: 5, smeltEnergyCost: 10, hasPracticalSmelter: true);
-            var plainWithCapacity = Smith("hero-plain", stamina: 10, smeltEnergyCost: 10);
+            var plainWithCapacity = Smith("hero-plain", stamina: 11, smeltEnergyCost: 10);
 
             var plan = SmeltPlanner.Plan(new[] { practicalAtCapacity, plainWithCapacity }, new[] { BulkCandidate("item", 1) }, TestStock.AmpleCharcoal(), null);
 

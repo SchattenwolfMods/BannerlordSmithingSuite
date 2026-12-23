@@ -182,10 +182,10 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Budget_IncludesTheCharcoalRefine_WhenCharcoalMustBeMade()
         {
-            // Stamina 12 (nothing left for the REST phase either): one smelt (10) + one charcoal refine (6) = 16.
+            // Stamina 12: one smelt (10) + one charcoal refine (6) = 16, and more than 10 must be left before the smelt, so 17.
             var preview = Plan(new[] { Smith("a", 12, max: 100) }, new[] { Stack("sword") }, TestStock.Of((TestStock.Wood, 20)), share: 100);
             PlanGapReason reason = PlanGapAnalyzer.Analyze(preview).First(r => r.Kind == PlanGapKind.SmeltBudgetTooSmall);
-            Assert.Equal((100, 12, 16), (reason.SharePercent, reason.Available, reason.Needed));
+            Assert.Equal((100, 12, 17), (reason.SharePercent, reason.Available, reason.Needed));
         }
 
         [Fact]
@@ -286,17 +286,17 @@ namespace SmithingSuite.Tests
                 TestStock.Of((TestStock.IronOre, 5), (TestStock.Charcoal, 5)));
             IReadOnlyList<PlanGapReason> reasons = PlanGapAnalyzer.Analyze(preview);
             Assert.Equal(new[] { PlanGapKind.NoSmeltableWeapon, PlanGapKind.NoStaminaForRefine }, Kinds(reasons));
-            Assert.Equal((3, 6), (reasons[1].Available, reasons[1].Needed));
+            Assert.Equal((3, 11), (reasons[1].Available, reasons[1].Needed));
         }
 
         [Fact]
         public void StaminaOnly_NamesStaminaAndNothingAboutMaterials()
         {
-            // Materials for the ore recipe are there; the smith cannot pay the 6-stamina refine.
+            // Materials for the ore recipe are there; the smith cannot pay the 6-stamina refine (the game wants more than 10).
             var preview = Plan(new[] { Smith("a", 3) }, new SmeltCandidate[0], TestStock.Of((TestStock.IronOre, 5), (TestStock.Charcoal, 5)));
             IReadOnlyList<PlanGapReason> reasons = PlanGapAnalyzer.Analyze(preview);
             Assert.Equal(new[] { PlanGapKind.NoSmeltableWeapon, PlanGapKind.NoStaminaForRefine }, Kinds(reasons));
-            Assert.Equal((3, 6), (reasons[1].Available, reasons[1].Needed));
+            Assert.Equal((3, 11), (reasons[1].Available, reasons[1].Needed));
         }
 
         [Fact]
@@ -359,13 +359,13 @@ namespace SmithingSuite.Tests
         [Fact]
         public void RefineStamina_CharcoalFirst_NamesTheTotalIncludingTheCharcoalRefines()
         {
-            // Ore 2, no charcoal, Hardwood 28, stamina 8, refine 6: the only iron recipe needs one charcoal refine first = 12 > 8.
+            // Ore 2, no charcoal, Hardwood 28, stamina 8, refine 6: the only iron recipe needs one charcoal refine first (12), and more than 10 must be left before the second one, so 17.
             var preview = Plan(new[] { Smith("a", 8) }, new SmeltCandidate[0],
                 TestStock.Of((TestStock.IronOre, 2), (TestStock.Wood, 28)));
             Assert.Empty(preview.Refine.Actions);
             IReadOnlyList<PlanGapReason> reasons = PlanGapAnalyzer.Analyze(preview);
             PlanGapReason refine = Assert.Single(reasons, r => r.Kind == PlanGapKind.NoStaminaForRefine);
-            Assert.Equal((8, 12, true), (refine.Available, refine.Needed, refine.IncludesCharcoal));
+            Assert.Equal((8, 17, true), (refine.Available, refine.Needed, refine.IncludesCharcoal));
             Assert.DoesNotContain(PlanGapKind.NoReasonFound, Kinds(reasons));
         }
 

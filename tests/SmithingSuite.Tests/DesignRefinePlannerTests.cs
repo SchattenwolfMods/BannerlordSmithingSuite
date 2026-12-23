@@ -177,8 +177,8 @@ namespace SmithingSuite.Tests
         [Fact]
         public void StaminaBoundsThePlan()
         {
-            // 12 stamina at 6 per step = 2 steps; 4 missing Wrought cannot be covered.
-            var plan = DesignRefinePlanner.Plan(new[] { Smith(stamina: 12) }, Playing(), Cost((Iron2, 6)), 0);
+            // 22 stamina at 6 per step = 2 steps (the game wants more than 10 before each one); 4 missing Wrought cannot be covered.
+            var plan = DesignRefinePlanner.Plan(new[] { Smith(stamina: 22) }, Playing(), Cost((Iron2, 6)), 0);
 
             Assert.False(plan.IsComplete);
             Assert.Equal(DesignBlockKind.NoStamina, plan.Block);
@@ -219,8 +219,8 @@ namespace SmithingSuite.Tests
         [Fact]
         public void BlockedByHardwoodAndStamina_StillCountsTheWholeChainAndSaysStaminaToo()
         {
-            // 12 stamina = 2 steps, the chain needs 4: the Hardwood deficit is still the whole chain's 3, and stamina is flagged.
-            var plan = DesignRefinePlanner.Plan(new[] { Smith(stamina: 12) }, Of((Iron1, 10), (Wood, 1)), Cost((Iron2, 2)), 0);
+            // 22 stamina = 2 steps, the chain needs 4: the Hardwood deficit is still the whole chain's 3, and stamina is flagged.
+            var plan = DesignRefinePlanner.Plan(new[] { Smith(stamina: 22) }, Of((Iron1, 10), (Wood, 1)), Cost((Iron2, 2)), 0);
 
             Assert.Equal(DesignBlockKind.NeedsMaterial, plan.Block);
             Assert.Equal(Wood, plan.BlockMaterial);

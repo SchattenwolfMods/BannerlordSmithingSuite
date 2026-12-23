@@ -98,7 +98,7 @@ namespace SmithingSuite.Logic
         // True when some smith would have to spend more stamina than it has to run its share of the steps.
         private static bool StaminaShort(List<SmithSnapshot> smiths, IReadOnlyList<RefineAction> actions)
         {
-            return smiths.Any(smith => actions.Count(a => a.HeroId == smith.HeroId) * smith.RefineEnergyCost > smith.Stamina);
+            return smiths.Any(smith => actions.Count(a => a.HeroId == smith.HeroId) > smith.RefineCapacity);
         }
 
         private static DesignRefinePlan Attempt(

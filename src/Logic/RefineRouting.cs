@@ -62,7 +62,7 @@ namespace SmithingSuite.Logic
         /// </summary>
         public static bool CanPayRefine(SmithSnapshot smith, int freeStamina)
         {
-            return smith.RefineEnergyCost > 0 && freeStamina >= smith.RefineEnergyCost;
+            return smith.CanPay(smith.RefineEnergyCost, freeStamina);
         }
 
         /// <summary>

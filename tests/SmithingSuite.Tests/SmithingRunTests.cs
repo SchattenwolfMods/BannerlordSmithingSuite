@@ -64,8 +64,9 @@ namespace SmithingSuite.Tests
         public void Preview_RefinePhasePlansAgainstThePostSmeltState_NotThePreSmeltOne()
         {
             // 100 stamina, share 50 %: smelting plans 5 smelts (50 stamina). The REFINE plan must
-            // be built from the stamina smelting LEAVES (50 -> 5 refines at cost 10), not from the
-            // pre-smelt 100 (10 refines) - the simulated state, not the first read, feeds phase two.
+            // be built from the stamina smelting LEAVES (50 -> 4 refines at cost 10, the game wants
+            // more than 10 before each), not from the pre-smelt 100 (9 refines) - the simulated
+            // state, not the first read, feeds phase two.
             var smith = Smith("hero-1", stamina: 100, smeltEnergyCost: 10, refineEnergyCost: 10, refineFormulas: new[] { OreToIron1() });
             var connector = new FakeSmithingConnector(
                 new[] { smith },
@@ -75,7 +76,7 @@ namespace SmithingSuite.Tests
             RunPreview preview = SmithingRun.Preview(connector, Share(50), new NoOpTrace());
 
             Assert.Equal(5, preview.Smelt.Actions.Count);
-            Assert.Equal(5, preview.Refine.Actions.Count);
+            Assert.Equal(4, preview.Refine.Actions.Count);
             Assert.Equal(0, connector.ExecuteSmeltCallCount);
         }
 
@@ -259,7 +260,7 @@ namespace SmithingSuite.Tests
                 }
 
                 int cost = _actualSmeltStaminaCost ?? _templates[heroId].SmeltEnergyCost;
-                if (_stamina[heroId] < cost)
+                if (_stamina[heroId] <= SmithSnapshot.VanillaStaminaFloor || _stamina[heroId] < cost)
                 {
                     return false;
                 }
@@ -299,7 +300,8 @@ namespace SmithingSuite.Tests
                 }
 
                 var formula = smith.RefineFormulas[formulaIndex];
-                if (_stamina[heroId] < smith.RefineEnergyCost || !_stock.CanApply(formula, null))
+                if (_stamina[heroId] <= SmithSnapshot.VanillaStaminaFloor || _stamina[heroId] < smith.RefineEnergyCost
+                    || !_stock.CanApply(formula, null))
                 {
                     return false;
                 }

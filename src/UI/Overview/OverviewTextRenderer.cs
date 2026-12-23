@@ -355,7 +355,7 @@ namespace SmithingSuite.UI.Overview
                             .SetTextVariable("COST", reason.Needed).ToString();
                     }
 
-                    return new TextObject("{=SmithingSuite_Overview_Gap_RefineStamina}Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}.", null)
+                    return new TextObject("{=SmithingSuite_Overview_Gap_RefineStamina}Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine needs {COST}.", null)
                         .SetTextVariable("STAMINA", reason.Available)
                         .SetTextVariable("COST", reason.Needed).ToString();
                 case PlanGapKind.NoRefineMaterials:

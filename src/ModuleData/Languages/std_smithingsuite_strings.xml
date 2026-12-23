@@ -261,7 +261,7 @@
     <string id="SmithingSuite_Overview_Gap_Charcoal" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE})." />
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nothing to smelt: smelting may use {SHARE}% of each smith&#x27;s stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}." />
-    <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine costs {COST}." />
+    <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine needs {COST}." />
     <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nothing to refine: the best smith has {STAMINA} stamina, the cheapest refine needs {COST} including the charcoal for it." />
     <string id="SmithingSuite_Overview_Gap_ReserveNote" text="{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options)." />
     <string id="SmithingSuite_Overview_Gap_HardwoodReserveNote" text="{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (see the mod options)." />
@@ -275,7 +275,7 @@
     <string id="SmithingSuite_DesignMissing_LineWhy" text="Missing for this design: {LIST} - {WHY}" />
     <string id="SmithingSuite_DesignMissing_Join" text="{A}, {B}" />
     <string id="SmithingSuite_DesignMissing_WhyMaterial" text="needs {COUNT} more {NAME}" />
-    <string id="SmithingSuite_DesignMissing_WhyStamina" text="no smith has stamina left" />
+    <string id="SmithingSuite_DesignMissing_WhyStamina" text="no smith has enough stamina" />
     <string id="SmithingSuite_DesignMissing_WhyRecipe" text="no smith knows the recipe" />
     <string id="SmithingSuite_DesignMissing_WhyAlsoStamina" text="{WHY}; not enough stamina for all steps" />
     <string id="SmithingSuite_DesignMissing_NotConfirmed" text="Nothing refined: this would use reserve charcoal, which was not confirmed." />

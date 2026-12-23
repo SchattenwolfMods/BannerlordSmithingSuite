@@ -71,11 +71,11 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void RefineCapacity_UsesIntegerDivision_TwentyFiveStaminaAtCostSixGivesFourNotFourPointOhSixSeven()
+        public void RefineCapacity_UsesIntegerDivision_ThirtyFiveStaminaAtCostSixGivesFiveNotFivePointEightThree()
         {
-            var smith = SmithForRefine(stamina: 25, refineEnergyCost: 6);
+            var smith = SmithForRefine(stamina: 35, refineEnergyCost: 6);
 
-            Assert.Equal(4, smith.RefineCapacity);
+            Assert.Equal(5, smith.RefineCapacity);
         }
     }
 }

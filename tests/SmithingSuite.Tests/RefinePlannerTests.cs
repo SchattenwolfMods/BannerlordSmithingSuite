@@ -109,7 +109,7 @@ namespace SmithingSuite.Tests
             // and produced charcoal. Proves stock is threaded between simulated actions.
             var woodToCharcoal = WoodToCharcoal(index: 0);
             var oreToIron1 = OreToIron1(index: 1);
-            var smith = Smith("hero-1", stamina: 12, refineEnergyCost: 6, woodToCharcoal, oreToIron1);
+            var smith = Smith("hero-1", stamina: 22, refineEnergyCost: 6, woodToCharcoal, oreToIron1);
             var stock = Stock((Wood, 2), (IronOre, 1));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
@@ -129,7 +129,7 @@ namespace SmithingSuite.Tests
             // Formulas are listed iron-first to prove the order comes from the policy.
             var oreToIron1 = OreToIron1(index: 0);
             var woodToCharcoal = WoodToCharcoal(index: 1);
-            var smith = Smith("hero-1", stamina: 12, refineEnergyCost: 6, oreToIron1, woodToCharcoal);
+            var smith = Smith("hero-1", stamina: 22, refineEnergyCost: 6, oreToIron1, woodToCharcoal);
             var stock = Stock((IronOre, 10), (Charcoal, 1), (Wood, 1000));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
@@ -146,7 +146,7 @@ namespace SmithingSuite.Tests
             // charcoal-only wood->charcoal formula (tier 0).
             var oreToIron1 = OreToIron1(index: 0);
             var woodToCharcoal = WoodToCharcoal(index: 1);
-            var smith = Smith("hero-1", stamina: 12, refineEnergyCost: 6, oreToIron1, woodToCharcoal);
+            var smith = Smith("hero-1", stamina: 22, refineEnergyCost: 6, oreToIron1, woodToCharcoal);
             var stock = Stock((IronOre, 10), (Charcoal, 10), (Wood, 1000));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
@@ -177,7 +177,7 @@ namespace SmithingSuite.Tests
             // affords one action; the higher tier must win.
             var oreToIron1 = OreToIron1(index: 0);
             var iron1ToIron2 = Iron1ToIron2(index: 1);
-            var smith = Smith("hero-1", stamina: 6, refineEnergyCost: 6, oreToIron1, iron1ToIron2);
+            var smith = Smith("hero-1", stamina: 16, refineEnergyCost: 6, oreToIron1, iron1ToIron2);
             var stock = Stock((IronOre, 1), (Iron1, 1), (Charcoal, 2));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());
@@ -213,7 +213,7 @@ namespace SmithingSuite.Tests
             // there so the charcoal has a consumer (Slice 7, D4) - ore->iron1 needs no Iron1.
             var woodToCharcoal = WoodToCharcoal();
             // Stamina for two refines: the charcoal one, then the ore refine it is made for.
-            var smith = Smith("hero-1", stamina: 12, refineEnergyCost: 6, woodToCharcoal, OreToIron1());
+            var smith = Smith("hero-1", stamina: 22, refineEnergyCost: 6, woodToCharcoal, OreToIron1());
             var stock = Stock((Wood, 2), (IronOre, 1));
 
             var plan = RefinePlanner.Plan(new[] { smith }, stock, new MaterialStock());

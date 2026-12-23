@@ -147,7 +147,7 @@ namespace SmithingSuite.Logic
                 throw new InvalidOperationException("RunState: '" + smith.HeroId + "' has " + smith.Stamina + " stamina, action costs " + cost + ".");
             }
 
-            return Smiths.Select(s => s == smith ? s.WithStaminaBudget(s.Stamina - cost) : s).ToList();
+            return Smiths.Select(s => s == smith ? s.AfterSpending(cost) : s).ToList();
         }
 
         private static SmeltCandidate WithCount(SmeltCandidate c, int count)

@@ -91,7 +91,7 @@ namespace SmithingSuite.Scenarios
 
         /// <summary>
         /// Every registered weapon an ordinary smelt would accept, in object-manager order (stable
-        /// for a game version, so the pick is deterministic): it is ready, not unique, has a WeaponDesign, is not
+        /// for a game version, so the pick is deterministic): it is ready, not unique, sold by merchants (the mod keeps the others), has a WeaponDesign, is not
         /// player-made, is not locked in the save, costs exactly one charcoal per smelt and passes
         /// <paramref name="filter"/>. The charcoal delta and every other material are read from
         /// the vanilla smithing model, not assumed.
@@ -104,7 +104,7 @@ namespace SmithingSuite.Scenarios
             {
                 // Not ready / unique items are skipped: half-initialised or story items are no
                 // stand-in for "ordinary loot".
-                if (item == null || !item.IsReady || item.IsUniqueItem || item.WeaponDesign == null
+                if (item == null || !item.IsReady || item.IsUniqueItem || item.NotMerchandise || item.WeaponDesign == null
                     || item.IsCraftedByPlayer || locked.Contains(item.StringId))
                 {
                     continue;

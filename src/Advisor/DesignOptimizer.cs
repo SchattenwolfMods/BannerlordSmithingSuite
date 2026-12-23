@@ -381,20 +381,23 @@ namespace SmithingSuite.Advisor
         /// once the difficulty cap is real (the smith's skill, not vanilla's 300): a per-slot winner
         /// picked by score would follow the high-tier, illegal path and never evaluate the legal
         /// combinations further down. Order: a legal design beats an illegal one; two illegal designs
-        /// compare by LOWER difficulty (steers the climb toward feasibility instead of away from it);
-        /// two legal designs compare by combat score. Ties keep the first-seen candidate (AC8).
+        /// compare by LOWER order shortfall, then LOWER difficulty (both steer the climb toward
+        /// feasibility instead of away from it); two legal designs compare by combat score. Ties keep the first-seen candidate (AC8).
         /// </summary>
         private struct CandidateRank
         {
-            public static readonly CandidateRank Worst = new CandidateRank(false, int.MaxValue, float.NegativeInfinity);
+            public static readonly CandidateRank Worst =
+                new CandidateRank(false, float.PositiveInfinity, int.MaxValue, float.NegativeInfinity);
 
             private readonly bool _legal;
+            private readonly float _shortfall;
             private readonly int _difficulty;
             private readonly float _score;
 
-            public CandidateRank(bool legal, int difficulty, float score)
+            public CandidateRank(bool legal, float shortfall, int difficulty, float score)
             {
                 _legal = legal;
+                _shortfall = shortfall;
                 _difficulty = difficulty;
                 _score = score;
             }
@@ -405,7 +408,11 @@ namespace SmithingSuite.Advisor
                 {
                     return _legal;
                 }
-                return _legal ? _score > other._score : _difficulty < other._difficulty;
+                if (_legal)
+                {
+                    return _score > other._score;
+                }
+                return _shortfall != other._shortfall ? _shortfall < other._shortfall : _difficulty < other._difficulty;
             }
         }
 
@@ -533,7 +540,8 @@ namespace SmithingSuite.Advisor
             {
                 return evaluation == null
                     ? CandidateRank.Worst
-                    : new CandidateRank(IsLegal(candidate, evaluation), evaluation.Difficulty, CombatScoreOf(evaluation));
+                    : new CandidateRank(IsLegal(candidate, evaluation), ShortfallOf(evaluation), evaluation.Difficulty,
+                        CombatScoreOf(evaluation));
             }
 
             public float CombatScoreOf(DesignEvaluation evaluation)
@@ -541,15 +549,21 @@ namespace SmithingSuite.Advisor
                 return WeaponScorer.Score(evaluation.Stats, _options.Context, _options.Weights).CombatTotal;
             }
 
+            /// <summary>A design that could not be built is further from an order than any built one.</summary>
+            private static float ShortfallOf(DesignEvaluation evaluation)
+            {
+                return evaluation.Difficulty == int.MaxValue ? float.PositiveInfinity : evaluation.OrderShortfall;
+            }
+
             /// <summary>
-            /// A candidate is legal only if BOTH the smith can craft it (difficulty within skill,
-            /// AC4) AND every one of its pieces is drawn from the catalogue's unlocked universe
+            /// A candidate is legal only if it meets the order (when there is one) AND the smith can
+            /// craft it (difficulty within skill, AC4) AND every one of its pieces is drawn from the catalogue's unlocked universe
             /// (AC3) - a design that reuses a piece id the catalogue never offered is not a real
             /// option, even if the evaluator happens to report a low difficulty for it.
             /// </summary>
             public bool IsLegal(DesignCandidate candidate, DesignEvaluation evaluation)
             {
-                return evaluation.Difficulty <= _difficultyCap && AllPiecesInCatalogue(candidate);
+                return evaluation.OrderShortfall <= 0f && evaluation.Difficulty <= _difficultyCap && AllPiecesInCatalogue(candidate);
             }
 
             private bool AllPiecesInCatalogue(DesignCandidate candidate)
@@ -566,8 +580,9 @@ namespace SmithingSuite.Advisor
 
                 if (!IsLegal(candidate, evaluation))
                 {
-                    // int.MaxValue = the evaluator could not build the design: nothing to offer.
-                    if (evaluation.Difficulty != int.MaxValue && AllPiecesInCatalogue(candidate))
+                    // int.MaxValue = the evaluator could not build the design: nothing to offer. A design
+                    // failing the order is nothing to offer at any difficulty.
+                    if (ShortfallOf(evaluation) <= 0f && AllPiecesInCatalogue(candidate))
                     {
                         ConsiderAsClosestAboveCap(candidate, evaluation);
                     }

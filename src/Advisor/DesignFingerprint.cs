@@ -72,10 +72,14 @@ namespace SmithingSuite.Advisor
         /// <summary>The usage selected in the forging panel (<see cref="UsageSelection"/>); null = unknown.</summary>
         public string UsageId { get; }
 
+        /// <summary>Identity of the crafting order being filled; null = free crafting.</summary>
+        public string OrderKey { get; }
+
         public DesignFingerprint(string templateId, int skill, SlotPiece blade, SlotPiece guard, SlotPiece handle, SlotPiece pommel,
-            string usageId = null)
+            string usageId = null, string orderKey = null)
         {
             UsageId = usageId;
+            OrderKey = orderKey;
             TemplateId = templateId;
             Skill = skill;
             Blade = blade;
@@ -86,7 +90,8 @@ namespace SmithingSuite.Advisor
 
         public bool Equals(DesignFingerprint other)
         {
-            return Skill == other.Skill && TemplateId == other.TemplateId && UsageId == other.UsageId && Blade.Equals(other.Blade)
+            return Skill == other.Skill && TemplateId == other.TemplateId && UsageId == other.UsageId && OrderKey == other.OrderKey
+                && Blade.Equals(other.Blade)
                 && Guard.Equals(other.Guard) && Handle.Equals(other.Handle) && Pommel.Equals(other.Pommel);
         }
 
@@ -100,6 +105,7 @@ namespace SmithingSuite.Advisor
             int hash = TemplateId == null ? 0 : TemplateId.GetHashCode();
             hash = (hash * 397) ^ Skill;
             hash = (hash * 397) ^ (UsageId == null ? 0 : UsageId.GetHashCode());
+            hash = (hash * 397) ^ (OrderKey == null ? 0 : OrderKey.GetHashCode());
             hash = (hash * 397) ^ Blade.GetHashCode();
             hash = (hash * 397) ^ Guard.GetHashCode();
             hash = (hash * 397) ^ Handle.GetHashCode();

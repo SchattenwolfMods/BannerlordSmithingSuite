@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using SmithingSuite.Advisor;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.CraftingSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
 using TaleWorlds.ObjectSystem;
@@ -48,10 +49,33 @@ namespace SmithingSuite.Integration
 
         private readonly string _usageId;
 
+        private readonly Func<ItemObject, float> _orderShortfall;
+
         /// <param name="usageId">The usage to rate (<see cref="UsageSelection"/>); null = the primary one.</param>
-        public EngineDesignEvaluator(string usageId = null)
+        /// <param name="orderShortfall">How far a built item is from the order (<see cref="OrderCheck"/>); null = no order.</param>
+        public EngineDesignEvaluator(string usageId = null, Func<ItemObject, float> orderShortfall = null)
         {
             _usageId = usageId;
+            _orderShortfall = orderShortfall;
+        }
+
+        /// <summary>
+        /// Vanilla's order checks without a quality modifier, or null without an order. Only call it
+        /// with an item that has the order's usage: vanilla throws otherwise.
+        /// </summary>
+        internal static Func<ItemObject, float> OrderCheck(CraftingOrder order)
+        {
+            if (order == null)
+            {
+                return null;
+            }
+
+            return item =>
+            {
+                order.CheckForBonusesAndPenalties(item, null, out float crafted, out float required,
+                    out bool thrust, out bool swing);
+                return OrderRule.Shortfall(crafted, required, thrust, swing);
+            };
         }
 
         /// <summary>The item's usage ids in weapon order; null without a weapon.</summary>
@@ -138,7 +162,9 @@ namespace SmithingSuite.Integration
 
             int difficulty = Campaign.Current.Models.SmithingModel.CalculateWeaponDesignDifficulty(design);
 
-            return new DesignEvaluation(stats, difficulty);
+            float shortfall = _orderShortfall == null ? 0f : _orderShortfall(item);
+
+            return new DesignEvaluation(stats, difficulty, shortfall);
         }
 
         /// <summary>

@@ -146,6 +146,17 @@ namespace SmithingSuite.Tests
             Assert.Contains("gefunden", LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"))[key]);
         }
 
+        [Theory]
+        [InlineData("SmithingSuite_Advisor_OrderMet")]
+        [InlineData("SmithingSuite_Advisor_NoOrderMatch")]
+        public void OrderTextsSayTheCheckIgnoresTheQualityModifier(string key) // B2
+        {
+            var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
+
+            Assert.Contains("checked without a quality modifier", LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"))[key].ToLowerInvariant());
+            Assert.Contains("ohne qualit", LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"))[key].ToLowerInvariant());
+        }
+
         [Fact]
         public void GermanFileCoversEveryEnglishKeyWithTheSamePlaceholders()
         {

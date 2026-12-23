@@ -10,7 +10,10 @@ namespace SmithingSuite.Advisor
         Suggestion = 0,
 
         /// <summary>Nothing legal was found - the refusal case (FINDING 1), never a design.</summary>
-        NoImprovement = 1
+        NoImprovement = 1,
+
+        /// <summary>No design examined passes the active crafting order.</summary>
+        NoOrderMatch = 2
     }
 
     /// <summary>One piece of a suggested design, as the player needs to read it back on the screen.</summary>
@@ -87,9 +90,13 @@ namespace SmithingSuite.Advisor
         /// <summary>The selected smith's crafting skill. A <see cref="Difficulty"/> above it costs quality odds.</summary>
         public int Skill { get; }
 
+        /// <summary>The suggested design was checked against the active crafting order and meets it.</summary>
+        public bool ForOrder { get; }
+
         private SuggestionData(AdvisorSuggestionKey key, IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
-            int difficulty, int skill)
+            int difficulty, int skill, bool forOrder = false)
         {
+            ForOrder = forOrder;
             Key = key;
             Pieces = pieces;
             CombatTotal = combatTotal;
@@ -100,9 +107,15 @@ namespace SmithingSuite.Advisor
         }
 
         public static SuggestionData ForDesign(IReadOnlyList<SuggestionPiece> pieces, float combatTotal, float saleValue, bool budgetExhausted,
-            int difficulty, int skill)
+            int difficulty, int skill, bool forOrder = false)
         {
-            return new SuggestionData(AdvisorSuggestionKey.Suggestion, pieces, combatTotal, saleValue, budgetExhausted, difficulty, skill);
+            return new SuggestionData(AdvisorSuggestionKey.Suggestion, pieces, combatTotal, saleValue, budgetExhausted, difficulty, skill,
+                forOrder);
+        }
+
+        public static SuggestionData NoOrderMatch()
+        {
+            return new SuggestionData(AdvisorSuggestionKey.NoOrderMatch, new SuggestionPiece[0], 0f, 0f, false, 0, 0);
         }
 
         public static SuggestionData NoImprovement()
@@ -131,14 +144,14 @@ namespace SmithingSuite.Advisor
             return new VerdictData(context, score.CombatTotal, score.SaleValue);
         }
 
-        public static SuggestionData DescribeSuggestion(OptimizationResult result, int skill)
+        public static SuggestionData DescribeSuggestion(OptimizationResult result, int skill, bool forOrder = false)
         {
             // HasLegalResult is the ONLY thing that makes result.Best trustworthy (FINDING 1) - an
             // unverified seed must never be shown as "Suggested", so this checks it before Score at
             // all, rather than trusting a non-null Score to imply legality.
             if (result == null || !result.HasLegalResult || result.Score == null)
             {
-                return SuggestionData.NoImprovement();
+                return forOrder ? SuggestionData.NoOrderMatch() : SuggestionData.NoImprovement();
             }
 
             var pieces = result.Best.Pieces
@@ -147,7 +160,7 @@ namespace SmithingSuite.Advisor
                 .ToList();
 
             return SuggestionData.ForDesign(pieces, result.Score.CombatTotal, result.Score.SaleValue, result.BudgetExhausted,
-                result.BestDifficulty, skill);
+                result.BestDifficulty, skill, forOrder);
         }
 
         /// <summary>

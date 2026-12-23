@@ -17,10 +17,14 @@ namespace SmithingSuite.Advisor
         /// </summary>
         public int Difficulty { get; }
 
-        public DesignEvaluation(WeaponStats stats, int difficulty)
+        /// <summary>How far the design is from meeting the crafting order (<see cref="OrderRule"/>); 0 = met or no order.</summary>
+        public float OrderShortfall { get; }
+
+        public DesignEvaluation(WeaponStats stats, int difficulty, float orderShortfall = 0f)
         {
             Stats = stats;
             Difficulty = difficulty;
+            OrderShortfall = orderShortfall;
         }
     }
 }

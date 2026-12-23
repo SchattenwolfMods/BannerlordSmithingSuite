@@ -87,6 +87,8 @@
     <string id="SmithingSuite_Advisor_NoImprovement" text="No craftable improvement was found within the current smithing skill and unlocked parts." />
     <string id="SmithingSuite_Advisor_SuggestionAboveSkill" text="Needs crafting skill {DIFFICULTY}, this smith has {SKILL}: quality will suffer. Combat score {COMBAT_TOTAL}, sale value {GOLD} gold{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_Suggestion" text="Best found: {PIECES}." />
+    <string id="SmithingSuite_Advisor_NoOrderMatch" text="No design found that fills this crafting order (checked without a quality modifier)." />
+    <string id="SmithingSuite_Advisor_OrderMet" text="Fills the crafting order (checked without a quality modifier)." />
     <string id="SmithingSuite_Advisor_SuggestionResult" text="Combat score {COMBAT_TOTAL}, sale value {GOLD} gold, difficulty {DIFFICULTY} / skill {SKILL}{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_BudgetExhausted" text="(search budget exhausted - best found so far)" />
     <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME}" />

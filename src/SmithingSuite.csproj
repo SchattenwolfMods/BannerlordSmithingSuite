@@ -197,6 +197,7 @@
     <Compile Include="Advisor\SuggestionValidity.cs" />
     <Compile Include="Advisor\UsageSelection.cs" />
     <Compile Include="Advisor\UsageCatalogue.cs" />
+    <Compile Include="Advisor\OrderRule.cs" />
     <Compile Include="Advisor\AdvisorAxisKind.cs" />
     <Compile Include="Advisor\AdvisorNumberFormat.cs" />
     <Compile Include="Advisor\AdvisorPieceKind.cs" />

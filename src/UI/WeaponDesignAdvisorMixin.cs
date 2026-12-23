@@ -11,6 +11,7 @@ using SmithingSuite.Logic;
 using static SmithingSuite.Advisor.AdvisorPresentation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
+using TaleWorlds.CampaignSystem.CraftingSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
@@ -689,13 +690,16 @@ namespace SmithingSuite.UI
                 // refreshed whenever the crafting screen's smith changes.
                 int skill = vm.CurrentHeroCraftingSkill;
                 DesignFingerprint live = ReadLiveDesign(crafting, skill);
+                // In order mode the order's own usage is searched and only designs passing it count.
+                CraftingOrder order = ActiveOrder(vm);
+                string usageId = order == null ? live.UsageId : order.GetStatWeapon()?.WeaponDescriptionId;
                 UsageCatalogueResult usage = UsageCatalogue.Restrict(catalogue,
-                    UsagePieceIds(crafting.CurrentCraftingTemplate, live.UsageId), UsedSlots(crafting.CurrentCraftingTemplate));
+                    UsagePieceIds(crafting.CurrentCraftingTemplate, usageId), UsedSlots(crafting.CurrentCraftingTemplate));
                 if (usage.MissingSlots.Count > 0)
                 {
-                    SetExplanation(AdvisorTextRenderer.NoPiecesForUsage(UsageName(live.UsageId), usage.MissingSlots));
+                    SetExplanation(AdvisorTextRenderer.NoPiecesForUsage(UsageName(usageId), usage.MissingSlots));
                     ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no",
-                        "reason", "no unlocked pieces for usage", "usage", live.UsageId,
+                        "reason", "no unlocked pieces for usage", "usage", usageId,
                         "slots", string.Join(",", usage.MissingSlots));
                     return;
                 }
@@ -716,12 +720,12 @@ namespace SmithingSuite.UI
                 int evaluationBudget = SmithingSuiteConfig.AdvisorEvaluationBudget;
                 var options = new OptimizerOptions(evaluationBudget, context, weights, skill,
                     shouldAbort: () => searchClock.ElapsedMilliseconds > timeBudgetMs);
-                var optimizer = new DesignOptimizer(new EngineDesignEvaluator(live.UsageId));
+                var optimizer = new DesignOptimizer(new EngineDesignEvaluator(usageId, EngineDesignEvaluator.OrderCheck(order)));
                 OptimizationResult result = optimizer.Optimize(seed, usage.Catalogue, options);
 
                 LogIfAbortedOnTime(result, searchClock.ElapsedMilliseconds, timeBudgetMs, evaluationBudget);
 
-                SuggestionData described = DescribeSuggestion(result, skill);
+                SuggestionData described = DescribeSuggestion(result, skill, forOrder: order != null);
                 SetExplanation(AdvisorTextRenderer.Suggestion(described), AdvisorTextRenderer.SuggestionDetail(described));
                 _suggestionBaseline = live;
                 _suggestionText = AdvisorExplanationText;
@@ -738,7 +742,8 @@ namespace SmithingSuite.UI
                     "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
                     "context", context == MountedContext.Mounted ? "mounted" : "on-foot",
                     "seed", live.DescribePieces(),
-                    "usage", live.UsageId ?? "-");
+                    "usage", usageId ?? "-",
+                    "order", live.OrderKey ?? "-");
                 UpdateApplyState();
             }
             catch (Exception ex)
@@ -1112,7 +1117,18 @@ namespace SmithingSuite.UI
             return new DesignFingerprint(crafting?.CurrentCraftingTemplate?.StringId, skill,
                 ReadSlot(slots, CraftingPiece.PieceTypes.Blade), ReadSlot(slots, CraftingPiece.PieceTypes.Guard),
                 ReadSlot(slots, CraftingPiece.PieceTypes.Handle), ReadSlot(slots, CraftingPiece.PieceTypes.Pommel),
-                SelectedUsageId(crafting));
+                SelectedUsageId(crafting), OrderKey(ActiveOrder(ViewModel)));
+        }
+
+        /// <summary>The crafting order being filled, or null in free crafting.</summary>
+        private static CraftingOrder ActiveOrder(WeaponDesignVM vm)
+        {
+            return vm != null && vm.IsInOrderMode ? vm.ActiveCraftingOrder?.CraftingOrder : null;
+        }
+
+        private static string OrderKey(CraftingOrder order)
+        {
+            return order == null ? null : order.OrderOwner?.StringId + "/" + order.PreCraftedWeaponDesignItem?.StringId;
         }
 
         /// <summary>The usage selected in the forging panel, as the id the crafted item's weapons carry.</summary>

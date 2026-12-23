@@ -82,6 +82,8 @@
     <string id="SmithingSuite_Advisor_NoImprovement" text="Mit der aktuellen Schmiedefertigkeit und den freigeschalteten Teilen wurde keine herstellbare Verbesserung gefunden." />
     <string id="SmithingSuite_Advisor_SuggestionAboveSkill" text="Braucht Schmiedefertigkeit {DIFFICULTY}, dieser Schmied hat {SKILL}: die Qualität leidet. Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_Suggestion" text="Bester gefundener Entwurf: {PIECES}." />
+    <string id="SmithingSuite_Advisor_NoOrderMatch" text="Kein Entwurf gefunden, der diesen Schmiedeauftrag erfüllt (ohne Qualitätsstufe geprüft)." />
+    <string id="SmithingSuite_Advisor_OrderMet" text="Erfüllt den Schmiedeauftrag (ohne Qualitätsstufe geprüft)." />
     <string id="SmithingSuite_Advisor_SuggestionResult" text="Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold, Schwierigkeit {DIFFICULTY} / Fertigkeit {SKILL}{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_BudgetExhausted" text="(Suchbudget aufgebraucht - bester bisher gefundener Entwurf)" />
     <string id="SmithingSuite_Advisor_SuggestionPiece" text="{PIECE_KIND} {PIECE_NAME}" />

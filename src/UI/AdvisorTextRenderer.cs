@@ -335,6 +335,12 @@ namespace SmithingSuite.UI
         /// <summary>The headline of a search result: the suggested pieces, or why there are none.</summary>
         public static string Suggestion(SuggestionData suggestion)
         {
+            if (suggestion.Key == AdvisorSuggestionKey.NoOrderMatch)
+            {
+                return Localized("{=SmithingSuite_Advisor_NoOrderMatch}No design found that fills this "
+                    + "crafting order (checked without a quality modifier).");
+            }
+
             if (suggestion.Key == AdvisorSuggestionKey.NoImprovement)
             {
                 return Localized("{=SmithingSuite_Advisor_NoImprovement}No craftable improvement "
@@ -371,7 +377,11 @@ namespace SmithingSuite.UI
             text.SetTextVariable("BUDGET_NOTE", suggestion.BudgetExhausted
                 ? " " + Localized("{=SmithingSuite_Advisor_BudgetExhausted}(search budget exhausted - best found so far)")
                 : string.Empty);
-            return text.ToString();
+
+            // Concatenated for the same reason as the budget note above.
+            return suggestion.ForOrder
+                ? text + " " + Localized("{=SmithingSuite_Advisor_OrderMet}Fills the crafting order (checked without a quality modifier).")
+                : text.ToString();
         }
 
         private static string PieceList(IReadOnlyList<SuggestionPiece> pieces)

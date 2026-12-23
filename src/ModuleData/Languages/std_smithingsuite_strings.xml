@@ -213,7 +213,7 @@
     <string id="SmithingSuite_Overview_SectionLeftOut" text="Left out ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Smiths" />
     <string id="SmithingSuite_Overview_SectionMaterials" text="Effect on materials" />
-    <string id="SmithingSuite_Overview_BlockedHint" text="Stacks the plan will never smelt, with the reason. Change the value limit in the mod settings." />
+    <string id="SmithingSuite_Overview_BlockedHint" text="Stacks the plan will never smelt, with the reason. Change the value limit, protected quality and your own weapons in the mod settings." />
     <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
     <string id="SmithingSuite_Overview_ColBefore" text="Before" />
     <string id="SmithingSuite_Overview_ColAfter" text="After" />

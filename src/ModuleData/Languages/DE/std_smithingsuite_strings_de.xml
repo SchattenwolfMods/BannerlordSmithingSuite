@@ -194,7 +194,7 @@
     <string id="SmithingSuite_Overview_SectionLeftOut" text="Ausgelassen ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Schmiede" />
     <string id="SmithingSuite_Overview_SectionMaterials" text="Auswirkung auf Materialien" />
-    <string id="SmithingSuite_Overview_BlockedHint" text="Stapel, die der Plan nie einschmilzt, mit Grund. Das Wertlimit stellst du in den Mod-Einstellungen ein." />
+    <string id="SmithingSuite_Overview_BlockedHint" text="Stapel, die der Plan nie einschmilzt, mit Grund. Wertlimit, geschützte Qualität und eigene Waffen stellst du in den Mod-Einstellungen ein." />
     <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
     <string id="SmithingSuite_Overview_ColBefore" text="Vorher" />
     <string id="SmithingSuite_Overview_ColAfter" text="Nachher" />

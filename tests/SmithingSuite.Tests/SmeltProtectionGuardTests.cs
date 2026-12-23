@@ -71,6 +71,12 @@ namespace SmithingSuite.Tests
             Assert.Contains("public bool KeepCraftedWeapons { get; set; } = true;", settings);
             Assert.Contains("SmithingSuiteConfig.ProtectFromQuality = (SmeltQualityProtection)s.ProtectFromQuality.SelectedIndex;", settings);
             Assert.Contains("SmithingSuiteConfig.KeepCraftedWeapons = s.KeepCraftedWeapons;", settings);
+
+            // MCM stores only the position, so the entry order decides which level the player gets.
+            var ids = System.Text.RegularExpressions.Regex.Matches(settings, "SmithingSuite_Mcm_ProtectQuality_(Fine|Masterwork|Legendary|None)\\}");
+            Assert.Equal("Fine,Masterwork,Legendary,None", string.Join(",", System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Cast<System.Text.RegularExpressions.Match>(ids), m => m.Groups[1].Value)));
+            Assert.Contains("public static bool KeepCraftedWeapons { get; set; } = true;", Source("SmithingSuiteConfig.cs"));
         }
 
         [Fact]

@@ -21,7 +21,7 @@ namespace SmithingSuite.Integration
     {
         private static readonly DayAccumulator Day = new DayAccumulator();
 
-        private static readonly SmeltRuleMemory SmeltRuleNote = new SmeltRuleMemory();
+        private static SmeltRuleMemory SmeltRuleNote = new SmeltRuleMemory();
 
         // The run in progress: what an aborted run (Execute threw) still needs for its RUN-END line.
         private static MaterialStock _runStockBefore;
@@ -143,6 +143,7 @@ namespace SmithingSuite.Integration
         /// </summary>
         public static void SessionStart(bool uiExtenderOk)
         {
+            SmeltRuleNote = new SmeltRuleMemory();
             try
             {
                 SmithingSuiteMcmSettings.Apply();

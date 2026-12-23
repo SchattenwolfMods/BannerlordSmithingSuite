@@ -99,7 +99,8 @@ namespace SmithingSuite.UI
         private MBBindingList<AdvisorAxisItemVM> _advisorAxes;
         private bool _advisorIsBusy;
         private bool _advisorIsSuggestButtonEnabled = true;
-        private bool _advisorIsMounted;
+        // Static: the player's choice outlives the screen's view model; kept for this game session only.
+        private static bool _advisorIsMounted;
         private string _advisorContextButtonText;
         // Set once in the constructor and never again, but written through the same full get/set
         // property shape every vanilla view model uses for bound members (WeaponDesignVM.RandomizeHint
@@ -164,7 +165,7 @@ namespace SmithingSuite.UI
             _advisorAxes = new MBBindingList<AdvisorAxisItemVM>();
             AdvisorTitleText = AdvisorTextRenderer.Title;
             AdvisorSuggestButtonText = AdvisorTextRenderer.SuggestButton;
-            _advisorContextButtonText = AdvisorTextRenderer.ContextButtonLabel(MountedContext.OnFoot);
+            _advisorContextButtonText = AdvisorTextRenderer.ContextButtonLabel(CurrentContext());
             _advisorExplanationText = AdvisorTextRenderer.NoDesign;
 
             // Hints are built once and reused: BasicTooltipViewModel takes a delegate that the
@@ -666,6 +667,16 @@ namespace SmithingSuite.UI
                     return;
                 }
 
+                MountedContext context = CurrentContext();
+                ScoreWeights weights = ScoreWeights.ForContext(context);
+                if (weights.AllZero)
+                {
+                    SetExplanation(AdvisorTextRenderer.AllWeightsZero(context));
+                    ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no",
+                        "reason", "all weights zero", "context", context == MountedContext.Mounted ? "mounted" : "on-foot");
+                    return;
+                }
+
                 // The template comes from the LIVE Crafting, not from vm.CurrentCraftedWeaponTemplateId (see LiveTemplateId).
                 // No stale fallback for the search: without a live Crafting there is nothing to optimize for.
                 Crafting crafting = ResolveCrafting();
@@ -709,8 +720,6 @@ namespace SmithingSuite.UI
                 }
 
                 DesignCandidate seed = BuildSeed(crafting, live);
-                MountedContext context = CurrentContext();
-                ScoreWeights weights = ScoreWeights.ForContext(context);
 
                 // The wall-clock guard (see this method's class doc): owned here, not by
                 // DesignOptimizer, so the optimizer stays a deterministic, engine-free, unit-tested

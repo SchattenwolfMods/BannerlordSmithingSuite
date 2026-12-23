@@ -182,6 +182,14 @@ namespace SmithingSuite.UI
             }
         }
 
+        public static string AllWeightsZero(MountedContext context)
+        {
+            var text = new TextObject("{=SmithingSuite_Advisor_AllWeightsZero}All score weights ({CONTEXT}) are 0, "
+                + "so nothing can be ranked. Raise one in the mod options.", null);
+            text.SetTextVariable("CONTEXT", ContextWord(context));
+            return text.ToString();
+        }
+
         public static string SearchFailed
         {
             get

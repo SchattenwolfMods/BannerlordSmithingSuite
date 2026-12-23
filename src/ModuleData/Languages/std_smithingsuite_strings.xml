@@ -68,6 +68,7 @@
     <string id="SmithingSuite_Advisor_ApplyHint_NoUndo" text="Apply is off because the game's Undo history could not be read, so your previous design could not be kept." />
     <string id="SmithingSuite_Advisor_ApplyFailedNoUndo" text="The suggestion could not be applied and your design may have changed. Undo cannot restore it - please check your design." />
     <string id="SmithingSuite_Advisor_ApplyDoneStale" text="Applied. The advisor display may be out of date - press Suggest Best to refresh." />
+    <string id="SmithingSuite_Advisor_AllWeightsZero" text="All score weights ({CONTEXT}) are 0, so nothing can be ranked. Raise one in the mod options." />
     <string id="SmithingSuite_Advisor_SearchFailed" text="The search failed. Your design is unchanged; details are in smithingsuite.log." />
     <string id="SmithingSuite_Advisor_ApplyHint_Invalid" text="The suggestion cannot be set on this design. Press Suggest Best again." />
     <string id="SmithingSuite_Advisor_ContextButton_Mounted" text="Context: Mounted" />

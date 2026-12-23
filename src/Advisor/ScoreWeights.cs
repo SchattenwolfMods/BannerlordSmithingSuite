@@ -26,6 +26,12 @@ namespace SmithingSuite.Advisor
             HandlingWeight = handlingWeight;
         }
 
+        /// <summary>Every weight at 0 (player settings): all designs score alike, so there is nothing to search for.</summary>
+        public bool AllZero
+        {
+            get { return EffectiveDamageWeight <= 0f && AttackSpeedWeight <= 0f && ReachWeight <= 0f && HandlingWeight <= 0f; }
+        }
+
         // Mutable defaults rather than literals baked into ForContext, so Slice 6's MCM bridge
         // (SmithingSuiteMcmSettings.Apply()) can overwrite the player's chosen blend on each use,
         // the same way it bridges every other setting into a plain static holder - without

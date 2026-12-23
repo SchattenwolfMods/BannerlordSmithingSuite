@@ -158,6 +158,16 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void TheNothingFoundTextDoesNotClaimTheSearchStayedWithinSkill() // B4
+        {
+            var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
+            const string key = "SmithingSuite_Advisor_NoImprovement";
+
+            Assert.DoesNotContain("skill", LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"))[key]);
+            Assert.DoesNotContain("fertigkeit", LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"))[key].ToLowerInvariant());
+        }
+
+        [Fact]
         public void GermanFileCoversEveryEnglishKeyWithTheSamePlaceholders()
         {
             var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");

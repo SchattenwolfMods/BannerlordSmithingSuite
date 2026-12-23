@@ -56,6 +56,8 @@
     <string id="SmithingSuite_Advisor_ApplyHint" text="Setzt die vorgeschlagenen Teile und Größen auf deinen Entwurf. Es wird nichts verbraucht, und ein Rückgängig stellt deinen bisherigen Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_ApplyHint_OtherTemplate" text="Der Vorschlag gilt für einen anderen Waffentyp. Drücke erneut auf Bestes vorschlagen." />
     <string id="SmithingSuite_Advisor_ApplyHint_AlreadyCurrent" text="Dein Entwurf entspricht bereits dem Vorschlag." />
+    <string id="SmithingSuite_Advisor_ApplyHint_Discarded" text="Der frühere Vorschlag wurde verworfen. Drücke erneut auf Bestes vorschlagen." />
+    <string id="SmithingSuite_Advisor_ApplyHint_NothingFound" text="Die letzte Suche hat keinen Entwurf zum Übernehmen gefunden." />
     <string id="SmithingSuite_Advisor_ApplyHint_NoSuggestion" text="Noch kein Vorschlag zum Anwenden. Drücke zuerst auf Bestes vorschlagen." />
     <string id="SmithingSuite_Advisor_ApplyFailed" text="Der Vorschlag konnte nicht angewendet werden. Dein Entwurf ist unverändert." />
     <string id="SmithingSuite_Advisor_ApplyFailedNotRestored" text="Der Vorschlag konnte nicht angewendet und der Entwurf nicht wiederhergestellt werden - drücke Rückgängig." />
@@ -79,7 +81,7 @@
     <string id="SmithingSuite_Advisor_Reason_SaleValue" text="Verkauft sich für {GOLD} Gold. Zählt nicht zur Kampfwertung." />
     <string id="SmithingSuite_Advisor_Verdict" text="Kampfwertung ({CONTEXT}): {COMBAT_TOTAL}" />
     <string id="SmithingSuite_Advisor_VerdictDetail" text="Zeige auf eine Zeile, um die Begründung zu sehen." />
-    <string id="SmithingSuite_Advisor_NoImprovement" text="Mit der aktuellen Schmiedefertigkeit und den freigeschalteten Teilen wurde keine herstellbare Verbesserung gefunden." />
+    <string id="SmithingSuite_Advisor_NoImprovement" text="Die Suche hat mit den freigeschalteten Teilen keinen baubaren Entwurf gefunden." />
     <string id="SmithingSuite_Advisor_SuggestionAboveSkill" text="Braucht Schmiedefertigkeit {DIFFICULTY}, dieser Schmied hat {SKILL}: die Qualität leidet. Kampfwertung {COMBAT_TOTAL}, Verkaufswert {GOLD} Gold{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_Suggestion" text="Bester gefundener Entwurf: {PIECES}." />
     <string id="SmithingSuite_Advisor_NoOrderMatch" text="Kein Entwurf gefunden, der diesen Schmiedeauftrag erfüllt (ohne Qualitätsstufe geprüft)." />

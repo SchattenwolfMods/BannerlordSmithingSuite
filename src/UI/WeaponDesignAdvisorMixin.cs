@@ -114,6 +114,7 @@ namespace SmithingSuite.UI
         // Apply (SPEC-SLICE8-UI.md Part 2 (b)): the last LEGAL suggestion, kept so the button can
         // replay it, plus the planner's current verdict on it (drives enabled state and the hint).
         private DesignCandidate _lastSuggestion;
+        private SuggestionAbsence _suggestionAbsence;
         private ApplyAvailability _applyAvailability = ApplyAvailability.NoSuggestion;
         private bool _advisorIsApplyEnabled;
         private string _advisorApplyButtonText;
@@ -673,6 +674,7 @@ namespace SmithingSuite.UI
                 {
                     SetExplanation(AdvisorTextRenderer.ApplyHint(ApplyAvailability.NoCrafting));
                     ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no crafting");
+                    NoteNothingFound();
                     return;
                 }
 
@@ -681,6 +683,7 @@ namespace SmithingSuite.UI
                 {
                     SetExplanation(AdvisorTextRenderer.NoUnlockedPieces);
                     ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no", "reason", "no unlocked pieces");
+                    NoteNothingFound();
                     return;
                 }
 
@@ -701,6 +704,7 @@ namespace SmithingSuite.UI
                     ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton", "best_found", "no",
                         "reason", "no unlocked pieces for usage", "usage", usageId,
                         "slots", string.Join(",", usage.MissingSlots));
+                    NoteNothingFound();
                     return;
                 }
 
@@ -733,6 +737,7 @@ namespace SmithingSuite.UI
                 // Only a verified, legal design may ever be applied (FINDING 1): a refusal clears it.
                 _lastSuggestion = described.Key == AdvisorSuggestionKey.Suggestion ? result.Best : null;
                 _lastSuggestionSmithId = CurrentSmithId();
+                _suggestionAbsence = SuggestionAbsence.NothingFound;
                 ProofLog.Event("ADVISOR", "action", "suggest", "button", "AdvisorSuggestButton",
                     "best_found", _lastSuggestion != null ? "yes" : "no",
                     "score", _lastSuggestion != null ? ProofFormat.Number(result.Score.CombatTotal) : "-",
@@ -1087,7 +1092,7 @@ namespace SmithingSuite.UI
 
             ApplyPlan plan = AdvisorApplyPlanner.Plan(_lastSuggestion, crafting == null ? null : BuildCurrentDesign(crafting),
                 vm == null ? null : LiveTemplateId(vm), _lastSuggestionSmithId, CurrentSmithId(),
-                craftingAvailable: crafting != null, undoAvailable: undoReadable);
+                craftingAvailable: crafting != null, undoAvailable: undoReadable, absence: _suggestionAbsence);
             _applyAvailability = plan.Availability;
             AdvisorIsApplyEnabled = plan.Availability == ApplyAvailability.Available;
             return plan;
@@ -1550,10 +1555,21 @@ namespace SmithingSuite.UI
             }
 
             _lastSuggestion = null;
+            _suggestionAbsence = SuggestionAbsence.Discarded;
             // No old "Suggested: ..." may stay, even when no verdict can be computed to replace it.
             SetExplanation(string.Empty);
             UpdateApplyState();
             ProofLog.Event("ADVISOR", "action", "discard", "reason", reason);
+        }
+
+        /// <summary>A search that ends without a design says so on Apply, unless an earlier suggestion still stands.</summary>
+        private void NoteNothingFound()
+        {
+            if (_lastSuggestion == null)
+            {
+                _suggestionAbsence = SuggestionAbsence.NothingFound;
+                UpdateApplyState();
+            }
         }
 
         private void SetExplanation(string text, string detail = "")

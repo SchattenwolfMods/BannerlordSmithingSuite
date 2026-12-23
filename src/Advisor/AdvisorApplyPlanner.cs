@@ -8,7 +8,7 @@ namespace SmithingSuite.Advisor
     {
         Available = 0,
 
-        /// <summary>No legal suggestion has been produced yet (or the last search found none).</summary>
+        /// <summary>Nothing has been searched yet.</summary>
         NoSuggestion = 1,
 
         /// <summary>The suggestion was made for another weapon template than the one on screen.</summary>
@@ -27,7 +27,21 @@ namespace SmithingSuite.Advisor
         NoCrafting = 6,
 
         /// <summary>Vanilla's design history cannot be read, so Apply could not guarantee that one Undo restores the previous design.</summary>
-        UndoUnavailable = 7
+        UndoUnavailable = 7,
+
+        /// <summary>There was a suggestion, but it was dropped.</summary>
+        SuggestionDiscarded = 8,
+
+        /// <summary>The last search found no design.</summary>
+        NothingFound = 9
+    }
+
+    /// <summary>Why there is no suggestion.</summary>
+    public enum SuggestionAbsence
+    {
+        NeverSearched = 0,
+        Discarded = 1,
+        NothingFound = 2
     }
 
     /// <summary>One step of applying a suggestion: put <see cref="PieceId"/> in its slot, then size it to <see cref="ScalePercentage"/>.</summary>
@@ -79,12 +93,14 @@ namespace SmithingSuite.Advisor
         /// <param name="currentSmithId">Id of the smith crafting now; null/empty = unknown (no check).</param>
         /// <param name="craftingAvailable">False when the screen's crafting logic could not be resolved.</param>
         /// <param name="undoAvailable">False when the design history needed for the one-Undo guarantee cannot be read.</param>
+        /// <param name="absence">Why <paramref name="suggestion"/> is null; ignored otherwise.</param>
         public static ApplyPlan Plan(DesignCandidate suggestion, DesignCandidate current, string currentTemplateId,
-            string suggestionSmithId = null, string currentSmithId = null, bool craftingAvailable = true, bool undoAvailable = true)
+            string suggestionSmithId = null, string currentSmithId = null, bool craftingAvailable = true, bool undoAvailable = true,
+            SuggestionAbsence absence = SuggestionAbsence.NeverSearched)
         {
             if (suggestion == null || suggestion.Pieces.Count == 0)
             {
-                return new ApplyPlan(ApplyAvailability.NoSuggestion, null);
+                return new ApplyPlan(Without(absence), null);
             }
 
             if (!craftingAvailable)
@@ -128,6 +144,19 @@ namespace SmithingSuite.Advisor
             }
 
             return new ApplyPlan(ApplyAvailability.Available, operations);
+        }
+
+        private static ApplyAvailability Without(SuggestionAbsence absence)
+        {
+            switch (absence)
+            {
+                case SuggestionAbsence.Discarded:
+                    return ApplyAvailability.SuggestionDiscarded;
+                case SuggestionAbsence.NothingFound:
+                    return ApplyAvailability.NothingFound;
+                default:
+                    return ApplyAvailability.NoSuggestion;
+            }
         }
 
         public static int Clamp(int scalePercentage)

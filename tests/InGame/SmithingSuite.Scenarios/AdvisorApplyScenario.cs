@@ -525,7 +525,7 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(3);
                 applyButton = root.FindChild("AdvisorApplyButton", true);
                 ctx.Check("stale.discarded-after-change", beforeChange != null && mixin.LastSuggestion == null
-                        && mixin.ApplyState == ApplyAvailability.NoSuggestion && applyButton != null && !applyButton.IsEnabled
+                        && mixin.ApplyState == ApplyAvailability.SuggestionDiscarded && applyButton != null && !applyButton.IsEnabled
                         && mixin.AdvisorExplanationText != suggestionText,
                     "after a part change the suggestion is gone, Apply is disabled and the text is the verdict again",
                     "before " + (beforeChange != null) + ", now " + (mixin.LastSuggestion != null) + ", state " + mixin.ApplyState

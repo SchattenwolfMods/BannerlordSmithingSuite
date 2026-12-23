@@ -160,6 +160,12 @@ namespace SmithingSuite.UI
                 case ApplyAvailability.Invalid:
                     return Localized("{=SmithingSuite_Advisor_ApplyHint_Invalid}The suggestion cannot be set "
                         + "on this design. Press Suggest Best again.");
+                case ApplyAvailability.SuggestionDiscarded:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_Discarded}The earlier suggestion was "
+                        + "discarded. Press Suggest Best again.");
+                case ApplyAvailability.NothingFound:
+                    return Localized("{=SmithingSuite_Advisor_ApplyHint_NothingFound}The last search found no "
+                        + "design to apply.");
                 case ApplyAvailability.NoSuggestion:
                 default:
                     return Localized("{=SmithingSuite_Advisor_ApplyHint_NoSuggestion}No suggestion to apply "
@@ -343,8 +349,8 @@ namespace SmithingSuite.UI
 
             if (suggestion.Key == AdvisorSuggestionKey.NoImprovement)
             {
-                return Localized("{=SmithingSuite_Advisor_NoImprovement}No craftable improvement "
-                    + "was found within the current smithing skill and unlocked parts.");
+                return Localized("{=SmithingSuite_Advisor_NoImprovement}The search found no buildable "
+                    + "design among your unlocked parts.");
             }
 
             var text = new TextObject("{=SmithingSuite_Advisor_Suggestion}Best found: {PIECES}.", null);

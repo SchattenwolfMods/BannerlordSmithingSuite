@@ -58,6 +58,8 @@
     <string id="SmithingSuite_Advisor_ApplyHint" text="Set the suggested pieces and sizes on your design. Nothing is spent, and one Undo restores your previous design." />
     <string id="SmithingSuite_Advisor_ApplyHint_OtherTemplate" text="The suggestion was made for another weapon type. Press Suggest Best again." />
     <string id="SmithingSuite_Advisor_ApplyHint_AlreadyCurrent" text="Your design already matches the suggestion." />
+    <string id="SmithingSuite_Advisor_ApplyHint_Discarded" text="The earlier suggestion was discarded. Press Suggest Best again." />
+    <string id="SmithingSuite_Advisor_ApplyHint_NothingFound" text="The last search found no design to apply." />
     <string id="SmithingSuite_Advisor_ApplyHint_NoSuggestion" text="No suggestion to apply yet. Press Suggest Best first." />
     <string id="SmithingSuite_Advisor_ApplyFailed" text="The suggestion could not be applied. Your design is unchanged." />
     <string id="SmithingSuite_Advisor_ApplyFailedNotRestored" text="The suggestion could not be applied and the design could not be restored - press Undo." />
@@ -84,7 +86,7 @@
 
     <string id="SmithingSuite_Advisor_Verdict" text="Combat score ({CONTEXT}): {COMBAT_TOTAL}" />
     <string id="SmithingSuite_Advisor_VerdictDetail" text="Point at a row to see why." />
-    <string id="SmithingSuite_Advisor_NoImprovement" text="No craftable improvement was found within the current smithing skill and unlocked parts." />
+    <string id="SmithingSuite_Advisor_NoImprovement" text="The search found no buildable design among your unlocked parts." />
     <string id="SmithingSuite_Advisor_SuggestionAboveSkill" text="Needs crafting skill {DIFFICULTY}, this smith has {SKILL}: quality will suffer. Combat score {COMBAT_TOTAL}, sale value {GOLD} gold{BUDGET_NOTE}." />
     <string id="SmithingSuite_Advisor_Suggestion" text="Best found: {PIECES}." />
     <string id="SmithingSuite_Advisor_NoOrderMatch" text="No design found that fills this crafting order (checked without a quality modifier)." />

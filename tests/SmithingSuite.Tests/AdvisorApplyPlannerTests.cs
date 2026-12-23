@@ -135,6 +135,25 @@ namespace SmithingSuite.Tests
             Assert.Empty(plan.Operations);
         }
 
+        [Theory]
+        [InlineData(SuggestionAbsence.NeverSearched, ApplyAvailability.NoSuggestion)]
+        [InlineData(SuggestionAbsence.Discarded, ApplyAvailability.SuggestionDiscarded)]
+        [InlineData(SuggestionAbsence.NothingFound, ApplyAvailability.NothingFound)]
+        public void Plan_WithoutSuggestion_SaysWhyThereIsNone(SuggestionAbsence absence, ApplyAvailability expected) // B4
+        {
+            Assert.Equal(expected, AdvisorApplyPlanner.Plan(null, Current(), Template, absence: absence).Availability);
+        }
+
+        [Fact]
+        public void Plan_WithASuggestion_IgnoresWhyThereWasNone() // B4
+        {
+            var suggestion = C(Template, P("b1", 0, 100), P("g0", 1, 100), P("h0", 2, 100), P("p0", 3, 100));
+
+            var plan = AdvisorApplyPlanner.Plan(suggestion, Current(), Template, absence: SuggestionAbsence.NothingFound);
+
+            Assert.Equal(ApplyAvailability.Available, plan.Availability);
+        }
+
         [Fact]
         public void Plan_NoSuggestionWinsOverMissingCraftingAndHistory()
         {

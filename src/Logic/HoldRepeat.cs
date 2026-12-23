@@ -282,6 +282,36 @@ namespace SmithingSuite.Logic
     }
 
     /// <summary>The fixed rules of a hold run that are not about time (Slice 18, D5/D10).</summary>
+    /// <summary>What the crafting screen showed when a hold run began.</summary>
+    public readonly struct HoldContext
+    {
+        private readonly object _smith;
+        private readonly bool _orderMode;
+        private readonly object _recipe;
+        private readonly bool _popupOpen;
+
+        public HoldContext(object smith, bool orderMode, object recipe, bool popupOpen)
+        {
+            _smith = smith;
+            _orderMode = orderMode;
+            _recipe = recipe;
+            _popupOpen = popupOpen;
+        }
+
+        /// <summary>
+        /// Whether the run has to end because the screen shows <paramref name="now"/>: a popup opened, or the smith, the
+        /// order mode or the refine recipe changed. A cleared recipe is not a change: vanilla clears it when the materials
+        /// run out, and the stepper reports that as such.
+        /// </summary>
+        public bool EndsHold(HoldContext now)
+        {
+            return now._popupOpen
+                || now._smith == null || !ReferenceEquals(now._smith, _smith)
+                || now._orderMode != _orderMode
+                || (now._recipe != null && !ReferenceEquals(now._recipe, _recipe));
+        }
+    }
+
     public static class HoldPolicy
     {
         /// <summary>

@@ -49,6 +49,7 @@ namespace SmithingSuite.UI
         private CraftStepper _craftStepper;
         private string _what;
         private Hero _hero;
+        private HoldContext _context;
         private ICraftingCampaignBehavior _behavior;
         private int _staminaBefore;
         private HoldAction? _pendingQuestion;
@@ -234,16 +235,27 @@ namespace SmithingSuite.UI
                 return false;
             }
 
-            if (design.CraftingHistory != null && design.CraftingHistory.IsVisible)
-            {
-                return false;
-            }
-
-            bool popupsClosed = design.CraftingOrderPopup != null && !design.CraftingOrderPopup.IsVisible
-                && design.WeaponClassSelectionPopup != null && !design.WeaponClassSelectionPopup.IsVisible
-                && vm.CraftingHeroPopup != null && !vm.CraftingHeroPopup.IsVisible;
-            return popupsClosed && !design.IsInFinalCraftingStage && vm.IsMainActionEnabled
+            return !IsPopupOpen() && !design.IsInFinalCraftingStage && vm.IsMainActionEnabled
                 && (vm.IsInSmeltingMode || vm.IsInRefinementMode || vm.IsInCraftingMode);
+        }
+
+        /// <summary>Crafting history or one of the crafting popups is visible; a missing one counts as open.</summary>
+        private bool IsPopupOpen()
+        {
+            WeaponDesignVM design = _vm.WeaponDesign;
+            return design == null
+                || (design.CraftingHistory != null && design.CraftingHistory.IsVisible)
+                || design.CraftingOrderPopup == null || design.CraftingOrderPopup.IsVisible
+                || design.WeaponClassSelectionPopup == null || design.WeaponClassSelectionPopup.IsVisible
+                || _vm.CraftingHeroPopup == null || _vm.CraftingHeroPopup.IsVisible;
+        }
+
+        private HoldContext CurrentContext(HoldAction action)
+        {
+            Hero smith = _vm.CurrentCraftingHero == null ? null : _vm.CurrentCraftingHero.Hero;
+            bool orderMode = _vm.WeaponDesign != null && _vm.WeaponDesign.IsInOrderMode;
+            object recipe = action == HoldAction.Refine ? _vm.Refinement.CurrentSelectedAction : null;
+            return new HoldContext(smith, orderMode, recipe, IsPopupOpen());
         }
 
         private HoldAction CurrentAction()
@@ -292,6 +304,7 @@ namespace SmithingSuite.UI
             }
 
             _staminaBefore = _behavior.GetHeroCraftingStamina(_hero);
+            _context = CurrentContext(action);
             // The suppression keeps IsMainActionEnabled false between steps and the steppers read it: restore before each check.
             _run = new HoldRun(action, stepper, beforeCheck: RefreshVanillaState);
             LastRun = _run;
@@ -338,7 +351,7 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            if (CurrentAction() != _run.Action)
+            if (CurrentAction() != _run.Action || _context.EndsHold(CurrentContext(_run.Action)))
             {
                 _run.End(BulkStop.Blocked);
             }

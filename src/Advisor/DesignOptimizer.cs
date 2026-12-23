@@ -165,6 +165,8 @@ namespace SmithingSuite.Advisor
         // ordinals above; do not "simplify" this to numeric order.
         private static readonly int[] SlotSearchOrder = { PieceTypeBlade, PieceTypeHandle, PieceTypeGuard, PieceTypePommel };
 
+        private const int MaxPasses = 4;
+
         private readonly IDesignEvaluator _evaluator;
 
         public DesignOptimizer(IDesignEvaluator evaluator)
@@ -204,7 +206,11 @@ namespace SmithingSuite.Advisor
             return state.BuildResult(seed);
         }
 
-        /// <summary>One run of the staged search from <paramref name="seed"/>; repeated designs come from the cache.</summary>
+        /// <summary>
+        /// The staged search from <paramref name="seed"/>: slot and scale stages, repeated until a
+        /// pass changes nothing (a later slot can make an earlier one worth changing), the budget
+        /// runs out or <see cref="MaxPasses"/> is reached. Repeated designs come from the cache.
+        /// </summary>
         private static void SearchStages(DesignCandidate seed, PieceCatalogue catalogue, SearchState state)
         {
             var current = seed;
@@ -218,18 +224,28 @@ namespace SmithingSuite.Advisor
                 return;
             }
 
-            foreach (var slotType in SlotSearchOrder)
+            for (var pass = 0; pass < MaxPasses && !state.BudgetExhausted; pass++)
             {
-                if (state.BudgetExhausted)
+                var before = DesignKey(current);
+
+                foreach (var slotType in SlotSearchOrder)
+                {
+                    if (state.BudgetExhausted)
+                    {
+                        break;
+                    }
+                    current = OptimizeSlot(current, slotType, catalogue, state);
+                }
+
+                if (!state.BudgetExhausted)
+                {
+                    current = OptimizeScale(current, catalogue, state);
+                }
+
+                if (DesignKey(current) == before)
                 {
                     break;
                 }
-                current = OptimizeSlot(current, slotType, catalogue, state);
-            }
-
-            if (!state.BudgetExhausted)
-            {
-                OptimizeScale(current, catalogue, state);
             }
         }
 

@@ -135,6 +135,17 @@ namespace SmithingSuite.Tests
                 .ToDictionary(e => (string)e.Attribute("id"), e => (string)e.Attribute("text"));
         }
 
+        [Theory]
+        [InlineData("SmithingSuite_Advisor_SuggestHint")]
+        [InlineData("SmithingSuite_Advisor_Suggestion")]
+        public void SearchTextsClaimTheBestFoundNotTheBest(string key) // B3
+        {
+            var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
+
+            Assert.Contains("best found", LoadStrings(Path.Combine(languages, "std_smithingsuite_strings.xml"))[key].ToLowerInvariant());
+            Assert.Contains("gefunden", LoadStrings(Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml"))[key]);
+        }
+
         [Fact]
         public void GermanFileCoversEveryEnglishKeyWithTheSamePlaceholders()
         {

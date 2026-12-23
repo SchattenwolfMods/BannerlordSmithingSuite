@@ -74,8 +74,8 @@ namespace SmithingSuite.UI
             get
             {
                 return Localized("{=SmithingSuite_Advisor_SuggestHint}Search this template's "
-                    + "unlocked pieces for the best-scoring design within your smith's skill, or else the "
-                    + "closest one above it. Runs under a time budget.");
+                    + "unlocked pieces and suggest the best found within your smith's skill, or else the "
+                    + "closest design above it. Runs under a time budget.");
             }
         }
 
@@ -320,7 +320,7 @@ namespace SmithingSuite.UI
                     + "was found within the current smithing skill and unlocked parts.");
             }
 
-            var text = new TextObject("{=SmithingSuite_Advisor_Suggestion}Suggested: {PIECES}.", null);
+            var text = new TextObject("{=SmithingSuite_Advisor_Suggestion}Best found: {PIECES}.", null);
             text.SetTextVariable("PIECES", PieceList(suggestion.Pieces));
             return text.ToString();
         }

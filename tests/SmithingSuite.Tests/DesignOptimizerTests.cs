@@ -796,6 +796,67 @@ namespace SmithingSuite.Tests
             Assert.Equal(firstResult.BudgetExhausted, secondResult.BudgetExhausted);
         }
 
+        private static OptimizerOptions Options(int budget = 2000, int maxDifficulty = 100)
+            => new OptimizerOptions(
+                evaluationBudget: budget,
+                context: MountedContext.OnFoot,
+                weights: ScoreWeights.ForContext(MountedContext.OnFoot),
+                maxDifficulty: maxDifficulty);
+
+        /// <summary>Blade and handle only pay off together; the blade is searched first, so one pass misses the pair.</summary>
+        private static FakeDesignEvaluator CoupledSlots()
+            => new FakeDesignEvaluator(candidate =>
+            {
+                var blade = candidate.Pieces.First(p => p.PieceType == BladeType).PieceId;
+                var handle = candidate.Pieces.First(p => p.PieceType == HandleType).PieceId;
+                var damage = handle == "handle-2"
+                    ? (blade == "blade-2" ? 90f : 40f)
+                    : (blade == "blade-2" ? 20f : 30f);
+                return new DesignEvaluation(Stats(damage), difficulty: 10);
+            });
+
+        [Fact]
+        public void Optimize_RepeatsTheStagesUntilNothingChanges() // B3
+        {
+            var seed = Candidate("sword", Piece("blade-1", BladeType, 1), Piece("handle-1", HandleType, 1));
+            var catalogue = new PieceCatalogue(
+                "sword",
+                new[]
+                {
+                    Piece("blade-1", BladeType, 1),
+                    Piece("blade-2", BladeType, 1),
+                    Piece("handle-1", HandleType, 1),
+                    Piece("handle-2", HandleType, 1),
+                },
+                new[] { 100 });
+
+            var result = new DesignOptimizer(CoupledSlots()).Optimize(seed, catalogue, Options());
+
+            AssertSameDesign(Candidate("sword", Piece("blade-2", BladeType, 1), Piece("handle-2", HandleType, 1)), result.Best);
+        }
+
+        [Fact]
+        public void Optimize_StopsAfterFourPasses_EvenWhileStillImproving() // B3
+        {
+            // A ladder of sizes that only allows one step per slot and pass: blade, then handle.
+            var scales = Enumerable.Range(100, 12).ToArray();
+            var evaluator = new FakeDesignEvaluator(candidate =>
+            {
+                var blade = candidate.Pieces.First(p => p.PieceType == BladeType).ScalePercentage - 100;
+                var handle = candidate.Pieces.First(p => p.PieceType == HandleType).ScalePercentage - 100;
+                var onLadder = blade == handle || blade == handle + 1;
+                return new DesignEvaluation(Stats(onLadder ? 10f + blade + handle : 1f), difficulty: 10);
+            });
+
+            var seed = Candidate("sword", Piece("blade", BladeType, 1), Piece("handle", HandleType, 1));
+            var catalogue = new PieceCatalogue("sword", new[] { Piece("blade", BladeType, 1), Piece("handle", HandleType, 1) }, scales);
+
+            var result = new DesignOptimizer(evaluator).Optimize(seed, catalogue, Options());
+
+            Assert.All(result.Best.Pieces, piece => Assert.Equal(104, piece.ScalePercentage));
+            Assert.False(result.BudgetExhausted);
+        }
+
         [Fact]
         public void Optimize_WithZeroEvaluationBudget_DoesNotThrowAndDoesNotClaimALegalSuggestion()
         {

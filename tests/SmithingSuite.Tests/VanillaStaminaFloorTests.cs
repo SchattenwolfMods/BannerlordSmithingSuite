@@ -17,7 +17,7 @@ namespace SmithingSuite.Tests
 
         private static SmeltCandidate Stack(int count = 20)
             => new SmeltCandidate("sword", "sword", count, false, 10, "tpl", false, "sword",
-                new[] { 1, 0, 0, 0, 0, 0, 0, 0, 0 }, false, ItemQualityLevel.Common);
+                new[] { 1, 0, 0, 0, 0, 0, 0, 0, 0 }, false, ItemQualityLevel.Common, false);
 
         private static int Smelts(SmithSnapshot smith)
             => SmeltPlanner.Plan(new[] { smith }, new[] { Stack() }, TestStock.AmpleCharcoal(), null).Actions.Count;

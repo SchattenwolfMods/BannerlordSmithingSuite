@@ -30,7 +30,7 @@ namespace SmithingSuite.Tests
         private static SmeltCandidate Candidate(string itemId, int count, int charcoalDelta = SmeltCandidate.VanillaCharcoalDelta)
             => new SmeltCandidate(itemId, itemId, count, isLocked: false, value: 10, templateId: "tpl",
                 templateHasUnopenedParts: false, stackKey: itemId, charcoalDelta: charcoalDelta,
-                isPlayerCrafted: false, quality: ItemQualityLevel.Common);
+                isPlayerCrafted: false, quality: ItemQualityLevel.Common, false);
 
         [Fact]
         public void Plan_WithNoCharcoalAndNoWood_IsEmpty()
@@ -229,7 +229,7 @@ namespace SmithingSuite.Tests
             // what lets the ordinary item (-1) be smelted at all with an empty charcoal stock.
             var smith = Smith("hero-1", stamina: 1000);
             var yielding = new SmeltCandidate("item-yield", "item-yield", 2, false, 10, "tpl", true,
-                stackKey: "item-yield", charcoalDelta: 1, isPlayerCrafted: false, quality: ItemQualityLevel.Common);
+                stackKey: "item-yield", charcoalDelta: 1, isPlayerCrafted: false, quality: ItemQualityLevel.Common, false);
 
             var plan = SmeltPlanner.Plan(new[] { smith }, new[] { Candidate("item-sword", 10), yielding }, Of(), null);
 

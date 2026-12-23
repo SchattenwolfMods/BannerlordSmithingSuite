@@ -16,6 +16,9 @@ namespace SmithingSuite.Logic
         /// <summary>The player smithed this item.</summary>
         PlayerCrafted,
 
+        /// <summary>Merchants never sell this item (prize, noble or special weapon).</summary>
+        NotMerchandise,
+
         /// <summary>The stack's modifier quality is <c>Fine</c>, <c>Masterwork</c> or <c>Legendary</c>.</summary>
         QualityFineOrBetter,
 
@@ -25,7 +28,7 @@ namespace SmithingSuite.Logic
 
     /// <summary>
     /// The configurable part of the smelt guards. Only the value limit is configurable (D3): the
-    /// lock, player-crafted and <c>Fine</c>+ rules are fixed because the request says "never".
+    /// lock, player-crafted, not-merchandise and <c>Fine</c>+ rules are fixed because the request says "never".
     /// Immutable, so one instance can be shared by every phase of a run.
     /// </summary>
     public sealed class SmeltGuardRules
@@ -76,6 +79,11 @@ namespace SmithingSuite.Logic
             if (candidate.IsPlayerCrafted)
             {
                 return SmeltBlockReason.PlayerCrafted;
+            }
+
+            if (candidate.IsNotMerchandise)
+            {
+                return SmeltBlockReason.NotMerchandise;
             }
 
             if (candidate.Quality >= ItemQualityLevel.Fine)

@@ -25,7 +25,7 @@ namespace SmithingSuite.Tests
         private static SmeltCandidate Stack(string key, int count, int value = 10, bool opened = false, bool locked = false,
             bool playerCrafted = false, ItemQualityLevel quality = ItemQualityLevel.Common)
             => new SmeltCandidate(key, key, count, locked, value, "tpl", opened, key,
-                new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, playerCrafted, quality);
+                new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, playerCrafted, quality, false);
 
         private static SmithingRunOptions Options(int share, int maxValue = 0)
             => new SmithingRunOptions(share, new SmeltGuardRules(maxValue));
@@ -116,7 +116,7 @@ namespace SmithingSuite.Tests
                     {
                         Stack("sword", 3),
                         new SmeltCandidate("sword", "sword", 2, false, 10, "tpl", false, "sword|fine",
-                            new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, false, ItemQualityLevel.Fine)
+                            new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, false, ItemQualityLevel.Fine, false)
                     },
                     TestStock.Of((TestStock.Charcoal, 9)))
             };
@@ -288,7 +288,7 @@ namespace SmithingSuite.Tests
             Assert.NotEqual(reference, RunFingerprint.Of(new RunState(new[] { Smith("a", 100, refineCost: 5) }, new[] { x, y }, stock)));
             SmithSnapshot otherFormulas = new SmithSnapshot("a", "a", 100, 300, 10, 6, new[] { TestStock.WoodToCharcoal(0, charcoalOut: 1), TestStock.OreToIron1(1), TestStock.Iron1ToIron2(2) });
             Assert.NotEqual(reference, RunFingerprint.Of(new RunState(new[] { otherFormulas }, new[] { x, y }, stock)));
-            SmeltCandidate otherOutput = new SmeltCandidate("x", "x", 2, false, 10, "tpl", false, "x", new[] { 0, 0, 0, 0, 0, 0, 0, 3, -1 }, false, ItemQualityLevel.Common);
+            SmeltCandidate otherOutput = new SmeltCandidate("x", "x", 2, false, 10, "tpl", false, "x", new[] { 0, 0, 0, 0, 0, 0, 0, 3, -1 }, false, ItemQualityLevel.Common, false);
             Assert.NotEqual(reference, RunFingerprint.Of(new RunState(new[] { a }, new[] { otherOutput, y }, stock)));
         }
 

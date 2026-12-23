@@ -8,7 +8,7 @@ namespace SmithingSuite.Logic
     /// One stack of smeltable items in the party inventory, captured at planning time.
     /// Engine-free: the connector is responsible for excluding items that are not smeltable
     /// weapons before this type is ever constructed. Protected stacks (locked, player-crafted,
-    /// <c>Fine</c>+, above the value limit) are NOT excluded by the connector - they stay in the
+    /// not sold by merchants, <c>Fine</c>+, above the value limit) are NOT excluded by the connector - they stay in the
     /// candidate list so <see cref="SmeltGuard"/> is the single place that decides, and the trace
     /// (and later the UI) can show what was blocked and why.
     /// </summary>
@@ -98,6 +98,12 @@ namespace SmithingSuite.Logic
         /// </summary>
         public ItemQualityLevel Quality { get; }
 
+        /// <summary>
+        /// True for items merchants never sell (<c>ItemObject.NotMerchandise</c>: tournament prizes, noble and
+        /// special weapons) - never smelted, because a destroyed one cannot be bought back.
+        /// </summary>
+        public bool IsNotMerchandise { get; }
+
         public SmeltCandidate(string itemId, string name, int count, bool isLocked)
             : this(itemId, name, count, isLocked, value: 0, templateId: "", templateHasUnopenedParts: false)
         {
@@ -122,7 +128,8 @@ namespace SmithingSuite.Logic
                 stackKey: null,
                 charcoalDelta: VanillaCharcoalDelta,
                 isPlayerCrafted: false,
-                quality: ItemQualityLevel.Common)
+                quality: ItemQualityLevel.Common,
+                isNotMerchandise: false)
         {
         }
 
@@ -141,7 +148,8 @@ namespace SmithingSuite.Logic
             string stackKey,
             int charcoalDelta,
             bool isPlayerCrafted,
-            ItemQualityLevel quality)
+            ItemQualityLevel quality,
+            bool isNotMerchandise)
             : this(
                 itemId,
                 name,
@@ -153,7 +161,8 @@ namespace SmithingSuite.Logic
                 stackKey,
                 OutputWithCharcoal(charcoalDelta),
                 isPlayerCrafted,
-                quality)
+                quality,
+                isNotMerchandise)
         {
         }
 
@@ -168,7 +177,8 @@ namespace SmithingSuite.Logic
             string stackKey,
             int[] output,
             bool isPlayerCrafted,
-            ItemQualityLevel quality)
+            ItemQualityLevel quality,
+            bool isNotMerchandise)
         {
             ItemId = itemId;
             Name = name;
@@ -201,6 +211,7 @@ namespace SmithingSuite.Logic
             Output = new ReadOnlyCollection<int>(copy);
             IsPlayerCrafted = isPlayerCrafted;
             Quality = quality;
+            IsNotMerchandise = isNotMerchandise;
         }
 
         private static int[] OutputWithCharcoal(int charcoalDelta)

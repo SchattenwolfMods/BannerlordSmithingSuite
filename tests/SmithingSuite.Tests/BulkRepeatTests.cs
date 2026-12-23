@@ -156,7 +156,7 @@ namespace SmithingSuite.Tests
             bool crafted = false, ItemQualityLevel quality = ItemQualityLevel.Common, int value = 100, int maxValue = 0)
         {
             var candidate = new SmeltCandidate(itemId, name, count, locked, value, "", false, key,
-                SmeltCandidate.VanillaCharcoalDelta, crafted, quality);
+                SmeltCandidate.VanillaCharcoalDelta, crafted, quality, false);
             return new BulkSmeltStack(candidate, name, new SmeltGuardRules(maxValue));
         }
 

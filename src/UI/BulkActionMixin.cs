@@ -382,7 +382,7 @@ namespace SmithingSuite.UI
         }
 
         internal const string NothingToSmeltText = "{=SmithingSuite_Bulk_NothingToSmelt}Nothing to smelt: the selected item is protected " +
-            "(locked, made by you, Fine or better, or at or above Max Smelt Value). A normal click still smelts it.";
+            "(locked, made by you, not sold by merchants, Fine or better, or at or above Max Smelt Value). A normal click still smelts it.";
 
         /// <summary>The smelting list as bulk stacks. Locked = the vanilla lock flag the list itself shows.</summary>
         internal static List<BulkSmeltStack> SnapshotStacks(CraftingVM vm)

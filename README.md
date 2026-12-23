@@ -4,7 +4,7 @@ Less clicking at the anvil. Your smiths smelt and refine in one go, for the same
 
 - One click in town puts every smith to work
 - A smithy overview previews the whole run
-- Locked, self-smithed and Fine or better weapons are never smelted automatically
+- Locked, self-smithed, not-for-sale and Fine or better weapons are never smelted automatically
 - Refine exactly what your current design is missing
 - A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
 
@@ -26,8 +26,8 @@ when their crafting stamina runs out. Each smelt costs one charcoal, as in the v
 run first refines hardwood into charcoal (by the smith with the best charcoal yield) and never smelts
 more than the charcoal allows. Stamina left after refining goes into a second smelting pass.
 
-It never smelts a stack you locked in the inventory, a weapon you smithed yourself, or anything of
-Fine quality or better. An optional value limit protects more expensive weapons as well.
+It never smelts a stack you locked in the inventory, a weapon you smithed yourself, a weapon merchants
+do not sell (tournament prizes, noble swords) or anything of Fine quality or better. An optional value limit protects more expensive weapons as well.
 
 **One click.** The town menu has one Smithing Suite entry, *Smelt and refine automatically*, directly after
 *Enter smithy*. It runs the same plan the overview shows, with the weapon stacks you left out there kept,
@@ -64,7 +64,7 @@ command methods lacked `[DataSourceMethod]`.
 **Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
 click stays exactly vanilla, and the forging tab is untouched. Bulk smelting takes only the selected kind of weapon and
-follows the protection rules of automatic smithing: it never takes locked weapons, weapons you smithed yourself, Fine or
+follows the protection rules of automatic smithing: it never takes locked weapons, weapons you smithed yourself, weapons merchants do not sell, Fine or
 better ones, or ones worth Max Smelt Value or more (with such a weapon selected it does nothing; a plain click still
 smelts it). It asks once per game session before the first bulk smelt; refining asks
 nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint.

@@ -19,7 +19,7 @@ namespace SmithingSuite.Tests
 
         private static SmeltCandidate Stack(string stackKey, int count, int value = 10)
             => new SmeltCandidate(stackKey, stackKey, count, false, value, "tpl", false,
-                stackKey, SmeltCandidate.VanillaCharcoalDelta, false, ItemQualityLevel.Common);
+                stackKey, SmeltCandidate.VanillaCharcoalDelta, false, ItemQualityLevel.Common, false);
 
         private static SmithingRunOptions Options(int share, int maxSmeltValue = 0)
             => new SmithingRunOptions(share, new SmeltGuardRules(maxSmeltValue));

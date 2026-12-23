@@ -17,9 +17,10 @@ namespace SmithingSuite.Tests
             bool isPlayerCrafted = false,
             ItemQualityLevel quality = ItemQualityLevel.Common,
             int value = 100,
-            int count = 1)
+            int count = 1,
+            bool isNotMerchandise = false)
             => new SmeltCandidate(itemId, itemId, count, isLocked, value, "tpl", false,
-                stackKey, SmeltCandidate.VanillaCharcoalDelta, isPlayerCrafted, quality);
+                stackKey, SmeltCandidate.VanillaCharcoalDelta, isPlayerCrafted, quality, isNotMerchandise);
 
         private static SmithSnapshot Smith()
             => new SmithSnapshot("hero-1", "hero-1", stamina: 1000, maxStamina: 1000, smeltEnergyCost: 10);
@@ -52,6 +53,29 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void Evaluate_NotMerchandise_IsBlocked_AfterLockAndPlayerCrafted()
+        {
+            // Tournament prizes and noble swords: shops never sell them, a smelt cannot be undone (M1).
+            Assert.Equal(SmeltBlockReason.NotMerchandise, SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true), null));
+            Assert.Equal(SmeltBlockReason.NotMerchandise,
+                SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true, quality: ItemQualityLevel.Fine), new SmeltGuardRules(1)));
+            Assert.Equal(SmeltBlockReason.Locked, SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true, isLocked: true), null));
+            Assert.Equal(SmeltBlockReason.PlayerCrafted,
+                SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true, isPlayerCrafted: true), null));
+        }
+
+        [Fact]
+        public void SimulatedSmelt_KeepsTheNotMerchandiseFlagOfTheStack()
+        {
+            var state = new RunState(new[] { Smith() }, new[] { Stack("s", count: 3, isNotMerchandise: true) }, TestStock.AmpleCharcoal());
+
+            var after = state.Apply(new SmeltAction("hero-1", "s", "s", SmeltRoutingReason.FallbackNoPerkedSmith));
+
+            Assert.Equal(2, after.Candidates.Single().Count);
+            Assert.True(after.Candidates.Single().IsNotMerchandise);
+        }
+
+        [Fact]
         public void Evaluate_ValueLimit_BlocksAtOrAboveTheLimit_AndZeroMeansOff()
         {
             var rules = new SmeltGuardRules(maxSmeltValue: 500);
@@ -70,6 +94,7 @@ namespace SmithingSuite.Tests
             {
                 Stack("locked", isLocked: true, count: 5),
                 Stack("crafted", isPlayerCrafted: true, count: 5),
+                Stack("prize", isNotMerchandise: true, count: 5),
                 Stack("fine", quality: ItemQualityLevel.Fine, count: 5),
                 Stack("masterwork", quality: ItemQualityLevel.Masterwork, count: 5),
                 Stack("pricey", value: 5000, count: 5),

@@ -328,7 +328,7 @@ namespace SmithingSuite.Tests
         public void SmeltPlanner_NeverTakesCharcoalBelowTheReserve()
         {
             var smith = Smith();
-            var candidate = new SmeltCandidate("sword", "sword", 50, false, 10, "tpl", false, "sword", SmeltCandidate.VanillaCharcoalDelta, false, ItemQualityLevel.Common);
+            var candidate = new SmeltCandidate("sword", "sword", 50, false, 10, "tpl", false, "sword", SmeltCandidate.VanillaCharcoalDelta, false, ItemQualityLevel.Common, false);
 
             // 7 charcoal, reserve 5: two smelts; at the reserve with no wood: none.
             var two = SmeltPlanner.Plan(new[] { smith }, new[] { candidate }, Of((Charcoal, 7)), null, 5);
@@ -345,7 +345,7 @@ namespace SmithingSuite.Tests
         public void SmeltPlanner_MakesCharcoalFromWoodOnTopOfTheReserve()
         {
             var smith = Smith(stamina: 30);
-            var candidate = new SmeltCandidate("sword", "sword", 1, false, 10, "tpl", false, "sword", SmeltCandidate.VanillaCharcoalDelta, false, ItemQualityLevel.Common);
+            var candidate = new SmeltCandidate("sword", "sword", 1, false, 10, "tpl", false, "sword", SmeltCandidate.VanillaCharcoalDelta, false, ItemQualityLevel.Common, false);
 
             var plan = SmeltPlanner.Plan(new[] { smith }, new[] { candidate }, Of((Charcoal, 5), (Wood, 4)), null, 5);
 

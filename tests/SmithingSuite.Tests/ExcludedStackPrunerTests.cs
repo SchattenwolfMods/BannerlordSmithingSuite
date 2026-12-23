@@ -9,7 +9,7 @@ namespace SmithingSuite.Tests
     {
         private static SmeltCandidate Stack(string key)
             => new SmeltCandidate(key, key, 1, false, 10, "tpl", false, key,
-                new[] { 0, 0, 0, 0, 0, 0, 0, 0, -1 }, false, ItemQualityLevel.Common);
+                new[] { 0, 0, 0, 0, 0, 0, 0, 0, -1 }, false, ItemQualityLevel.Common, false);
 
         [Fact]
         public void Prune_RemovesKeyWithoutCandidate()

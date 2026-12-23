@@ -174,7 +174,7 @@ namespace SmithingSuite.Tests
             var smith = Smith(stamina: 300);
             var candidate = new SmeltCandidate("sword", "sword", 5, isLocked: false, value: 10, templateId: "tpl",
                 templateHasUnopenedParts: false, stackKey: "sword", charcoalDelta: SmeltCandidate.VanillaCharcoalDelta,
-                isPlayerCrafted: false, quality: ItemQualityLevel.Common);
+                isPlayerCrafted: false, quality: ItemQualityLevel.Common, false);
 
             var free = SmeltPlanner.Plan(new[] { smith }, new[] { candidate }, Of((Wood, 4)), null, 0, 0);
             var kept = SmeltPlanner.Plan(new[] { smith }, new[] { candidate }, Of((Wood, 4)), null, 0, 4);

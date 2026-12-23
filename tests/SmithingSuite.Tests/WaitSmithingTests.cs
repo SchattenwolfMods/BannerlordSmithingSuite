@@ -68,7 +68,7 @@ namespace SmithingSuite.Tests
                 TestStock.Of((TestStock.Wood, 40), (TestStock.IronOre, 30), (TestStock.Charcoal, 8)));
 
         private static SmeltCandidate Stack(string key, int count)
-            => new SmeltCandidate(key, key, count, false, 10, "tpl", false, key, new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, false, ItemQualityLevel.Common);
+            => new SmeltCandidate(key, key, count, false, 10, "tpl", false, key, new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, false, ItemQualityLevel.Common, false);
 
         // ---- stamina floor ----
 

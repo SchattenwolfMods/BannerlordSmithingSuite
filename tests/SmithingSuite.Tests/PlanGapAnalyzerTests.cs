@@ -15,7 +15,7 @@ namespace SmithingSuite.Tests
 
         private static SmeltCandidate Stack(string key, int count = 2, int charcoalDelta = -1, bool locked = false)
             => new SmeltCandidate(key, key, count, locked, 10, "tpl", false, key,
-                new[] { 0, 0, 0, 0, 0, 0, 0, 0, charcoalDelta }, false, ItemQualityLevel.Common);
+                new[] { 0, 0, 0, 0, 0, 0, 0, 0, charcoalDelta }, false, ItemQualityLevel.Common, false);
 
         private static RunPreview Plan(SmithSnapshot[] smiths, SmeltCandidate[] stacks, MaterialStock stock, int share = 100,
             IEnumerable<string> excluded = null)

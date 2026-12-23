@@ -242,7 +242,7 @@ namespace SmithingSuite.Tests
                     {
                         result.Add(new SmeltCandidate(candidate.ItemId, candidate.Name, remaining, candidate.IsLocked,
                             candidate.Value, candidate.TemplateId, candidate.TemplateHasUnopenedParts,
-                            candidate.StackKey, candidate.Output.ToArray(), candidate.IsPlayerCrafted, candidate.Quality));
+                            candidate.StackKey, candidate.Output.ToArray(), candidate.IsPlayerCrafted, candidate.Quality, candidate.IsNotMerchandise));
                     }
                 }
 

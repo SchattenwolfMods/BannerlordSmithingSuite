@@ -13,7 +13,7 @@ namespace SmithingSuite.Tests
 
         private static SmeltCandidate Stack(string key, int count, int value, string itemId = null, string name = null)
             => new SmeltCandidate(itemId ?? key, name ?? key, count, false, value, "tpl", false, key,
-                new[] { 0, 0, 0, 0, 0, 0, 0, 0, -1 }, false, ItemQualityLevel.Common);
+                new[] { 0, 0, 0, 0, 0, 0, 0, 0, -1 }, false, ItemQualityLevel.Common, false);
 
         private static SmithingRunTests.FakeSmithingConnector Connector(MaterialStock stock = null, params SmeltCandidate[] stacks)
             => new SmithingRunTests.FakeSmithingConnector(

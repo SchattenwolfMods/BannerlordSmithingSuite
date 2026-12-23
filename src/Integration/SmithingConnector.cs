@@ -182,7 +182,7 @@ namespace SmithingSuite.Integration
 
             return new SmeltCandidate(item.StringId, item.Name?.ToString() ?? item.StringId,
                 element.Amount, isLocked, item.Value, templateId, templateHasUnopenedParts,
-                stackKey, GetSmeltingDeltas(item), item.IsCraftedByPlayer, quality);
+                stackKey, GetSmeltingDeltas(item), item.IsCraftedByPlayer, quality, item.NotMerchandise);
         }
 
         // The full smelt output is read from the game per item (D2), never assumed, so a modded
@@ -271,7 +271,7 @@ namespace SmithingSuite.Integration
 
             // Defense in depth (SPEC-SLICE7 D): the planner already filters with SmeltGuard, but
             // DoSmelting itself protects nothing, so the boundary re-checks the FIXED rules
-            // (locked, player-crafted, Fine+) against the live stack - no caller can smelt those,
+            // (locked, player-crafted, not merchandise, Fine+) against the live stack - no caller can smelt those,
             // even one that bypasses the planner. The configurable value limit is deliberately
             // not re-checked here: it is a run option (SmithingRunOptions.GuardRules), and reading
             // it again from global config would make a second source of truth that could disagree

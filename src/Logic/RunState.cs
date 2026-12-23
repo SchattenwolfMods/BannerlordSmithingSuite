@@ -159,7 +159,7 @@ namespace SmithingSuite.Logic
             }
 
             return new SmeltCandidate(c.ItemId, c.Name, count, c.IsLocked, c.Value, c.TemplateId,
-                c.TemplateHasUnopenedParts, c.StackKey, output, c.IsPlayerCrafted, c.Quality);
+                c.TemplateHasUnopenedParts, c.StackKey, output, c.IsPlayerCrafted, c.Quality, c.IsNotMerchandise);
         }
     }
 }

@@ -21,7 +21,7 @@ namespace SmithingSuite.Scenarios
     /// </summary>
     internal sealed class OverviewFixture
     {
-        public const string WeaponItemId = "peasant_maul_t1";
+        public const string WeaponItemId = "peasant_maul_t1_2";
         public const int WeaponCount = 12;
         public const int IronOreCount = 2;
         public const int HardWoodCount = 2 * (WeaponCount + IronOreCount);

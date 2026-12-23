@@ -37,7 +37,7 @@ namespace SmithingSuite.Scenarios
     /// </remarks>
     public sealed class SmeltThenRefineScenario : IScenario
     {
-        private const string WeaponItemId = "peasant_maul_t1";
+        private const string WeaponItemId = "peasant_maul_t1_2";
         // Enough that smelting all of them costs more than the smelt share (checked in setup), so
         // the smelt.stamina check below actually constrains the planner instead of passing vacuously.
         private const int WeaponCount = 12;

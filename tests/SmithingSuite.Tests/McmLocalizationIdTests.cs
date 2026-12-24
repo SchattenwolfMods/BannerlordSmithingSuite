@@ -43,7 +43,8 @@ namespace SmithingSuite.Tests
             foreach (var pair in new[] { ("name", SettingName), ("hint", Hint), ("group", Group) })
             {
                 var matches = pair.Item2.Matches(source);
-                Assert.True(matches.Count > 20, "Expected every setting " + pair.Item1 + ", found " + matches.Count);
+                // Two settings in one group (thinned menu); a miss of the pattern would otherwise pass silently.
+                Assert.Equal(2, matches.Count);
                 foreach (Match m in matches)
                 {
                     var arg = m.Groups["arg"].Value.Trim();

@@ -80,7 +80,7 @@ namespace SmithingSuite.Tests
         [Theory]
         [InlineData(WaitToggle.Smithing)]
         [InlineData(WaitToggle.AlsoSmelt)]
-        public void TooltipIsTheMcmHint(WaitToggle which)
+        public void TooltipHasEnglishAndGermanEntries(WaitToggle which)
         {
             AssertMatchesXml(WaitMenuToggles.Tooltip(which));
         }

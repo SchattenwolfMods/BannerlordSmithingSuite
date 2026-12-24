@@ -27,13 +27,13 @@ namespace SmithingSuite.Logic
         /// "nothing to do" message never gets doubled up by an unconditional zero-count line on
         /// the common exhausted-stamina click.
         /// </summary>
-        void SmeltedToScreen(int count);
+        void SmeltedTotal(int count);
 
         /// <summary>
-        /// Refine counterpart to <see cref="SmeltedToScreen"/>: once per run, every refine counted
+        /// Refine counterpart to <see cref="SmeltedTotal"/>: once per run, every refine counted
         /// (the charcoal refines of the smelt phases included), matching the run report.
         /// </summary>
-        void RefinedToScreen(int count);
+        void RefinedTotal(int count);
 
         void SmithPool(IReadOnlyList<SmithSnapshot> smiths);
         void StaminaBudgetHeader(int sharePercent);

@@ -1,5 +1,5 @@
 using System;
-using MCM.Abstractions;
+using SmithingSuite.Config;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -71,15 +71,14 @@ namespace SmithingSuite.Integration
         {
             try
             {
-                SmithingSuiteMcmSettings settings = SmithingSuiteMcmSettings.Instance;
                 Settlement settlement = Settlement.CurrentSettlement;
-                bool smithingOn = settings != null && settings.WaitSmithingEnabled;
-                if (!WaitMenuToggles.IsVisible(which, settings != null, settlement != null && settlement.IsTown, smithingOn))
+                bool smithingOn = SmithingSuiteConfig.WaitSmithingEnabled;
+                if (!WaitMenuToggles.IsVisible(which, UserSettings.IsLoaded, settlement != null && settlement.IsTown, smithingOn))
                 {
                     return false;
                 }
 
-                bool on = which == WaitToggle.Smithing ? smithingOn : settings.WaitSmithingAlsoSmelt;
+                bool on = which == WaitToggle.Smithing ? smithingOn : SmithingSuiteConfig.WaitSmithingAlsoSmelt;
                 // args.Text is the option's own text object. It keeps the tokens of its first rendering, so a new value
                 // only shows after CacheTokens().
                 args.Text.Value = WaitMenuToggles.Label(which, on);
@@ -99,18 +98,16 @@ namespace SmithingSuite.Integration
         {
             try
             {
-                SmithingSuiteMcmSettings settings = SmithingSuiteMcmSettings.Instance;
-                if (settings == null)
+                if (!UserSettings.IsLoaded)
                 {
                     return;
                 }
 
-                bool saved = WaitMenuToggles.Flip(new McmStore(settings), which);
-                SmithingSuiteMcmSettings.Apply();
+                bool saved = WaitMenuToggles.Flip(new SettingsFileStore(), which);
                 ProofLog.Event("WAIT-TOGGLE",
                     "clicked", which == WaitToggle.Smithing ? "smithing" : "smelt",
-                    "smithing", ProofFormat.OnOff(settings.WaitSmithingEnabled),
-                    "smelt", ProofFormat.OnOff(settings.WaitSmithingAlsoSmelt),
+                    "smithing", ProofFormat.OnOff(SmithingSuiteConfig.WaitSmithingEnabled),
+                    "smelt", ProofFormat.OnOff(SmithingSuiteConfig.WaitSmithingAlsoSmelt),
                     "saved", saved ? "yes" : "no");
 
                 // Redraws labels and shows or hides the smelt entry; the wait itself is not touched.
@@ -122,47 +119,26 @@ namespace SmithingSuite.Integration
             }
         }
 
-        private sealed class McmStore : IWaitToggleStore
+        // The switches live in SmithingSuite.ingame.json. A switch that cannot be saved still counts for this session.
+        private sealed class SettingsFileStore : IWaitToggleStore
         {
-            private readonly SmithingSuiteMcmSettings _settings;
-
-            public McmStore(SmithingSuiteMcmSettings settings)
-            {
-                _settings = settings;
-            }
-
             public bool Smithing
             {
-                get => _settings.WaitSmithingEnabled;
-                set => _settings.WaitSmithingEnabled = value;
+                get => SmithingSuiteConfig.WaitSmithingEnabled;
+                set => SmithingSuiteConfig.WaitSmithingEnabled = value;
             }
 
             public bool AlsoSmelt
             {
-                get => _settings.WaitSmithingAlsoSmelt;
-                set => _settings.WaitSmithingAlsoSmelt = value;
+                get => SmithingSuiteConfig.WaitSmithingAlsoSmelt;
+                set => SmithingSuiteConfig.WaitSmithingAlsoSmelt = value;
             }
 
-            // The same call MCM's own settings page makes when it saves.
             public bool Save()
             {
-                BaseSettingsProvider provider = BaseSettingsProvider.Instance;
-                if (provider == null)
-                {
-                    return false;
-                }
-
-                try
-                {
-                    provider.SaveSettings(_settings);
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    // The switch still counts for this session; the caller reports saved=no and redraws.
-                    SmithingLog.Error("WaitMenuEntries: could not save the settings - " + ex);
-                    return false;
-                }
+                bool smithing = UserSettings.SetInGame(SmithingSuiteUserSettings.WaitSmithing, Smithing);
+                bool smelt = UserSettings.SetInGame(SmithingSuiteUserSettings.WaitAlsoSmelt, AlsoSmelt);
+                return smithing && smelt;
             }
         }
     }

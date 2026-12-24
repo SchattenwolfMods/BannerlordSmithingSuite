@@ -59,9 +59,14 @@
     <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Bannerlord.UIExtenderEx" Version="3.0.3" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseReferenceAssemblies)' != 'true'">
     <!-- Bannerlord game DLLs via centralized paths in Directory.Build.props. -->
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(BannerlordBinPath)\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.CampaignSystem">
       <HintPath>$(BannerlordBinPath)\TaleWorlds.CampaignSystem.dll</HintPath>
       <Private>False</Private>
@@ -137,6 +142,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Config\UserConfigFile.cs" />
+    <Compile Include="Config\SmithingSuiteUserKeys.cs" />
     <Compile Include="Logic\BuildDefaults.cs" />
     <Compile Include="Logic\LogMarkers.cs" />
     <Compile Include="Logic\BulkRepeat.cs" />
@@ -146,7 +153,6 @@
     <Compile Include="Logic\ConfirmKey.cs" />
     <Compile Include="Logic\HoldRepeat.cs" />
     <Compile Include="Logic\MaterialNames.cs" />
-    <Compile Include="Logic\ProofGate.cs" />
     <Compile Include="Logic\ProofFormat.cs" />
     <Compile Include="Logic\ProofActionLog.cs" />
     <Compile Include="Logic\DayAccumulator.cs" />
@@ -226,6 +232,7 @@
     <Compile Include="Integration\SmithingBehavior.cs" />
     <Compile Include="Integration\SmithingLog.cs" />
     <Compile Include="Integration\ProofLog.cs" />
+    <Compile Include="Integration\UserSettings.cs" />
     <Compile Include="Integration\EngineModifierKeys.cs" />
     <Compile Include="Integration\EngineConfirmKey.cs" />
     <Compile Include="Integration\BulkCharcoalReserve.cs" />

@@ -40,8 +40,6 @@
     <string id="SmithingSuite_Hold_CraftTitle" text="Craft repeatedly" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session?" />
     <string id="SmithingSuite_Hold_Again" text="Hold Enter again to repeat." />
-    <string id="SmithingSuite_Smelted" text="Smelted {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
-    <string id="SmithingSuite_Refined" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}." />
 
     <string id="SmithingSuite_Advisor_SuggestBest" text="Suggest Best" />
     <string id="SmithingSuite_Advisor_Action" text="Sets the best design found from your unlocked parts, within the smith's skill if possible. Undo restores your design." />
@@ -98,68 +96,16 @@
          "{=id}Fallback" markers here resolve normally (AttributeGlobalSettings.DisplayName, the page
          title, is the one exception and stays a plain literal - see the class doc). -->
     <string id="SmithingSuite_Mcm_Group_General" text="General" />
-    <string id="SmithingSuite_Mcm_Group_Production" text="Production" />
-    <string id="SmithingSuite_Mcm_Group_Travel" text="Travel" />
-    <string id="SmithingSuite_Mcm_Group_Advisor" text="Advisor" />
-    <string id="SmithingSuite_Mcm_Group_Wait" text="Smithing while waiting" />
 
-    <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Verbose Logging" />
-    <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Writes a detailed log to Documents. Enable before reporting a bug." />
-    <string id="SmithingSuite_Mcm_ProofLog_Name" text="Proof log" />
-    <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Writes a short log of what the mod decided and did (runs, results, clicks) to Documents. Attach it to a bug report." />
-    <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Log to Screen" />
-    <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Also posts short phase messages to the in-game message log, in addition to the summary shown after every use." />
-    <string id="SmithingSuite_Mcm_HoldEnter_Name" text="Hold Enter to repeat" />
-    <string id="SmithingSuite_Mcm_HoldEnter_Hint" text="On the smithing screen, holding Enter keeps smelting, refining or crafting (about 3 per second) until you let go or it is no longer possible. Crafting asks once per session. Off: Enter works as in the base game." />
 
-    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Smelt Stamina Share" />
-    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="The share of each smith's crafting stamina spent on smelting first; the remainder goes to refining, and stamina left after refining is used for more smelting. 0 turns smelting off." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Max Smelt Value" />
-    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="The mod keeps a weapon from smelting only if it is worth more than this value (base value; your own work counts like loot), is locked or unticked in the Smithy overview, or is one merchants never sell. Everything else may be smelted, which cannot be undone. A normal click is unchanged. 0 = no value limit." />
-    <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Balanced Refining" />
-    <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. Off: refining always makes the highest tier it can first." />
-    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Target Bars per Tier" />
-    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="With Balanced Refining: how many bars of each iron tier (Crude Iron to Thamaskene Steel) refining aims for. Once every tier has this many, the surplus goes to the tier with the fewest bars (relative to its target), never taking a tier below the target." />
-    <string id="SmithingSuite_Mcm_TierCurve_Name" text="Tier Curve (% of lower tier)" />
-    <string id="SmithingSuite_Mcm_TierCurve_Hint" text="With Balanced Refining: each tier's target is this percent of the tier below it. 100 keeps every tier at the same target. Example with 10 target bars and 70: 10, 7, 5, 3, 2, 2 bars from Crude Iron up to Thamaskene Steel." />
-    <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Charcoal Reserve" />
-    <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Charcoal that automatic smelting and refining always leave in stock, so you can still craft. Hardwood is refined into charcoal up to this amount first. 0 makes charcoal only when a step needs it." />
-    <string id="SmithingSuite_Mcm_HardwoodReserve_Name" text="Hardwood Reserve" />
-    <string id="SmithingSuite_Mcm_HardwoodReserve_Hint" text="Hardwood that automatic smelting and refining, and bulk refining (Shift, Ctrl, holding Enter), never turn into charcoal, so you keep it for crafting. It wins over the charcoal reserve: charcoal is only made from the Hardwood above this amount. 0 keeps nothing back." />
-    <string id="SmithingSuite_Mcm_OreReserve_Name" text="Ore Reserve" />
-    <string id="SmithingSuite_Mcm_OreReserve_Hint" text="Iron ore that automatic smithing (Auto key, smithing while waiting, bulk refining) never turns into bars, so you keep it for crafting. 0 keeps nothing back." />
-    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Name" text="Smith While Waiting" />
-    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Hint" text="While you wait in a town, the smiths in your party refine automatically with their stamina every hour, using the same plan as the Auto key. Towns only. Off by default." />
-    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Name" text="Also Smelt While Waiting" />
-    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Hint" text="Smelting cannot be undone: the weapons are destroyed for their materials. On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only." />
-    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Name" text="Keep Stamina for Manual Smithing" />
-    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Hint" text="Crafting stamina each smith keeps back while waiting, so you can still smith by hand afterwards. 0 lets the wait run use all of it." />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="The mod keeps a weapon from smelting only if it is worth more than this value (base value; your own work counts like loot), is locked or unticked in the Smithy overview, or is one merchants never sell. Everything else may be smelted, which cannot be undone. A normal click is unchanged. 0 = no value limit. More settings: Configs/SchattenwolfMods/SmithingSuite.json in your Bannerlord documents folder." />
 
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Recover Stamina While Travelling" />
-    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="This is an addition of this mod: vanilla only recovers crafting stamina inside settlements. When enabled (the default), heroes in your own party also recover it while travelling between settlements. Never affects AI-controlled parties. Turn it off, or lower the Travel Recovery Rate, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling." />
-    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Travel Recovery Rate" />
-    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Hint" text="Multiplier on the recovery rate while travelling, a mod addition (vanilla recovers only in settlements). 1.0 (the default) means travelling recovers crafting stamina at exactly the same rate as resting in a settlement. Lower it, or turn travel recovery off, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling." />
+    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="This is an addition of this mod: vanilla only recovers crafting stamina inside settlements. When enabled (the default), heroes in your own party also recover it while travelling between settlements. Never affects AI-controlled parties. Turn it off, or lower TravelStaminaMultiplier in the settings file, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling." />
 
-    <string id="SmithingSuite_Mcm_AdvisorFrameBudget_Name" text="Search Time Per Frame" />
-    <string id="SmithingSuite_Mcm_AdvisorFrameBudget_Hint" text="Milliseconds per frame the advisor spends on a running search. Higher values finish sooner, lower values keep the screen smoother. The result is the same either way." />
 
-    <string id="SmithingSuite_Mcm_OnFootDamageWeight_Name" text="On Foot Damage Weight" />
-    <string id="SmithingSuite_Mcm_OnFootDamageWeight_Hint" text="How much a design's effective damage counts towards its on-foot score. A tuning value, not a game rule." />
-    <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Name" text="On Foot Attack Speed Weight" />
-    <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Hint" text="How much attack speed counts towards the on-foot score. A tuning value, not a game rule." />
-    <string id="SmithingSuite_Mcm_OnFootReachWeight_Name" text="On Foot Reach Weight" />
-    <string id="SmithingSuite_Mcm_OnFootReachWeight_Hint" text="How much reach counts towards the on-foot score. A tuning value, not a game rule." />
-    <string id="SmithingSuite_Mcm_OnFootHandlingWeight_Name" text="On Foot Handling Weight" />
-    <string id="SmithingSuite_Mcm_OnFootHandlingWeight_Hint" text="How much handling counts towards the on-foot score. A tuning value, not a game rule." />
 
-    <string id="SmithingSuite_Mcm_MountedDamageWeight_Name" text="Mounted Damage Weight" />
-    <string id="SmithingSuite_Mcm_MountedDamageWeight_Hint" text="How much a design's effective damage counts towards its mounted score. A tuning value, not a game rule." />
-    <string id="SmithingSuite_Mcm_MountedAttackSpeedWeight_Name" text="Mounted Attack Speed Weight" />
-    <string id="SmithingSuite_Mcm_MountedAttackSpeedWeight_Hint" text="How much attack speed counts towards the mounted score. A tuning value, not a game rule." />
-    <string id="SmithingSuite_Mcm_MountedReachWeight_Name" text="Mounted Reach Weight" />
-    <string id="SmithingSuite_Mcm_MountedReachWeight_Hint" text="How much reach counts towards the mounted score. A tuning value, not a game rule." />
-    <string id="SmithingSuite_Mcm_MountedHandlingWeight_Name" text="Mounted Handling Weight" />
-    <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="How much handling counts towards the mounted score. A tuning value, not a game rule." />
 
     <string id="SmithingSuite_Overview_Title" text="Smithy overview" />
     <string id="SmithingSuite_Overview_SmeltShare" text="Smelting first: {SHARE}% of stamina" />
@@ -272,5 +218,30 @@
     <string id="SmithingSuite_DesignMissing_ReserveTitle" text="Use reserve charcoal?" />
     <string id="SmithingSuite_DesignMissing_ReserveText" text="Refining what this design is missing uses {USED} of your {RESERVE} reserve charcoal (you have {HAVE}). Continue?" />
     <string id="SmithingSuite_DesignMissing_Done" text="Refined {COUNT} {?(COUNT &gt; 1)}items{?}item{\?} for this design." />
+    <string id="SmithingSuite_WaitMenu_Smithing_Tip" text="While you wait in a town, the smiths in your party refine automatically with their stamina every hour, using the same plan as the Auto key. Towns only. Off by default." />
+    <string id="SmithingSuite_WaitMenu_AlsoSmelt_Tip" text="Smelting cannot be undone: the weapons are destroyed for their materials. On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only." />
+    <string id="SmithingSuite_Cfg_Header" text="Smithing Suite - fine tuning. Changes apply after a restart of the game." />
+    <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: the settings file cannot be read. Defaults apply and nothing is smelted automatically: " />
+    <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: an old menu value was not taken over: " />
+    <string id="SmithingSuite_Cfg_RefineBalanced" text="true: refine the iron you are shortest of first. false: always refine the highest tier." />
+    <string id="SmithingSuite_Cfg_TargetBars" text="Ingots wanted per iron tier." />
+    <string id="SmithingSuite_Cfg_TierCurve" text="Each higher tier keeps this percent of the tier below it (100 = all tiers the same)." />
+    <string id="SmithingSuite_Cfg_CharcoalReserve" text="Charcoal that automatic smithing never uses." />
+    <string id="SmithingSuite_Cfg_HardwoodReserve" text="Hardwood that automatic smithing never uses." />
+    <string id="SmithingSuite_Cfg_OreReserve" text="Iron ore that automatic smithing never uses." />
+    <string id="SmithingSuite_Cfg_TravelRate" text="Stamina recovered while travelling, compared with resting in a town (1 = the same)." />
+    <string id="SmithingSuite_Cfg_KeepStamina" text="Stamina that smithing while waiting leaves to every smith." />
+    <string id="SmithingSuite_Cfg_HoldEnter" text="Holding Enter repeats forging." />
+    <string id="SmithingSuite_Cfg_FrameBudget" text="Milliseconds per frame the design search may use." />
+    <string id="SmithingSuite_Cfg_FootDamage" text="On foot: how much damage counts." />
+    <string id="SmithingSuite_Cfg_FootSpeed" text="On foot: how much attack speed counts." />
+    <string id="SmithingSuite_Cfg_FootReach" text="On foot: how much reach counts." />
+    <string id="SmithingSuite_Cfg_FootHandling" text="On foot: how much handling counts." />
+    <string id="SmithingSuite_Cfg_MountDamage" text="Mounted: how much damage counts." />
+    <string id="SmithingSuite_Cfg_MountSpeed" text="Mounted: how much attack speed counts." />
+    <string id="SmithingSuite_Cfg_MountReach" text="Mounted: how much reach counts." />
+    <string id="SmithingSuite_Cfg_MountHandling" text="Mounted: how much handling counts." />
+    <string id="SmithingSuite_Cfg_Verbose" text="Write every smithing step to the log file." />
+    <string id="SmithingSuite_Cfg_ProofLog" text="Write the short result lines to the log file." />
   </strings>
 </base>

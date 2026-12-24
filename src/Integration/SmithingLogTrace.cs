@@ -30,35 +30,13 @@ namespace SmithingSuite.Integration
             SmithingLog.Line(message);
         }
 
-        public void SmeltedToScreen(int count)
+        // Run totals are of interest to the waiting summary only (WaitTrace); nothing to log here.
+        public void SmeltedTotal(int count)
         {
-            if (count <= 0)
-            {
-                // Only reported when the run actually smelted something - the aggregate "nothing
-                // to do" message already covers the case where no phase produced anything, so
-                // an unconditional zero-count line here would just double up a "nothing happened"
-                // toast on the common exhausted-stamina click.
-                return;
-            }
-
-            SmithingLog.Screen(new TextObject(
-                    "{=SmithingSuite_Smelted}Smelted {COUNT} {?(COUNT > 1)}items{?}item{\\?}.", null)
-                .SetTextVariable("COUNT", count)
-                .ToString());
         }
 
-        public void RefinedToScreen(int count)
+        public void RefinedTotal(int count)
         {
-            if (count <= 0)
-            {
-                // See SmeltedToScreen's matching guard.
-                return;
-            }
-
-            SmithingLog.Screen(new TextObject(
-                    "{=SmithingSuite_Refined}Refined {COUNT} {?(COUNT > 1)}items{?}item{\\?}.", null)
-                .SetTextVariable("COUNT", count)
-                .ToString());
         }
 
         public void SmithPool(IReadOnlyList<SmithSnapshot> smiths)

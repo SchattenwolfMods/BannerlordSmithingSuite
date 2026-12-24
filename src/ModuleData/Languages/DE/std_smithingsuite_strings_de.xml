@@ -27,8 +27,6 @@
     <string id="SmithingSuite_CraftButton_Hint" text="Plane das Einschmelzen und Veredeln für alle Schmiede deiner Gruppe." />
     <string id="SmithingSuite_CraftButton_NoTown" text="Nur in einer Stadt verfügbar." />
     <string id="SmithingSuite_CraftButton_Denied" text="Die Schmiede-Übersicht ist gerade nicht verfügbar." />
-    <string id="SmithingSuite_Smelted" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} eingeschmolzen." />
-    <string id="SmithingSuite_Refined" text="{COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} veredelt." />
     <string id="SmithingSuite_Bulk_Hint" text="Umschalt: bis zu 5x - Strg: so viele wie möglich" />
     <string id="SmithingSuite_Bulk_SmeltTitle" text="Mehrere Gegenstände einschmelzen" />
     <string id="SmithingSuite_Bulk_SmeltAsk" text="Bis zu {COUNT} {?(COUNT &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen: {ITEMS}? Gesperrte und geschützte Gegenstände werden übersprungen." />
@@ -86,62 +84,10 @@
     <string id="SmithingSuite_Advisor_Msg_SetFailedUndo" text="Schmiedeberater: Entwurf ließ sich nicht setzen. Rückgängig holt deinen zurück." />
     <string id="SmithingSuite_Advisor_Msg_SetFailedCheck" text="Schmiedeberater: Entwurf ließ sich nicht setzen. Bitte prüfe deinen Entwurf." />
     <string id="SmithingSuite_Mcm_Group_General" text="Allgemein" />
-    <string id="SmithingSuite_Mcm_Group_Production" text="Produktion" />
-    <string id="SmithingSuite_Mcm_Group_Travel" text="Reisen" />
-    <string id="SmithingSuite_Mcm_Group_Advisor" text="Berater" />
-    <string id="SmithingSuite_Mcm_Group_Wait" text="Schmieden beim Warten" />
-    <string id="SmithingSuite_Mcm_VerboseLogging_Name" text="Ausführliches Protokoll" />
-    <string id="SmithingSuite_Mcm_VerboseLogging_Hint" text="Schreibt ein detailliertes Protokoll nach Dokumente. Vor einer Fehlermeldung aktivieren." />
-    <string id="SmithingSuite_Mcm_ProofLog_Name" text="Nachweisprotokoll" />
-    <string id="SmithingSuite_Mcm_ProofLog_Hint" text="Schreibt ein kurzes Protokoll nach Dokumente, was das Mod entschieden und getan hat (Läufe, Ergebnisse, Klicks). Einer Fehlermeldung beilegen." />
-    <string id="SmithingSuite_Mcm_LogToScreen_Name" text="Protokoll auf dem Bildschirm" />
-    <string id="SmithingSuite_Mcm_LogToScreen_Hint" text="Zeigt zusätzlich kurze Phasenmeldungen im Nachrichtenprotokoll des Spiels, neben der Zusammenfassung nach jeder Benutzung." />
-    <string id="SmithingSuite_Mcm_HoldEnter_Name" text="Eingabetaste halten wiederholt" />
-    <string id="SmithingSuite_Mcm_HoldEnter_Hint" text="Im Schmiede-Bildschirm schmilzt, veredelt oder schmiedet gedrückte Eingabetaste weiter (etwa 3 pro Sekunde), bis du loslässt oder es nicht mehr geht. Schmieden fragt einmal pro Sitzung. Aus: Die Eingabetaste wirkt wie im Grundspiel." />
-    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Name" text="Ausdaueranteil Einschmelzen" />
-    <string id="SmithingSuite_Mcm_SmeltStaminaShare_Hint" text="Der Anteil der Schmiedeausdauer jedes Schmieds, der zuerst für das Einschmelzen ausgegeben wird; der Rest geht ins Veredeln, und die nach dem Veredeln übrige Ausdauer wird für weiteres Einschmelzen genutzt. Bereich 0-100 %. 0 schaltet das Einschmelzen ab." />
     <string id="SmithingSuite_Mcm_MaxSmeltValue_Name" text="Maximaler Einschmelzwert" />
-    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Die Mod behält eine Waffe nur dann vor dem Einschmelzen, wenn sie wertvoller als dieser Betrag ist (Grundwert; eigene Stücke zählen wie Beute), gesperrt oder in der Schmiede-Übersicht abgewählt ist oder von Händlern nie verkauft wird. Alles andere darf eingeschmolzen werden, das lässt sich nicht rückgängig machen. Ein normaler Klick bleibt unverändert. 0 = keine Wertgrenze." />
-    <string id="SmithingSuite_Mcm_RefineBalanced_Name" text="Ausgewogenes Veredeln" />
-    <string id="SmithingSuite_Mcm_RefineBalanced_Hint" text="An: Das Veredeln hebt zuerst die niedrigste Eisenstufe unter ihrem Ziel an, sodass jede Stufe für das Schmieden vorrätig ist. Aus: Das Veredeln stellt immer zuerst die höchste mögliche Stufe her." />
-    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Name" text="Zielbarren pro Stufe" />
-    <string id="SmithingSuite_Mcm_TargetBarsPerTier_Hint" text="Bei ausgewogenem Veredeln: Wie viele Barren jeder Eisenstufe (Rohes Eisen bis Thamaskene-Stahl) das Veredeln anstrebt. Haben alle Stufen so viele, geht der Überschuss an die Stufe mit den wenigsten Barren (im Verhältnis zu ihrem Ziel), ohne eine Stufe unter das Ziel zu drücken." />
-    <string id="SmithingSuite_Mcm_TierCurve_Name" text="Stufenkurve (% der niedrigeren Stufe)" />
-    <string id="SmithingSuite_Mcm_TierCurve_Hint" text="Bei ausgewogenem Veredeln: Das Ziel jeder Stufe ist dieser Prozentsatz der Stufe darunter. 100 hält jede Stufe auf demselben Ziel. Beispiel mit 10 Zielbarren und 70: 10, 7, 5, 3, 2, 2 Barren von Rohem Eisen bis Thamaskene-Stahl." />
-    <string id="SmithingSuite_Mcm_CharcoalReserve_Name" text="Holzkohle-Reserve" />
-    <string id="SmithingSuite_Mcm_CharcoalReserve_Hint" text="Holzkohle, die automatisches Einschmelzen und Veredeln immer im Bestand lassen, damit du weiter schmieden kannst. Hartholz wird zuerst bis zu dieser Menge zu Holzkohle veredelt. 0 stellt Holzkohle nur her, wenn ein Schritt sie braucht." />
-    <string id="SmithingSuite_Mcm_HardwoodReserve_Name" text="Hartholz-Reserve" />
-    <string id="SmithingSuite_Mcm_HardwoodReserve_Hint" text="Hartholz, das automatisches Einschmelzen und Veredeln sowie Massen-Veredeln (Umschalt, Strg, Eingabetaste halten) nie zu Holzkohle verarbeiten, damit du es zum Schmieden behältst. Diese Reserve geht der Holzkohle-Reserve vor: Holzkohle wird nur aus Hartholz über dieser Menge hergestellt. 0 hält nichts zurück." />
-    <string id="SmithingSuite_Mcm_OreReserve_Name" text="Erz-Reserve" />
-    <string id="SmithingSuite_Mcm_OreReserve_Hint" text="Eisenerz, das automatisches Schmieden (Auto-Taste, Schmieden beim Warten, Massen-Veredeln) nie zu Barren verarbeitet, damit du es zum Schmieden behältst. 0 behält nichts zurück." />
-    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Name" text="Beim Warten schmieden" />
-    <string id="SmithingSuite_Mcm_WaitSmithingEnabled_Hint" text="Während du in einer Stadt wartest, veredeln die Schmiede deiner Gruppe jede Stunde automatisch mit ihrer Ausdauer, nach demselben Plan wie die Auto-Taste. Nur in Städten. Standardmäßig aus." />
-    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Name" text="Beim Warten auch einschmelzen" />
-    <string id="SmithingSuite_Mcm_WaitSmithingAlsoSmelt_Hint" text="Einschmelzen lässt sich nicht rückgängig machen: Die Waffen werden für ihre Materialien zerstört. An: Der Wartelauf schmilzt auch Waffen ein, nach den Regeln der Auto-Taste und mit den Waffen, die du in der Schmiede-Übersicht ausgenommen hast (diese Liste ist nach jedem Laden leer). Aus: nur veredeln." />
-    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Name" text="Ausdauer fürs Schmieden von Hand behalten" />
-    <string id="SmithingSuite_Mcm_WaitSmithingKeepStamina_Hint" text="Crafting-Ausdauer, die jeder Schmied beim Warten zurückhält, damit du danach noch von Hand schmieden kannst. 0 lässt den Wartelauf alles verbrauchen." />
+    <string id="SmithingSuite_Mcm_MaxSmeltValue_Hint" text="Die Mod behält eine Waffe nur dann vor dem Einschmelzen, wenn sie wertvoller als dieser Betrag ist (Grundwert; eigene Stücke zählen wie Beute), gesperrt oder in der Schmiede-Übersicht abgewählt ist oder von Händlern nie verkauft wird. Alles andere darf eingeschmolzen werden, das lässt sich nicht rückgängig machen. Ein normaler Klick bleibt unverändert. 0 = keine Wertgrenze. Weitere Einstellungen: Configs/SchattenwolfMods/SmithingSuite.json in deinem Bannerlord-Dokumentenordner." />
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Name" text="Ausdauer beim Reisen erholen" />
-    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="Das ist eine Ergänzung dieser Mod: Das Grundspiel erholt Schmiedeausdauer nur innerhalb von Siedlungen. Wenn aktiv (Standard), erholen Helden in deiner eigenen Gruppe sie auch beim Reisen zwischen Siedlungen. Betrifft nie KI-gesteuerte Gruppen. Schalte es aus oder senke die Reise-Erholungsrate, damit Schmieden mehr tatsächliche Ausdauer kostet. In Testläufen kamen etwa 70 % der fürs Schmieden verbrauchten Ausdauer beim Reisen zurück." />
-    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Erholungsrate beim Reisen" />
-    <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Hint" text="Multiplikator auf die Erholungsrate beim Reisen, eine Ergänzung dieser Mod (das Grundspiel erholt nur in Siedlungen). 1,0 (Standard) bedeutet, dass Reisen Schmiedeausdauer genau so schnell erholt wie Rasten in einer Siedlung. Senke den Wert oder schalte die Reise-Erholung aus, damit Schmieden mehr tatsächliche Ausdauer kostet. In Testläufen kamen etwa 70 % der fürs Schmieden verbrauchten Ausdauer beim Reisen zurück." />
-    <string id="SmithingSuite_Mcm_AdvisorFrameBudget_Name" text="Suchzeit je Bild" />
-    <string id="SmithingSuite_Mcm_AdvisorFrameBudget_Hint" text="Millisekunden je Bild, die der Berater auf eine laufende Suche verwendet. Höhere Werte werden früher fertig, niedrigere halten die Oberfläche flüssiger. Das Ergebnis ist dasselbe." />
-    <string id="SmithingSuite_Mcm_OnFootDamageWeight_Name" text="Schadensgewicht zu Fuß" />
-    <string id="SmithingSuite_Mcm_OnFootDamageWeight_Hint" text="Wie stark der effektive Schaden eines Entwurfs in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Name" text="Angriffsgeschwindigkeitsgewicht zu Fuß" />
-    <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Hint" text="Wie stark die Angriffsgeschwindigkeit in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_OnFootReachWeight_Name" text="Reichweitengewicht zu Fuß" />
-    <string id="SmithingSuite_Mcm_OnFootReachWeight_Hint" text="Wie stark die Reichweite in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_OnFootHandlingWeight_Name" text="Handhabungsgewicht zu Fuß" />
-    <string id="SmithingSuite_Mcm_OnFootHandlingWeight_Hint" text="Wie stark die Handhabung in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_MountedDamageWeight_Name" text="Schadensgewicht beritten" />
-    <string id="SmithingSuite_Mcm_MountedDamageWeight_Hint" text="Wie stark der effektive Schaden eines Entwurfs in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_MountedAttackSpeedWeight_Name" text="Angriffsgeschwindigkeitsgewicht beritten" />
-    <string id="SmithingSuite_Mcm_MountedAttackSpeedWeight_Hint" text="Wie stark die Angriffsgeschwindigkeit in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_MountedReachWeight_Name" text="Reichweitengewicht beritten" />
-    <string id="SmithingSuite_Mcm_MountedReachWeight_Hint" text="Wie stark die Reichweite in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
-    <string id="SmithingSuite_Mcm_MountedHandlingWeight_Name" text="Handhabungsgewicht beritten" />
-    <string id="SmithingSuite_Mcm_MountedHandlingWeight_Hint" text="Wie stark die Handhabung in die berittene Wertung eingeht. Ein Abstimmungswert, keine Spielregel." />
+    <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="Das ist eine Ergänzung dieser Mod: Das Grundspiel erholt Schmiedeausdauer nur innerhalb von Siedlungen. Wenn aktiv (Standard), erholen Helden in deiner eigenen Gruppe sie auch beim Reisen zwischen Siedlungen. Betrifft nie KI-gesteuerte Gruppen. Schalte es aus oder senke TravelStaminaMultiplier in der Einstellungsdatei, damit Schmieden mehr tatsächliche Ausdauer kostet. In Testläufen kamen etwa 70 % der fürs Schmieden verbrauchten Ausdauer beim Reisen zurück." />
 
     <string id="SmithingSuite_Overview_Title" text="Schmiede-Übersicht" />
     <string id="SmithingSuite_Overview_SmeltShare" text="Zuerst einschmelzen: {SHARE} % der Ausdauer" />
@@ -254,5 +200,30 @@
     <string id="SmithingSuite_DesignMissing_ReserveTitle" text="Reserve-Holzkohle verwenden?" />
     <string id="SmithingSuite_DesignMissing_ReserveText" text="Das Veredeln des Fehlenden verbraucht {USED} deiner {RESERVE} Holzkohle aus der Reserve (du hast {HAVE}). Fortfahren?" />
     <string id="SmithingSuite_DesignMissing_Done" text="{COUNT} {?(COUNT &gt; 1)}Veredelungen{?}Veredelung{\?} für diesen Entwurf durchgeführt." />
+    <string id="SmithingSuite_WaitMenu_Smithing_Tip" text="Während du in einer Stadt wartest, veredeln die Schmiede deiner Gruppe jede Stunde automatisch mit ihrer Ausdauer, nach demselben Plan wie die Auto-Taste. Nur in Städten. Standardmäßig aus." />
+    <string id="SmithingSuite_WaitMenu_AlsoSmelt_Tip" text="Einschmelzen lässt sich nicht rückgängig machen: Die Waffen werden für ihre Materialien zerstört. An: Der Wartelauf schmilzt auch Waffen ein, nach den Regeln der Auto-Taste und mit den Waffen, die du in der Schmiede-Übersicht ausgenommen hast (diese Liste ist nach jedem Laden leer). Aus: nur veredeln." />
+    <string id="SmithingSuite_Cfg_Header" text="Smithing Suite - Feineinstellungen. Änderungen gelten nach einem Neustart des Spiels." />
+    <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: Die Einstellungsdatei ist nicht lesbar. Es gelten Standardwerte, und nichts wird automatisch eingeschmolzen: " />
+    <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: Ein alter Menüwert wurde nicht übernommen: " />
+    <string id="SmithingSuite_Cfg_RefineBalanced" text="true: zuerst das Eisen veredeln, von dem am meisten fehlt. false: immer die höchste Stufe veredeln." />
+    <string id="SmithingSuite_Cfg_TargetBars" text="Gewünschte Barren je Eisenstufe." />
+    <string id="SmithingSuite_Cfg_TierCurve" text="Jede höhere Stufe behält diesen Prozentsatz der Stufe darunter (100 = alle Stufen gleich)." />
+    <string id="SmithingSuite_Cfg_CharcoalReserve" text="Holzkohle, die das automatische Schmieden nie verbraucht." />
+    <string id="SmithingSuite_Cfg_HardwoodReserve" text="Hartholz, das das automatische Schmieden nie verbraucht." />
+    <string id="SmithingSuite_Cfg_OreReserve" text="Eisenerz, das das automatische Schmieden nie verbraucht." />
+    <string id="SmithingSuite_Cfg_TravelRate" text="Erholte Ausdauer auf Reisen im Vergleich zur Rast in einer Stadt (1 = gleich)." />
+    <string id="SmithingSuite_Cfg_KeepStamina" text="Ausdauer, die das Schmieden beim Warten jedem Schmied lässt." />
+    <string id="SmithingSuite_Cfg_HoldEnter" text="Gedrückte Eingabetaste wiederholt das Schmieden." />
+    <string id="SmithingSuite_Cfg_FrameBudget" text="Millisekunden je Bild, die die Entwurfssuche nutzen darf." />
+    <string id="SmithingSuite_Cfg_FootDamage" text="Zu Fuß: wie stark der Schaden zählt." />
+    <string id="SmithingSuite_Cfg_FootSpeed" text="Zu Fuß: wie stark die Angriffsgeschwindigkeit zählt." />
+    <string id="SmithingSuite_Cfg_FootReach" text="Zu Fuß: wie stark die Reichweite zählt." />
+    <string id="SmithingSuite_Cfg_FootHandling" text="Zu Fuß: wie stark die Handhabung zählt." />
+    <string id="SmithingSuite_Cfg_MountDamage" text="Beritten: wie stark der Schaden zählt." />
+    <string id="SmithingSuite_Cfg_MountSpeed" text="Beritten: wie stark die Angriffsgeschwindigkeit zählt." />
+    <string id="SmithingSuite_Cfg_MountReach" text="Beritten: wie stark die Reichweite zählt." />
+    <string id="SmithingSuite_Cfg_MountHandling" text="Beritten: wie stark die Handhabung zählt." />
+    <string id="SmithingSuite_Cfg_Verbose" text="Jeden Schmiedeschritt in die Protokolldatei schreiben." />
+    <string id="SmithingSuite_Cfg_ProofLog" text="Die kurzen Ergebniszeilen in die Protokolldatei schreiben." />
   </strings>
 </base>

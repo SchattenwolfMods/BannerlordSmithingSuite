@@ -32,18 +32,8 @@ namespace SmithingSuite.Integration
         // One error line per session for a failing proof line, so a broken ProofLog is visible but cannot flood.
         private static bool _failureReported;
 
-        /// <summary>
-        /// The live MCM value when the settings exist (the Apply() bridge is not always run before a UI line),
-        /// else the static config (tests, rig). Decision: <see cref="ProofGate"/>.
-        /// </summary>
-        public static bool Enabled
-        {
-            get
-            {
-                SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
-                return ProofGate.ShouldWrite(mcm == null ? (bool?)null : mcm.ProofLog, SmithingSuiteConfig.ProofLog, false);
-            }
-        }
+        /// <summary>The proof log switch of the settings file (rig scenarios set the static value).</summary>
+        public static bool Enabled => SmithingSuiteConfig.ProofLog;
 
         // A diagnostics line must never break the campaign, but a dropped line must not be silent either.
         private static void Failed(string where, Exception ex)
@@ -156,17 +146,16 @@ namespace SmithingSuite.Integration
                     typeof(ProofLog).Assembly, typeof(AssemblyInformationalVersionAttribute));
                 LogMarkers.SplitInformationalVersion(info == null ? null : info.InformationalVersion, out version, out commit);
 
-                bool hasSettings = SmithingSuiteMcmSettings.Instance != null;
+                bool hasSettings = UserSettings.IsLoaded;
                 SmithingLog.Buffer(LogMarkers.FormatSessionStart(Now, version, commit,
                     hasSettings ? SmithingSuiteConfig.ProofLog : (bool?)null,
                     hasSettings ? SmithingSuiteConfig.VerboseLogging : (bool?)null,
                     uiExtenderOk));
-                // Header and CONFIG are exempt from the switch (ProofGate: isHeaderOrError), so no gate call here.
+                // Header and CONFIG are written with the switch off too, so there is no Enabled check here.
                 var configPairs = new List<string>(new[]
                 {
                     "proof", ProofFormat.OnOff(SmithingSuiteConfig.ProofLog),
                     "verbose", ProofFormat.OnOff(SmithingSuiteConfig.VerboseLogging),
-                    "log_to_screen", ProofFormat.OnOff(SmithingSuiteConfig.LogToScreen),
                     "smelt_share", Int(SmithingSuiteConfig.SmeltStaminaSharePercent),
                     "max_smelt_value", Int(SmithingSuiteConfig.MaxSmeltValue),
                     "refine_goal", SmithingSuiteConfig.RefineBalanced ? "balanced" : "highest",

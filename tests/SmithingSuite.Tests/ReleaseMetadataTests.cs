@@ -73,17 +73,28 @@ namespace SmithingSuite.Tests
 
         [Theory]
         [InlineData("SmithingSuiteConfig.cs", "ProofLog", "Logic.BuildDefaults.ProofLogDefault")]
-        [InlineData("SmithingSuiteMcmSettings.cs", "ProofLog", "Logic.BuildDefaults.ProofLogDefault")]
         [InlineData("SmithingSuiteConfig.cs", "VerboseLogging", "false")]
-        [InlineData("SmithingSuiteMcmSettings.cs", "VerboseLogging", "false")]
-        [InlineData("SmithingSuiteConfig.cs", "LogToScreen", "false")]
-        [InlineData("SmithingSuiteMcmSettings.cs", "LogToScreen", "false")]
         public void OptionalLogging_Default(string file, string property, string expected)
         {
             Match match = Regex.Match(Source(file), @"\bbool " + property + @" \{ get; set; \} = ([\w.]+);");
 
             Assert.True(match.Success, property + " not found in " + file);
             Assert.Equal(expected, match.Groups[1].Value);
+        }
+
+        [Fact]
+        public void TheModOptionsShowOnlyTheValueLimitAndTravelStamina()
+        {
+            MatchCollection settings = Regex.Matches(Source("SmithingSuiteMcmSettings.cs"),
+                @"\[SettingProperty(?!Group)\w+\((?:.|\n)*?public \w+ (\w+) \{ get; set; \}");
+
+            var names = new System.Collections.Generic.List<string>();
+            foreach (Match setting in settings)
+            {
+                names.Add(setting.Groups[1].Value);
+            }
+
+            Assert.Equal(new[] { "MaxSmeltValue", "TravelStaminaEnabled" }, names);
         }
     }
 }

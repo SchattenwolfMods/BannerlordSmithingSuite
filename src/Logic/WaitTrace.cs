@@ -4,7 +4,7 @@ namespace SmithingSuite.Logic
 {
     /// <summary>
     /// Silent <see cref="ISmithingTrace"/> for the wait tick: no log line, no screen message, no phase trace.
-    /// It only keeps the run totals (the run reports them once per run through SmeltedToScreen/RefinedToScreen)
+    /// It only keeps the run totals (the run reports them once per run through SmeltedTotal/RefinedTotal)
     /// and the report, for the single WAIT proof line and the end-of-wait summary.
     /// </summary>
     public sealed class WaitTrace : ISmithingTrace
@@ -24,9 +24,9 @@ namespace SmithingSuite.Logic
         /// <summary>The run report, when the run produced one (something was executed).</summary>
         public RunReport Report { get; private set; }
 
-        public void SmeltedToScreen(int count) => Smelted = count;
+        public void SmeltedTotal(int count) => Smelted = count;
 
-        public void RefinedToScreen(int count) => Refined = count;
+        public void RefinedTotal(int count) => Refined = count;
 
         public void RunSummary(RunReport report) => Report = report;
 

@@ -219,31 +219,6 @@ namespace SmithingSuite.Tests
             }
         }
 
-        [Theory]
-        [InlineData(false, false, false, false)]
-        [InlineData(true, false, false, true)]
-        public void Gate_follows_the_live_mcm_value_over_the_config(bool mcm, bool config, bool header, bool expected)
-        {
-            Assert.Equal(expected, ProofGate.ShouldWrite(mcm, config, header));
-        }
-
-        [Fact]
-        public void Gate_off_writes_only_header_config_and_errors()
-        {
-            Assert.False(ProofGate.ShouldWrite(false, true, false));
-            Assert.False(ProofGate.ShouldWrite(null, false, false));
-            Assert.True(ProofGate.ShouldWrite(false, false, true));
-            Assert.True(ProofGate.ShouldWrite(null, false, true));
-        }
-
-        [Fact]
-        public void Gate_falls_back_to_the_config_without_mcm_settings_and_a_live_value_wins()
-        {
-            Assert.True(ProofGate.ShouldWrite(null, true, false));
-            Assert.False(ProofGate.ShouldWrite(false, true, false));
-            Assert.True(ProofGate.ShouldWrite(true, false, false));
-        }
-
         [Fact]
         public void MaterialChanges_is_empty_when_nothing_changed()
         {

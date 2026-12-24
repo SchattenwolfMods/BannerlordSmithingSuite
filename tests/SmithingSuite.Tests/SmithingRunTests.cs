@@ -146,8 +146,8 @@ namespace SmithingSuite.Tests
         {
             public void Section(string title) { }
             public void Line(string message) { }
-            public void SmeltedToScreen(int count) { }
-            public void RefinedToScreen(int count) { }
+            public void SmeltedTotal(int count) { }
+            public void RefinedTotal(int count) { }
             public void SmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
             public void StaminaBudgetHeader(int sharePercent) { }
             public void StaminaBudgetEntry(SmithSnapshot fullSmith, SmithSnapshot budgetedSmith) { }

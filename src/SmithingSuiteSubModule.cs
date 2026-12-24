@@ -20,6 +20,9 @@ namespace SmithingSuite
         {
             base.OnSubModuleLoad();
 
+            // Before MCM saves and drops the values that left the mod options: the one-time move into the settings file.
+            UserSettings.Load();
+
             // UIExtenderEx registration is pure reflection + flag flips, safe this early (SPEC-
             // SLICE4-5.md Slice 5, TODO 11) - guarded internally so a missing/incompatible
             // UIExtenderEx cannot stop the rest of the mod from loading (AC15).
@@ -30,6 +33,21 @@ namespace SmithingSuite
 
             // Hold Enter to repeat (Slice 18): the real Enter reader; scenarios override it.
             ConfirmKey.Source = new EngineConfirmKey();
+        }
+
+        protected override void OnBeforeInitialModuleScreenSetAsRoot()
+        {
+            base.OnBeforeInitialModuleScreenSetAsRoot();
+            UserSettings.OnMainMenu();
+        }
+
+        public override void OnGameInitializationFinished(Game game)
+        {
+            base.OnGameInitializationFinished(game);
+            if (game.GameType is Campaign)
+            {
+                UserSettings.ShowProblems();
+            }
         }
 
         /// <summary>

@@ -170,24 +170,6 @@ namespace SmithingSuite.Integration
             }
         }
 
-        /// <summary>Short user-facing message, shown when LogToScreen is on.</summary>
-        public static void Screen(string message)
-        {
-            if (!SmithingSuiteConfig.LogToScreen)
-            {
-                return;
-            }
-
-            try
-            {
-                InformationManager.DisplayMessage(new InformationMessage(message));
-            }
-            catch
-            {
-                // A diagnostics message must never break the campaign.
-            }
-        }
-
         /// <summary>
         /// Human-readable name for a vanilla CraftingMaterials ordinal (IronOre=0 .. Charcoal=8),
         /// used to make material and formula log output readable without a debugger.

@@ -7,6 +7,12 @@ namespace SmithingSuite
     /// </summary>
     public static class SmithingSuiteConfig
     {
+        /// <summary>True after a broken settings file: nothing is smelted automatically this session.</summary>
+        public static bool SmeltingPaused { get; set; }
+
+        /// <summary>The smelt share automatic runs use; 0 (no smelting) while <see cref="SmeltingPaused"/>.</summary>
+        public static int EffectiveSmeltSharePercent => SmeltingPaused ? 0 : SmeltStaminaSharePercent;
+
         /// <summary>
         /// When true, <see cref="Integration.SmithingLog"/> writes a detailed per-phase trace to
         /// the log file (smith pools, candidates, plans, execution results). Default OFF for
@@ -21,13 +27,6 @@ namespace SmithingSuite
         /// builds, OFF in a public release build (<see cref="Logic.BuildDefaults.ProofLogDefault"/>).
         /// </summary>
         public static bool ProofLog { get; set; } = Logic.BuildDefaults.ProofLogDefault;
-
-        /// <summary>
-        /// When true, <see cref="Integration.SmithingLog"/> also posts short phase messages to
-        /// the in-game message log, in addition to the existing per-hero Report(...) messages.
-        /// Default OFF for release.
-        /// </summary>
-        public static bool LogToScreen { get; set; } = false;
 
         /// <summary>
         /// Percentage of a smith's crafting stamina the SMELT phase is allowed to plan against;

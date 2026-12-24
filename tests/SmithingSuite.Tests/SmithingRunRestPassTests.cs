@@ -164,8 +164,8 @@ namespace SmithingSuite.Tests
             var entry = Assert.Single(report.Entries);
             Assert.Equal(2, entry.Smelted);
             Assert.Equal(2, entry.Refined);
-            Assert.Equal(new[] { 2 }, trace.SmeltedToScreenCounts);
-            Assert.Equal(new[] { 2 }, trace.RefinedToScreenCounts);
+            Assert.Equal(new[] { 2 }, trace.SmeltedTotalCounts);
+            Assert.Equal(new[] { 2 }, trace.RefinedTotalCounts);
         }
 
         [Fact]
@@ -201,13 +201,13 @@ namespace SmithingSuite.Tests
             public readonly List<string> Lines = new List<string>();
             public readonly List<IReadOnlyList<SmeltCandidate>> CandidatesSeen = new List<IReadOnlyList<SmeltCandidate>>();
             public readonly List<SmeltGuardRules> RulesSeen = new List<SmeltGuardRules>();
-            public readonly List<int> SmeltedToScreenCounts = new List<int>();
-            public readonly List<int> RefinedToScreenCounts = new List<int>();
+            public readonly List<int> SmeltedTotalCounts = new List<int>();
+            public readonly List<int> RefinedTotalCounts = new List<int>();
 
             public void Section(string title) => Sections.Add(title);
             public void Line(string message) => Lines.Add(message);
-            public void SmeltedToScreen(int count) => SmeltedToScreenCounts.Add(count);
-            public void RefinedToScreen(int count) => RefinedToScreenCounts.Add(count);
+            public void SmeltedTotal(int count) => SmeltedTotalCounts.Add(count);
+            public void RefinedTotal(int count) => RefinedTotalCounts.Add(count);
             public void SmithPool(IReadOnlyList<SmithSnapshot> smiths) { }
             public void StaminaBudgetHeader(int sharePercent) { }
             public void StaminaBudgetEntry(SmithSnapshot fullSmith, SmithSnapshot budgetedSmith) { }

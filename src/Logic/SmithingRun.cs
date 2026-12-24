@@ -299,8 +299,8 @@ namespace SmithingSuite.Logic
                 trace.ActionsPerformed(second.Actions);
             }
 
-            trace.SmeltedToScreen(SumValues(smelted));
-            trace.RefinedToScreen(SumValues(refined));
+            trace.SmeltedTotal(SumValues(smelted));
+            trace.RefinedTotal(SumValues(refined));
 
             RunReport report;
             MaterialStock stockAfter = null;

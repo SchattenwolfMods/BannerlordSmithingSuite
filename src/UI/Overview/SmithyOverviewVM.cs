@@ -1,7 +1,7 @@
 using System;
+using SmithingSuite.Config;
 using System.Collections.Generic;
 using System.Linq;
-using MCM.Abstractions;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.Core;
@@ -411,20 +411,10 @@ namespace SmithingSuite.UI.Overview
         private void ApplySmeltShare(int share)
         {
             SmithingSuiteConfig.SmeltStaminaSharePercent = share;
-            SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
-            if (mcm != null)
-            {
-                mcm.SmeltStaminaSharePercent = share;
-            }
-            else
-            {
-                SmithingLog.Line("SmithyOverviewVM: MCM settings not registered - the smelting share " + share + "% applies to this session only");
-            }
-
             Replan(string.Empty);
         }
 
-        /// <summary>Persists the MCM page (json2 file, MCM raises its save event) once, if the slider moved since the window opened or since the last save.</summary>
+        /// <summary>Saves the slider value once, if it moved since the window opened or since the last save.</summary>
         private void SaveSmeltShareIfChanged()
         {
             if (_smeltSharePercent == _smeltShareSaved)
@@ -437,17 +427,8 @@ namespace SmithingSuite.UI.Overview
             _smeltShareSaved = _smeltSharePercent;
             try
             {
-                SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
-                if (mcm != null && BaseSettingsProvider.Instance != null)
-                {
-                    BaseSettingsProvider.Instance.SaveSettings(mcm);
-                    saved = true;
-                    SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% saved to the mod options");
-                }
-                else
-                {
-                    SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + "% not persisted - MCM settings or provider unavailable");
-                }
+                saved = UserSettings.SetInGame(SmithingSuiteUserSettings.SmeltShare, _smeltSharePercent);
+                SmithingLog.Line("SmithyOverviewVM: smelting share " + _smeltSharePercent + (saved ? "% saved" : "% not saved - it applies to this session only"));
             }
             catch (Exception ex)
             {

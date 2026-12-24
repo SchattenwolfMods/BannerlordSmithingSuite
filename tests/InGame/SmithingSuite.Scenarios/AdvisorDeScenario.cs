@@ -1,8 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using Bannerlord.UIExtenderEx.ViewModels;
 using Helpers;
 using SmithingSuite.UI;
@@ -24,7 +21,8 @@ namespace SmithingSuite.Scenarios
 {
     /// <summary>
     /// Proves the advisor's tooltips in German and takes a screenshot of the suggest tooltip (<c>advisor-tooltip-de</c>), then
-    /// one per language at 32:9. Runs in its own small suite because the main suite is at the rig's screenshot cap. The active
+    /// per language at 32:9: the suggest tooltip, the context button's tooltip and the progress line of a running search
+    /// (slowed down through the frame budget, then cancelled). Runs in its own small suite because the main suite is at the rig's screenshot cap. The active
     /// text language is switched to "Deutsch" BEFORE the crafting screen is opened; the original language is restored in finally.
     /// </summary>
     public sealed class AdvisorDeScenario : IScenario
@@ -39,8 +37,10 @@ namespace SmithingSuite.Scenarios
         private const string GermanSuggestTitle = "Bestes vorschlagen";
         private const string GermanOnFootTitle = "Kampf zu Fu\u00DF";
         private const string GermanMountedTitle = "Kampf zu Pferd";
-        // Same file, SmithingSuite_Advisor_GoldAmount is "{GOLD} Gold".
-        private const string GermanGoldSuffix = " Gold";
+        // Same file, the start of SmithingSuite_Advisor_Action, _OnFootText/_MountedText and _Progress.
+        private const string GermanActionStart = "Setzt den besten gefundenen Entwurf";
+        private const string GermanContextTextStart = "Bestes vorschlagen bewertet";
+        private const string GermanProgressStart = "Suche ";
 
         public string Id => "smithing.advisor-de";
 
@@ -114,23 +114,9 @@ namespace SmithingSuite.Scenarios
                 }
 
                 yield return ScenarioStep.Ticks(3);
-                List<TooltipProperty> suggestTooltip = Rows(mixin.AdvisorSuggestHint);
-                string title = suggestTooltip.Count == 0 ? null : suggestTooltip[0].ValueLabel;
-                ctx.Check("de.suggest-title", string.Equals(title, GermanSuggestTitle, StringComparison.Ordinal),
-                    "the suggest tooltip's title is '" + GermanSuggestTitle + "'", "'" + title + "'");
-                string contextTitle = Rows(mixin.AdvisorContextHint).FirstOrDefault()?.ValueLabel;
                 string expectedContext = mixin.AdvisorIsMounted ? GermanMountedTitle : GermanOnFootTitle;
-                ctx.Check("de.context-title", string.Equals(contextTitle, expectedContext, StringComparison.Ordinal),
-                    "the context tooltip's title is '" + expectedContext + "'", "'" + contextTitle + "'");
-
-                // Whole digits with the German unit, never "," and never a trailing ".0". The "." thousands separator is
-                // only reached for values of 1000 or more, so this check claims the unit and the whole-number format, not
-                // the grouping (AdvisorNumberFormatTests covers the grouping per culture).
-                string sale = suggestTooltip.Select(p => p.ValueLabel).FirstOrDefault(v => v != null && v.EndsWith(GermanGoldSuffix, StringComparison.Ordinal));
-                string number = sale?.Substring(0, sale.Length - GermanGoldSuffix.Length);
-                ctx.Check("de.sale-value-gold-unit", number != null && Regex.IsMatch(number, @"^\d{1,3}(\.\d{3})*$"),
-                    "the sale value is '<whole number> Gold' (no ',' and no trailing '.0')",
-                    sale == null ? "no such row" : "'" + sale + "'");
+                CheckGermanHint(ctx, "de.suggest-hint", mixin.AdvisorSuggestHint, GermanSuggestTitle, GermanActionStart);
+                CheckGermanHint(ctx, "de.context-hint", mixin.AdvisorContextHint, expectedContext, GermanContextTextStart);
 
                 // Same reason as in AdvisorApplyScenario: the forge scene appears late (T-0715).
                 yield return ScenarioStep.Ticks(WaitTicks);
@@ -200,17 +186,11 @@ namespace SmithingSuite.Scenarios
             }
         }
 
-        /// <summary>The rows a hover would show (the hint keeps its delegate private).</summary>
-        private static List<TooltipProperty> Rows(BasicTooltipViewModel hint)
+        private static void CheckGermanHint(IScenarioContext ctx, string checkId, BasicTooltipViewModel hint, string title, string textStart)
         {
-            FieldInfo field = typeof(BasicTooltipViewModel).GetField("_tooltipProperties", BindingFlags.Instance | BindingFlags.NonPublic);
-            var rows = field == null ? null : field.GetValue(hint) as Func<List<TooltipProperty>>;
-            if (rows == null)
-            {
-                throw new InvalidOperationException("BasicTooltipViewModel._tooltipProperties not found or empty");
-            }
-
-            return rows();
+            string shown = AdvisorApplyScenario.HintText(hint);
+            ctx.Check(checkId, AdvisorApplyScenario.IsNameAndText(shown) && shown.StartsWith(title + "\n" + textStart, StringComparison.Ordinal),
+                "the hover is '" + title + "' and one German text below it", "'" + shown.Replace("\n", " / ") + "'");
         }
 
         private static IEnumerable<ScenarioStep> WaitForMap()
@@ -221,7 +201,10 @@ namespace SmithingSuite.Scenarios
             }
         }
 
-        /// <summary>Opens the crafting screen, checks place and hit test of the advisor buttons and takes one screenshot with the suggest tooltip.</summary>
+        /// <summary>
+        /// Opens the crafting screen, checks place and hit test of the advisor buttons and takes the screenshots: both
+        /// tooltips, then the progress line of a search.
+        /// </summary>
         private static IEnumerable<ScenarioStep> Shoot32x9(IScenarioContext ctx, CraftingTemplate template, string tag)
         {
             CraftingHelper.OpenCrafting(template);
@@ -258,10 +241,68 @@ namespace SmithingSuite.Scenarios
             }
 
             mixin.AdvisorSuggestHint.ExecuteEndHint();
+            yield return ScenarioStep.Ticks(2);
+            mixin.AdvisorContextHint.ExecuteBeginHint();
+            yield return ScenarioStep.Ticks(10);
+            foreach (ScenarioStep step in ctx.Screenshot("advisor-context-tooltip-32x9-" + tag))
+            {
+                yield return step;
+            }
+
+            mixin.AdvisorContextHint.ExecuteEndHint();
+            yield return ScenarioStep.Ticks(2);
+            foreach (ScenarioStep step in ShootSearching(ctx, mixin, root, tag))
+            {
+                yield return step;
+            }
+
             craftingVm.ExecuteCancel();
             foreach (ScenarioStep step in WaitForMap())
             {
                 yield return step;
+            }
+        }
+
+        /// <summary>Starts a slowed search by a click, takes one screenshot with the progress line and cancels it again.</summary>
+        private static IEnumerable<ScenarioStep> ShootSearching(IScenarioContext ctx, WeaponDesignAdvisorMixin mixin, Widget root, string tag)
+        {
+            int frameBudgetBefore = SmithingSuiteConfig.AdvisorFrameBudgetMs;
+            SmithingSuiteConfig.AdvisorFrameBudgetMs = AdvisorApplyScenario.SlowFrameBudgetMs;
+            try
+            {
+                var clicked = new ClickResult();
+                foreach (ScenarioStep step in AdvisorApplyScenario.PressButton(root, GeometryChecks.AdvisorSuggestId, true, clicked))
+                {
+                    yield return step;
+                }
+
+                yield return ScenarioStep.Ticks(2);
+                Widget progress = root.FindChild(AdvisorApplyScenario.ProgressId, true);
+                bool visible = progress != null && progress.IsRecursivelyVisible();
+                string line = mixin.AdvisorProgressLine;
+                ctx.Check("32x9.searching-" + tag, clicked.Clicked && mixin.AdvisorIsSearching && visible && !string.IsNullOrEmpty(line)
+                        && (tag != "de" || line.StartsWith(GermanProgressStart, StringComparison.Ordinal)),
+                    "a running search shows its progress line" + (tag == "de" ? " in German" : string.Empty),
+                    "searching " + mixin.AdvisorIsSearching + ", line '" + line + "', visible " + visible + "; " + clicked.Note);
+                if (visible)
+                {
+                    GeometryChecks.CheckWithin(ctx, "geometry.progress-32x9-" + tag, progress, root.FindChild(GeometryChecks.AdvisorPlateId, true));
+                }
+
+                foreach (ScenarioStep step in ctx.Screenshot("advisor-searching-32x9-" + tag))
+                {
+                    yield return step;
+                }
+
+                if (mixin.AdvisorIsSearching)
+                {
+                    mixin.ExecuteSuggestBest(); // a second click cancels, nothing is set
+                    yield return ScenarioStep.Ticks(2);
+                }
+            }
+            finally
+            {
+                SmithingSuiteConfig.AdvisorFrameBudgetMs = frameBudgetBefore;
             }
         }
     }

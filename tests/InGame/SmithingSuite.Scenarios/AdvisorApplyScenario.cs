@@ -16,6 +16,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
@@ -47,10 +48,10 @@ namespace SmithingSuite.Scenarios
 
         // The search runs a few milliseconds per tick; more ticks than this means it never ends.
         private const int SearchWaitTicks = 20000;
-        private const string ProgressId = "SmithingSuiteAdvisorProgress";
+        internal const string ProgressId = "SmithingSuiteAdvisorProgress";
 
         // 1 ms per frame stretches the search over many ticks, so progress and cancel can be observed.
-        private const int SlowFrameBudgetMs = 1;
+        internal const int SlowFrameBudgetMs = 1;
 
         public string Id => "smithing.advisor-apply";
 
@@ -84,14 +85,14 @@ namespace SmithingSuite.Scenarios
                 yield break;
             }
 
-            int frameBudgetBefore = settings.AdvisorFrameBudgetMs;
-            float footReachBefore = settings.OnFootReachWeight;
-            float mountedReachBefore = settings.MountedReachWeight;
+            int frameBudgetBefore = SmithingSuiteConfig.AdvisorFrameBudgetMs;
+            float footReachBefore = SmithingSuite.Advisor.ScoreWeights.OnFootReachWeight;
+            float mountedReachBefore = SmithingSuite.Advisor.ScoreWeights.MountedReachWeight;
             // The result cache outlives the process. A weight no earlier run used makes the first search a real one.
             float nonce = (DateTime.UtcNow.Ticks % 9973 + 1) / 1000000f;
-            settings.OnFootReachWeight = footReachBefore + nonce;
-            settings.MountedReachWeight = mountedReachBefore + nonce;
-            settings.AdvisorFrameBudgetMs = SlowFrameBudgetMs;
+            SmithingSuite.Advisor.ScoreWeights.OnFootReachWeight = footReachBefore + nonce;
+            SmithingSuite.Advisor.ScoreWeights.MountedReachWeight = mountedReachBefore + nonce;
+            SmithingSuiteConfig.AdvisorFrameBudgetMs = SlowFrameBudgetMs;
             SmithingSuiteMcmSettings.Apply();
             try
             {
@@ -199,15 +200,21 @@ namespace SmithingSuite.Scenarios
 
                 // T-0620: a size-only change (vanilla's slider property) must re-rate the design; the blade stays at
                 // +10 so the suggest line's seed has to carry 110 (checked in CheckProofLog).
-                string rowsAtDefaultSize = RowsOf(mixin);
+                string scoreAtDefaultSize = ScoreOf(mixin);
                 design.BladeSize = 10;
                 yield return ScenarioStep.Ticks(3);
-                ctx.Check("size.slider-rerates", RowsOf(mixin) != rowsAtDefaultSize, "the tooltip values change after a blade size change",
-                    "before " + rowsAtDefaultSize + " / after " + RowsOf(mixin));
+                ctx.Check("size.slider-rerates", ScoreOf(mixin) != scoreAtDefaultSize, "the design's score changes after a blade size change",
+                    "before " + scoreAtDefaultSize + " / after " + ScoreOf(mixin));
 
                 // The forge scene and weapon preview appear some time after the screen opens;
                 // without this wait the screenshot shows a black background (T-0715).
                 yield return ScenarioStep.Ticks(WaitTicks);
+                string suggestHint = HintText(mixin.AdvisorSuggestHint);
+                string contextHint = HintText(mixin.AdvisorContextHint);
+                ctx.Check("hint.name-and-one-text", suggestHint.StartsWith("Suggest Best\n", StringComparison.Ordinal)
+                        && IsNameAndText(suggestHint) && IsNameAndText(contextHint),
+                    "both advisor hovers are a name and one text line below it, no table of numbers",
+                    "suggest '" + suggestHint.Replace("\n", " / ") + "', context '" + contextHint.Replace("\n", " / ") + "'");
                 mixin.AdvisorSuggestHint.ExecuteBeginHint();
                 yield return ScenarioStep.Ticks(10);
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-tooltip"))
@@ -220,7 +227,7 @@ namespace SmithingSuite.Scenarios
                 // One click starts the search on the real engine; it runs over many ticks and then sets the found design.
                 string designBefore = DesignOf(crafting);
                 string spentBefore = Spent(hero, behavior);
-                string rowsBefore = RowsOf(mixin);
+                string scoreBefore = ScoreOf(mixin);
                 Widget progress = root.FindChild(ProgressId, true);
                 var started = new ClickResult();
                 foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, started))
@@ -230,8 +237,8 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(2);
                 ctx.Check("search.progress-visible", started.Clicked && mixin.AdvisorIsSearching && progress != null && progress.IsRecursivelyVisible()
                         && !string.IsNullOrEmpty(mixin.AdvisorProgressLine) && suggestButton.IsEnabled && DesignOf(crafting) == designBefore,
-                    "while searching: the progress lines are visible, the button stays on and the design is untouched",
-                    "searching " + mixin.AdvisorIsSearching + ", progress '" + mixin.AdvisorProgressLine + "', best '" + mixin.AdvisorBestLine
+                    "while searching: the progress line is visible, the button stays on and the design is untouched",
+                    "searching " + mixin.AdvisorIsSearching + ", progress '" + mixin.AdvisorProgressLine
                         + "', widget " + (progress != null && progress.IsRecursivelyVisible()) + "; " + started.Note);
                 foreach (ScenarioStep step in ctx.Screenshot("advisor-searching"))
                 {
@@ -303,7 +310,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("search.finished", !mixin.AdvisorIsSearching && mixin.LastDecision != null && progress != null && !progress.IsRecursivelyVisible(),
                     "the search ends with a result and the progress lines disappear",
                     "searching " + mixin.AdvisorIsSearching + ", " + Describe(mixin.LastDecision));
-                settings.AdvisorFrameBudgetMs = frameBudgetBefore;
+                SmithingSuiteConfig.AdvisorFrameBudgetMs = frameBudgetBefore;
                 ctx.Check("suggest.click", suggested.Clicked, "Suggest Best found, enabled and clicked", suggested.Note);
                 SuggestDecision decision = mixin.LastDecision;
                 ctx.Check("suggest.found", decision != null && decision.Outcome == SuggestOutcome.Found && decision.Operations.Count > 0,
@@ -322,8 +329,8 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("ac15.sliders-match", SlidersMatch(design, crafting), "the size sliders show the applied scales",
                     "sliders " + design.BladeSize + "/" + design.GuardSize + "/" + design.HandleSize + "/" + design.PommelSize);
                 // W4: the values must follow, including a scale-only change.
-                ctx.Check("suggest.values-refreshed", RowsOf(mixin) != rowsBefore, "the tooltip values changed with the design",
-                    "before " + rowsBefore + " / after " + RowsOf(mixin));
+                ctx.Check("suggest.values-refreshed", ScoreOf(mixin) != scoreBefore, "the score followed the new design",
+                    "before " + scoreBefore + " / after " + ScoreOf(mixin));
                 string spentAfter = Spent(hero, behavior);
                 ctx.Check("ac15.nothing-spent", spentAfter == spentBefore, "gold, materials and smith stamina unchanged",
                     spentAfter == spentBefore ? "identical" : "before " + spentBefore + " / after " + spentAfter);
@@ -374,9 +381,9 @@ namespace SmithingSuite.Scenarios
 
                 // A weapon class change during a running search cancels it; the new class keeps the design vanilla gave it.
                 // Another weight: the cache answers for the one above, and a cached answer needs no search.
-                settings.OnFootReachWeight = footReachBefore + 2 * nonce;
-                settings.MountedReachWeight = mountedReachBefore + 2 * nonce;
-                settings.AdvisorFrameBudgetMs = SlowFrameBudgetMs;
+                SmithingSuite.Advisor.ScoreWeights.OnFootReachWeight = footReachBefore + 2 * nonce;
+                SmithingSuite.Advisor.ScoreWeights.MountedReachWeight = mountedReachBefore + 2 * nonce;
+                SmithingSuiteConfig.AdvisorFrameBudgetMs = SlowFrameBudgetMs;
                 string forgeDesign = DesignOf(crafting);
                 foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, new ClickResult()))
                 {
@@ -392,7 +399,7 @@ namespace SmithingSuite.Scenarios
                     "a weapon class change cancels the search, neither the new nor the old design is written",
                     "searching before " + searchingBeforeClass + ", after " + mixin.AdvisorIsSearching + ", new " + DesignOf(state.CraftingLogic)
                         + " / " + classFresh + ", old " + DesignOf(crafting) + " / " + forgeDesign);
-                settings.AdvisorFrameBudgetMs = frameBudgetBefore;
+                SmithingSuiteConfig.AdvisorFrameBudgetMs = frameBudgetBefore;
                 design.SelectPrimaryWeaponClass(template);
                 yield return ScenarioStep.Ticks(3);
 
@@ -485,9 +492,9 @@ namespace SmithingSuite.Scenarios
                 TownFixture.LeaveTownNow();
                 SmeltScenarioSupport.RestoreStep(ctx, "advisor-settings", () =>
                 {
-                    settings.AdvisorFrameBudgetMs = frameBudgetBefore;
-                    settings.OnFootReachWeight = footReachBefore;
-                    settings.MountedReachWeight = mountedReachBefore;
+                    SmithingSuiteConfig.AdvisorFrameBudgetMs = frameBudgetBefore;
+                    SmithingSuite.Advisor.ScoreWeights.OnFootReachWeight = footReachBefore;
+                    SmithingSuite.Advisor.ScoreWeights.MountedReachWeight = mountedReachBefore;
                     SmithingSuiteMcmSettings.Apply();
                 });
                 SmeltScenarioSupport.RestoreStep(ctx, "unlocked-parts", () => RelockParts(behavior, unlockedParts, createdLists));
@@ -594,9 +601,30 @@ namespace SmithingSuite.Scenarios
             setXp.Invoke(hero.HeroDeveloper, new object[] { DefaultSkills.Crafting, xp });
         }
 
-        private static string RowsOf(WeaponDesignAdvisorMixin mixin)
+        private static string ScoreOf(WeaponDesignAdvisorMixin mixin)
         {
-            return string.Join(" | ", AdvisorPresentation.TooltipRows(mixin.LastScore).Select(r => r.Kind + "=" + r.Value.ToString("0.000") + "/" + r.Mode));
+            WeaponScore score = mixin.LastScore;
+            return score == null ? "no score" : "combat " + score.CombatTotal.ToString("0.000") + ", sale " + score.SaleValue.ToString("0.000");
+        }
+
+        /// <summary>The text a hover would show (the hint keeps its delegate private).</summary>
+        internal static string HintText(BasicTooltipViewModel hint)
+        {
+            FieldInfo field = typeof(BasicTooltipViewModel).GetField("_hintProperty", BindingFlags.Instance | BindingFlags.NonPublic);
+            var text = field == null ? null : field.GetValue(hint) as Func<string>;
+            if (text == null)
+            {
+                throw new InvalidOperationException("BasicTooltipViewModel._hintProperty not found or empty");
+            }
+
+            return text();
+        }
+
+        /// <summary>A name, a line break and one non-empty text without further breaks.</summary>
+        internal static bool IsNameAndText(string hint)
+        {
+            string[] lines = (hint ?? string.Empty).Split('\n');
+            return lines.Length == 2 && lines[0].Length > 0 && lines[1].Length > 0;
         }
 
         private static string Describe(SuggestDecision decision)
@@ -683,7 +711,7 @@ namespace SmithingSuite.Scenarios
         }
 
         // The shared helper (CraftingEntry.Press): bounded wait, then a real click.
-        private static IEnumerable<ScenarioStep> PressButton(Widget root, string id, bool requireEnabled, ClickResult result)
+        internal static IEnumerable<ScenarioStep> PressButton(Widget root, string id, bool requireEnabled, ClickResult result)
         {
             return CraftingEntry.Press(root, id, requireEnabled, result);
         }

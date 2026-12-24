@@ -163,7 +163,7 @@ namespace SmithingSuite.UI.Overview
             CloseBy("esc");
         }
 
-        // How is the closing button's prefab id (CloseButton, CornerCloseButton) or "esc", for the proof log.
+        // How is the closing button's prefab id (CloseButton) or "esc", for the proof log.
         private void CloseBy(string how)
         {
             if (ScreenManager.TopScreen != this)

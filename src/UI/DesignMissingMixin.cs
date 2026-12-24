@@ -354,7 +354,7 @@ namespace SmithingSuite.UI
 
             if (SmithingSuiteConfig.HardwoodReserve > 0 || SmithingSuiteConfig.OreReserve > 0)
             {
-                hint += " " + Localized("{=SmithingSuite_DesignMissing_HintIgnored}The Hardwood Reserve and Ore Reserve options do not apply to this button.");
+                hint += " " + Localized("{=SmithingSuite_DesignMissing_HintIgnored}The Hardwood Reserve and Ore Reserve from the settings file do not apply to this button.");
             }
 
             return hint;

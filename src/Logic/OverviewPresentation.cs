@@ -95,23 +95,6 @@ namespace SmithingSuite.Logic
         }
     }
 
-    public sealed class OverviewBlocked
-    {
-        public string StackName { get; }
-        public int Count { get; }
-        public string ReasonKey { get; }
-
-        public ItemQualityLevel Quality { get; }
-
-        public OverviewBlocked(string stackName, int count, string reasonKey, ItemQualityLevel quality = ItemQualityLevel.Common)
-        {
-            Quality = quality;
-            StackName = stackName;
-            Count = count;
-            ReasonKey = reasonKey;
-        }
-    }
-
     /// <summary>
     /// Engine-free mapping of a <see cref="RunPreview"/> to the rows of the overview window (like
     /// <c>AdvisorPresentation</c>), so everything the player reads there is unit-tested and the
@@ -121,42 +104,22 @@ namespace SmithingSuite.Logic
     {
         public const string CharcoalForSmeltingKey = "CharcoalForSmelting";
 
-        /// <summary>
-        /// True for the reason keys that only explain which smith got a step (a tie-break, a fallback, "only smith who can").
-        /// With a single smith in the party they say nothing, so the window leaves them out. The perk reasons (Curious/Practical
-        /// Smelter) and <see cref="CharcoalForSmeltingKey"/> describe the step itself and always show.
-        /// </summary>
-        public static bool IsAssignmentOnlyReason(string reasonKey)
-        {
-            switch (reasonKey)
-            {
-                case "OnlyCandidate":
-                case "RosterOrder":
-                case "LowerCost":
-                case "HigherYield":
-                case "FallbackNoPerkedSmith":
-                case "FallbackPerkedSmithAtCapacity":
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
         public int SmeltSharePercent { get; }
         public IReadOnlyList<OverviewSmith> Smiths { get; }
         public IReadOnlyList<OverviewMaterial> Materials { get; }
-        public IReadOnlyList<OverviewBlocked> Blocked { get; }
+        /// <summary>Weapons (not stacks) the plan will never smelt.</summary>
+        public int ProtectedWeapons { get; }
 
         /// <summary>True when there is nothing to execute (the Execute button stays disabled).</summary>
         public bool IsEmpty { get; }
 
         private OverviewPresentation(int share, IReadOnlyList<OverviewSmith> smiths, IReadOnlyList<OverviewMaterial> materials,
-            IReadOnlyList<OverviewBlocked> blocked, bool isEmpty)
+            int protectedWeapons, bool isEmpty)
         {
             SmeltSharePercent = share;
             Smiths = smiths;
             Materials = materials;
-            Blocked = blocked;
+            ProtectedWeapons = protectedWeapons;
             IsEmpty = isEmpty;
         }
 
@@ -189,11 +152,8 @@ namespace SmithingSuite.Logic
                 materials.Add(new OverviewMaterial(ordinal, preview.Before.Stock.Get(ordinal), preview.After.Stock.Get(ordinal)));
             }
 
-            var blocked = preview.Blocked
-                .Select(b => new OverviewBlocked(b.Candidate.Name, b.Candidate.Count, b.Reason.ToString(), b.Candidate.Quality))
-                .ToList();
-
-            return new OverviewPresentation(preview.SmeltSharePercent, smiths, materials, blocked, preview.IsEmpty);
+            return new OverviewPresentation(preview.SmeltSharePercent, smiths, materials,
+                preview.Blocked.Sum(b => b.Candidate.Count), preview.IsEmpty);
         }
 
         private static SmithSnapshot SmithOf(RunPreview preview, string heroId)

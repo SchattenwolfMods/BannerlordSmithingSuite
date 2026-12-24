@@ -338,14 +338,14 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Overview_ShowsTheQualityOfBlockedStacks()
+        public void Overview_CountsProtectedWeapons_NotStacks()
         {
             var connector = new SmithingRunTests.FakeSmithingConnector(
-                new[] { Smith("a", 100) }, new[] { Stack("sword", 2, locked: true, quality: ItemQualityLevel.Fine) },
+                new[] { Smith("a", 100) }, new[] { Stack("sword", 2, locked: true), Stack("axe", 3, locked: true) },
                 TestStock.Of((TestStock.Charcoal, 9)));
             OverviewPresentation view = OverviewPresentation.From(SmithingRun.Preview(connector, Options(100), new SmithingRunTests.NoOpTrace()));
 
-            Assert.Contains(view.Blocked, b => b.StackName == "sword" && b.Quality == ItemQualityLevel.Fine);
+            Assert.Equal(5, view.ProtectedWeapons);
         }
 
         [Fact]
@@ -455,11 +455,10 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Overview_ReportsBlockedStacksWithTheEnumNameAsKey_AndFlagsAnEmptyPlan()
+        public void Overview_FlagsAnEmptyPlan()
         {
             Fixture guards = Fixtures().First(f => f.Name.StartsWith("guards"));
             OverviewPresentation view = OverviewPresentation.From(SmithingRun.Preview(guards.Make(), Options(guards.Share, guards.MaxValue), new SmithingRunTests.NoOpTrace()));
-            Assert.Contains(view.Blocked, b => b.StackName == "locked" && b.Count == 2 && b.ReasonKey == "Locked");
             Assert.False(view.IsEmpty);
 
             var idle = new SmithingRunTests.FakeSmithingConnector(new[] { Smith("a", 0) }, new SmeltCandidate[0]);

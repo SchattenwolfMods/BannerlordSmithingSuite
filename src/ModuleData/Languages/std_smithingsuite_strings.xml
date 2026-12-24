@@ -33,9 +33,9 @@
     <string id="SmithingSuite_Bulk_SmeltAsk" text="Smelt up to {COUNT} {?(COUNT &gt; 1)}items{?}item{\?}: {ITEMS}? Locked and protected items are skipped." />
     <string id="SmithingSuite_Bulk_StoppedStamina" text="Stopped: the smith is out of stamina." />
     <string id="SmithingSuite_Bulk_StoppedMaterials" text="Stopped: not enough materials." />
-    <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve)." />
-    <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve)." />
-    <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve)." />
+    <string id="SmithingSuite_Bulk_StoppedReserve" text="Stopped: keeping {RESERVE} charcoal (Charcoal reserve in the settings file)." />
+    <string id="SmithingSuite_Bulk_StoppedReserveWood" text="Stopped: keeping {RESERVE} Hardwood (Hardwood Reserve in the settings file)." />
+    <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Stopped: keeping {RESERVE} iron ore (Ore Reserve in the settings file)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nothing to smelt: the selected item is protected (locked, unticked in the overview, not sold by merchants, or worth more than Max Smelt Value). A normal click still smelts it." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Craft repeatedly" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session? Then hold Enter again." />
@@ -108,25 +108,20 @@
 
     <string id="SmithingSuite_Overview_Title" text="Smithy overview" />
     <string id="SmithingSuite_Overview_SmeltShare" text="Smelting first: {SHARE}% of stamina" />
-    <string id="SmithingSuite_Overview_SmeltShareHint" text="Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. Range 0-100%. 0 turns smelting off. Same setting as in the mod options." />
+    <string id="SmithingSuite_Overview_SmeltShareHint" text="Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. Range 0-100%. 0 turns smelting off. Saved when you close the window." />
     <string id="SmithingSuite_Overview_PlanTitle" text="Plan for {SMITH}" />
     <string id="SmithingSuite_Overview_PlanSubtitle" text="untick a weapon to keep it" />
     <string id="SmithingSuite_Overview_PlanHint" text="What the selected smith will do, grouped by kind, in the order each kind first runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work." />
-    <string id="SmithingSuite_Overview_PlanStamina" text="{USED} of {NOW} stamina" />
-    <string id="SmithingSuite_Overview_PlanStaminaHint" text="Smithing stamina this plan uses, out of what the selected smith has now." />
     <string id="SmithingSuite_Overview_WholeParty" text="whole party" />
     <string id="SmithingSuite_Overview_WholePartyHint" text="The table adds up every smith&#x27;s plan: stock in your inventory now and after the whole plan. Unchanged materials are dimmed." />
-    <string id="SmithingSuite_Overview_SectionBlocked" text="Protected stacks ({COUNT})" />
-    <string id="SmithingSuite_Overview_BlockedShow" text="Show" />
-    <string id="SmithingSuite_Overview_BlockedHide" text="Hide" />
-    <string id="SmithingSuite_Overview_BlockedToggleHint" text="Shows or hides the list of protected stacks." />
+    <string id="SmithingSuite_Overview_SectionBlocked" text="Protected weapons: {COUNT}" />
     <string id="SmithingSuite_Overview_Explain" text="The plan is made automatically from your party&#x27;s inventory and each smith&#x27;s stamina. Untick a weapon to keep it; the freed stamina goes to other work." />
     <string id="SmithingSuite_Overview_ToggleHint" text="Untick to keep this weapon. It stays left out until you load or start a campaign, also for 'Smelt and refine automatically'. To protect a stack permanently, lock it in the inventory." />
     <string id="SmithingSuite_Overview_ToggleHintLeftOut" text="Tick to put this stack back into the plan. To protect a stack permanently, lock it in the inventory." />
     <string id="SmithingSuite_Overview_SectionLeftOut" text="Left out ({COUNT})" />
     <string id="SmithingSuite_Overview_SectionSmiths" text="Smiths" />
     <string id="SmithingSuite_Overview_SectionMaterials" text="Effect on materials" />
-    <string id="SmithingSuite_Overview_BlockedHint" text="Stacks the plan will never smelt, with the reason. Change Max Smelt Value in the mod settings." />
+    <string id="SmithingSuite_Overview_BlockedHint" text="Never smelted automatically: locked weapons, weapons merchants never sell, and weapons worth more than Max Smelt Value (mod options)." />
     <string id="SmithingSuite_Overview_ColMaterial" text="Material" />
     <string id="SmithingSuite_Overview_ColBefore" text="Before" />
     <string id="SmithingSuite_Overview_ColAfter" text="After" />
@@ -142,7 +137,6 @@
     <string id="SmithingSuite_Overview_SmeltAction" text="Smelt {ITEM}" />
     <string id="SmithingSuite_Overview_RefineActionN" text="Refine {INPUTS} into {OUTPUTS} x{COUNT}" />
     <string id="SmithingSuite_Overview_RefineAction" text="Refine {INPUTS} into {OUTPUTS}" />
-    <string id="SmithingSuite_Overview_Cost" text="-{COST} stamina" />
     <string id="SmithingSuite_Overview_Stack" text="{ITEM} x{COUNT}" />
     <string id="SmithingSuite_Overview_QualityPoor" text="Poor" />
     <string id="SmithingSuite_Overview_QualityInferior" text="Inferior" />
@@ -152,49 +146,31 @@
     <string id="SmithingSuite_Overview_ItemQuality" text="{ITEM} ({QUALITY})" />
     <string id="SmithingSuite_Overview_Quantity" text="{COUNT} {NAME}" />
     <string id="SmithingSuite_Overview_Plus" text="{A} + {B}" />
-    <string id="SmithingSuite_Overview_ReasonCurious" text="Curious Smelter: may open new design parts" />
-    <string id="SmithingSuite_Overview_ReasonPractical" text="Practical Smelter: cheaper smelts" />
-    <string id="SmithingSuite_Overview_ReasonNoPerked" text="Any smith - nobody has a smelting perk" />
-    <string id="SmithingSuite_Overview_ReasonAtCapacity" text="Smiths with the fitting perk are out of stamina" />
-    <string id="SmithingSuite_Overview_ReasonYield" text="Highest yield" />
-    <string id="SmithingSuite_Overview_ReasonCost" text="Lowest stamina cost" />
-    <string id="SmithingSuite_Overview_ReasonRoster" text="Same result, first in party order" />
-    <string id="SmithingSuite_Overview_ReasonOnly" text="Only smith who can do it" />
-    <string id="SmithingSuite_Overview_ReasonCharcoal" text="Prepares charcoal for smelting" />
-    <string id="SmithingSuite_Overview_BlockLocked" text="Locked in the inventory" />
-    <string id="SmithingSuite_Overview_BlockNotMerchandise" text="Not sold by merchants (prize or special weapon)" />
-    <string id="SmithingSuite_Overview_BlockValue" text="Above the value limit" />
     <string id="SmithingSuite_Overview_Execute" text="Smelt and refine now" />
-    <string id="SmithingSuite_Overview_Replan" text="Refresh" />
     <string id="SmithingSuite_Overview_Close" text="Close" />
-    <string id="SmithingSuite_Overview_ExecuteHint" text="Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown." />
+    <string id="SmithingSuite_Overview_ExecuteHint" text="Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown. Smelting cannot be undone." />
     <string id="SmithingSuite_Overview_ExecuteDisabledHint" text="Nothing to do: nobody has the stamina or materials, or every stack is protected." />
-    <string id="SmithingSuite_Overview_ReplanHint" text="Reads your party and inventory again and builds a fresh plan. Executes nothing." />
     <string id="SmithingSuite_Overview_CloseHint" text="Close the window. Nothing is executed." />
     <string id="SmithingSuite_Overview_EmptyPlan" text="Nothing to do right now." />
     <string id="SmithingSuite_Overview_NoActionsForSmith" text="This smith has nothing planned." />
-    <string id="SmithingSuite_Overview_NoBlocked" text="No stack is protected." />
     <string id="SmithingSuite_Overview_NoSmiths" text="No smith in your party." />
     <string id="SmithingSuite_Overview_StatusStale" text="The situation changed - review the new plan" />
     <string id="SmithingSuite_Overview_StatusDone" text="Plan executed. The window shows what is left." />
     <string id="SmithingSuite_Overview_StatusFailed" text="Smithing was interrupted." />
     <string id="SmithingSuite_Overview_StatusRefused" text="Plan executed, but the game refused {COUNT} planned {?(COUNT &gt; 1)}actions{?}action{\?}. Check the inventory locks." />
-    <string id="SmithingSuite_Overview_ConfirmTitle" text="Smelt and refine now" />
-    <string id="SmithingSuite_Overview_ConfirmText" text="Smelt {SMELTS} {?(SMELTS &gt; 1)}items{?}item{\?} and refine {REFINES} {?(REFINES &gt; 1)}times{?}time{\?}? Smelting cannot be undone." />
-    <string id="SmithingSuite_Overview_ReasonUnknown" text="No reason available" />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Refine (details unavailable)" />
     <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nothing to do: there is no smith in your party." />
     <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nothing to smelt: no weapon that can be smelted is in your inventory." />
-    <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nothing to smelt: every weapon stack ({COUNT}) is protected - see Protected stacks." />
+    <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nothing to smelt: every weapon stack ({COUNT}) is protected." />
     <string id="SmithingSuite_Overview_Gap_AllLeftOut" text="Nothing to smelt: you left out every weapon stack." />
-    <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nothing to smelt: smelting is set to 0% - move 'Smelting first' above (same setting as in the mod options)." />
+    <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nothing to smelt: smelting is set to 0% - move 'Smelting first' above." />
     <string id="SmithingSuite_Overview_Gap_Charcoal" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE})." />
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nothing to smelt: smelting may use {SHARE}% of each smith&#x27;s stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}." />
     <string id="SmithingSuite_Overview_Gap_RefineStamina" text="Nothing to refine: no smith has the stamina - the best smith has {STAMINA}, the cheapest refine needs {COST}." />
     <string id="SmithingSuite_Overview_Gap_RefineStaminaCharcoal" text="Nothing to refine: the best smith has {STAMINA} stamina, the cheapest refine needs {COST} including the charcoal for it." />
-    <string id="SmithingSuite_Overview_Gap_ReserveNote" text="{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options)." />
-    <string id="SmithingSuite_Overview_Gap_HardwoodReserveNote" text="{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (see the mod options)." />
+    <string id="SmithingSuite_Overview_Gap_ReserveNote" text="{RESERVE} {CHARCOAL} are kept as a reserve (settings file)." />
+    <string id="SmithingSuite_Overview_Gap_HardwoodReserveNote" text="{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (settings file)." />
     <string id="SmithingSuite_Overview_Gap_RefineMaterials" text="Nothing to refine: {RECIPE} needs {SHORTFALLS}." />
     <string id="SmithingSuite_Overview_Gap_Recipe" text="{INPUTS} -&gt; {OUTPUTS}" />
     <string id="SmithingSuite_Overview_Gap_Short" text="{COUNT} {NAME} (you have {HAVE})" />
@@ -212,7 +188,7 @@
     <string id="SmithingSuite_DesignMissing_Button" text="Refine missing" />
     <string id="SmithingSuite_DesignMissing_Hint" text="Refines exactly what this design is missing, using your smiths' stamina." />
     <string id="SmithingSuite_DesignMissing_HintReserve" text="Uses {USED} of your {RESERVE} reserve charcoal." />
-    <string id="SmithingSuite_DesignMissing_HintIgnored" text="The Hardwood Reserve and Ore Reserve options do not apply to this button." />
+    <string id="SmithingSuite_DesignMissing_HintIgnored" text="The Hardwood Reserve and Ore Reserve from the settings file do not apply to this button." />
     <string id="SmithingSuite_DesignMissing_DisabledHint" text="Cannot refine the missing materials: {WHY}." />
     <string id="SmithingSuite_DesignMissing_ReserveTitle" text="Use reserve charcoal?" />
     <string id="SmithingSuite_DesignMissing_ReserveText" text="Refining what this design is missing uses {USED} of your {RESERVE} reserve charcoal (you have {HAVE}). Continue?" />

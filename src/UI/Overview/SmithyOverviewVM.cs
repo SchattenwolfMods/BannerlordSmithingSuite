@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
-using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 
@@ -34,27 +33,16 @@ namespace SmithingSuite.UI.Overview
         private MBBindingList<SmithRowVM> _smiths = new MBBindingList<SmithRowVM>();
         private MBBindingList<ActionRowVM> _actions = new MBBindingList<ActionRowVM>();
         private MBBindingList<MaterialRowVM> _materials = new MBBindingList<MaterialRowVM>();
-        private MBBindingList<BlockedStackRowVM> _blockedStacks = new MBBindingList<BlockedStackRowVM>();
-        private MBBindingList<ReasonLineVM> _reasons = new MBBindingList<ReasonLineVM>();
         private string _headerText = string.Empty;
         private string _statusText = string.Empty;
         private string _emptyActionsText = string.Empty;
-        private string _blockedHeaderText = string.Empty;
-        private string _emptyBlockedText = string.Empty;
+        private string _protectedText = string.Empty;
         private bool _hasStatus;
-        private bool _hasStatusPanel;
-        private const int BlockedHeaderHeight = 76;
-        private const int BlockedFieldHeight = 72;
         private bool _hasNoActions;
-        private bool _hasNoBlocked;
-        // Collapsed by default (SPEC-SLICE10 L2): the count in the header is always visible.
-        private bool _blockedExpanded;
         private int _smeltSharePercent;
         private int _smeltShareSaved;
         private string _smeltShareText = string.Empty;
-        private string _blockedToggleText = string.Empty;
         private string _planTitleText = string.Empty;
-        private string _planStaminaText = string.Empty;
         private bool _canExecute;
 
         /// <summary>How many runs were started in this window, partial ones included (the crafting screen refreshes its hero data only after a run).</summary>
@@ -77,21 +65,15 @@ namespace SmithingSuite.UI.Overview
             ColAfterText = OverviewTextRenderer.ColAfter;
             ColChangeText = OverviewTextRenderer.ColChange;
             ExecuteText = OverviewTextRenderer.ExecuteButton;
-            ReplanText = OverviewTextRenderer.ReplanButton;
             CloseText = OverviewTextRenderer.CloseButton;
             ExplainHint = new BasicTooltipViewModel(() => OverviewTextRenderer.Explain);
             SmeltShareHint = new BasicTooltipViewModel(() => OverviewTextRenderer.SmeltShareHint(_smeltSharePercent));
             PlanHint = new BasicTooltipViewModel(() => OverviewTextRenderer.PlanHint);
-            PlanStaminaHint = new BasicTooltipViewModel(() => OverviewTextRenderer.PlanStaminaHint);
             WholePartyHint = new BasicTooltipViewModel(() => OverviewTextRenderer.WholePartyHint);
-            BlockedToggleHint = new BasicTooltipViewModel(() => OverviewTextRenderer.BlockedToggleHint);
             BlockedHint = new BasicTooltipViewModel(() => OverviewTextRenderer.BlockedHint);
             ExecuteHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ExecuteHint);
             ExecuteDisabledHint = new BasicTooltipViewModel(() => _firstReason.Length > 0 ? _firstReason : OverviewTextRenderer.ExecuteDisabledHint);
-            ReplanHint = new BasicTooltipViewModel(() => OverviewTextRenderer.ReplanHint);
             CloseHint = new BasicTooltipViewModel(() => OverviewTextRenderer.CloseHint);
-
-            BlockedToggleText = OverviewTextRenderer.BlockedShow;
 
             // The slider starts at the effective setting (MCM page if registered, else the session config).
             SmithingSuiteMcmSettings.Apply();
@@ -115,21 +97,17 @@ namespace SmithingSuite.UI.Overview
         [DataSourceProperty] public string ColAfterText { get; }
         [DataSourceProperty] public string ColChangeText { get; }
         [DataSourceProperty] public string ExecuteText { get; }
-        [DataSourceProperty] public string ReplanText { get; }
         [DataSourceProperty] public string CloseText { get; }
 
         /// <summary>The slider's hint: what the smelting share does (SPEC-SLICE10 S4).</summary>
         [DataSourceProperty] public BasicTooltipViewModel SmeltShareHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel PlanHint { get; }
-        [DataSourceProperty] public BasicTooltipViewModel PlanStaminaHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel WholePartyHint { get; }
-        [DataSourceProperty] public BasicTooltipViewModel BlockedToggleHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel BlockedHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel ExecuteHint { get; }
 
         /// <summary>Shown on the always-enabled wrapper around Execute: a disabled button gets no hover (see the prefab).</summary>
         [DataSourceProperty] public BasicTooltipViewModel ExecuteDisabledHint { get; }
-        [DataSourceProperty] public BasicTooltipViewModel ReplanHint { get; }
         [DataSourceProperty] public BasicTooltipViewModel CloseHint { get; }
 
         [DataSourceProperty]
@@ -153,25 +131,6 @@ namespace SmithingSuite.UI.Overview
             set { Set(ref _materials, value, "Materials"); }
         }
 
-        [DataSourceProperty]
-        public MBBindingList<BlockedStackRowVM> BlockedStacks
-        {
-            get { return _blockedStacks; }
-            set { Set(ref _blockedStacks, value, "BlockedStacks"); }
-        }
-
-        /// <summary>Why a phase has nothing planned (<see cref="PlanGapAnalyzer"/>), up to three lines, below <see cref="StatusText"/>.</summary>
-        [DataSourceProperty]
-        public MBBindingList<ReasonLineVM> Reasons
-        {
-            get { return _reasons; }
-            set
-            {
-                Set(ref _reasons, value, "Reasons");
-                UpdateStatusPanel();
-            }
-        }
-
         /// <summary>The context line under the title: the settlement name.</summary>
         [DataSourceProperty]
         public string HeaderText
@@ -180,7 +139,7 @@ namespace SmithingSuite.UI.Overview
             set { Set(ref _headerText, value, "HeaderText"); }
         }
 
-        /// <summary>The first line of the block above the buttons: stale / done / refused / empty-plan message.</summary>
+        /// <summary>The one status line under the plan (<see cref="OverviewFormat.StatusLine"/>).</summary>
         [DataSourceProperty]
         public string StatusText
         {
@@ -189,19 +148,6 @@ namespace SmithingSuite.UI.Overview
             {
                 Set(ref _statusText, value, "StatusText");
                 HasStatus = !string.IsNullOrEmpty(value);
-                UpdateStatusPanel();
-            }
-        }
-
-        /// <summary>The status panel is shown only when there is a status line or a "why nothing" line.</summary>
-        [DataSourceProperty]
-        public bool HasStatusPanel
-        {
-            get { return _hasStatusPanel; }
-            set
-            {
-                Set(ref _hasStatusPanel, value, "HasStatusPanel");
-                OnPropertyChanged("PlanPanelHeight");
             }
         }
 
@@ -209,19 +155,18 @@ namespace SmithingSuite.UI.Overview
         [DataSourceProperty]
         public int PlanPanelHeight
         {
-            get { return _hasStatusPanel ? 456 : 576; }
-        }
-
-        private void UpdateStatusPanel()
-        {
-            HasStatusPanel = HasStatus || _reasons.Count > 0;
+            get { return _hasStatus ? 498 : 576; }
         }
 
         [DataSourceProperty]
         public bool HasStatus
         {
             get { return _hasStatus; }
-            set { Set(ref _hasStatus, value, "HasStatus"); }
+            set
+            {
+                Set(ref _hasStatus, value, "HasStatus");
+                OnPropertyChanged("PlanPanelHeight");
+            }
         }
 
         [DataSourceProperty]
@@ -238,18 +183,12 @@ namespace SmithingSuite.UI.Overview
             set { Set(ref _hasNoActions, value, "HasNoActions"); }
         }
 
+        /// <summary>How many weapons the plan never smelts.</summary>
         [DataSourceProperty]
-        public string BlockedHeaderText
+        public string ProtectedText
         {
-            get { return _blockedHeaderText; }
-            set { Set(ref _blockedHeaderText, value, "BlockedHeaderText"); }
-        }
-
-        [DataSourceProperty]
-        public string BlockedToggleText
-        {
-            get { return _blockedToggleText; }
-            set { Set(ref _blockedToggleText, value, "BlockedToggleText"); }
+            get { return _protectedText; }
+            set { Set(ref _protectedText, value, "ProtectedText"); }
         }
 
         /// <summary>"Plan for {smith}", the header of the plan panel.</summary>
@@ -258,14 +197,6 @@ namespace SmithingSuite.UI.Overview
         {
             get { return _planTitleText; }
             set { Set(ref _planTitleText, value, "PlanTitleText"); }
-        }
-
-        /// <summary>The stamina the selected smith's plan uses, in the plan panel's header.</summary>
-        [DataSourceProperty]
-        public string PlanStaminaText
-        {
-            get { return _planStaminaText; }
-            set { Set(ref _planStaminaText, value, "PlanStaminaText"); }
         }
 
         /// <summary>"Smelting first: N% of stamina", shown next to the slider.</summary>
@@ -297,44 +228,6 @@ namespace SmithingSuite.UI.Overview
                 SmeltShareText = OverviewTextRenderer.SmeltShare(share);
                 ApplySmeltShare(share);
             }
-        }
-
-        [DataSourceProperty]
-        public bool BlockedExpanded
-        {
-            get { return _blockedExpanded; }
-            set
-            {
-                if (value != _blockedExpanded)
-                {
-                    Set(ref _blockedExpanded, value, "BlockedExpanded");
-                    OnPropertyChangedWithValue(BlockedPanelHeight, "BlockedPanelHeight");
-                }
-            }
-        }
-
-        /// <summary>
-        /// Height of the protected-stacks panel: header only, or header and list. Bound instead of CoverChildren because the
-        /// panel frame stretches to the panel, which would inflate a CoverChildren parent.
-        /// </summary>
-        [DataSourceProperty]
-        public int BlockedPanelHeight
-        {
-            get { return _blockedExpanded ? BlockedHeaderHeight + BlockedFieldHeight : BlockedHeaderHeight; }
-        }
-
-        [DataSourceProperty]
-        public string EmptyBlockedText
-        {
-            get { return _emptyBlockedText; }
-            set { Set(ref _emptyBlockedText, value, "EmptyBlockedText"); }
-        }
-
-        [DataSourceProperty]
-        public bool HasNoBlocked
-        {
-            get { return _hasNoBlocked; }
-            set { Set(ref _hasNoBlocked, value, "HasNoBlocked"); }
         }
 
         /// <summary>False while the plan is empty: the Execute button is disabled and its hint says why.</summary>
@@ -375,19 +268,8 @@ namespace SmithingSuite.UI.Overview
 
         public void ExecuteClose()
         {
-            CloseBy("CloseButton");
-        }
-
-        /// <summary>The corner close button: the same as <see cref="ExecuteClose"/>, but the proof log tells the two buttons apart.</summary>
-        public void ExecuteCloseCorner()
-        {
-            CloseBy("CornerCloseButton");
-        }
-
-        private void CloseBy(string buttonId)
-        {
             SaveSmeltShareIfChanged();
-            _onClose(buttonId);
+            _onClose("CloseButton");
         }
 
         /// <summary>Rig seam: moves the slider the way a drag does, through the bound property's setter.</summary>
@@ -439,23 +321,7 @@ namespace SmithingSuite.UI.Overview
             ProofLog.Event("SLIDER", "share", oldShare + "->" + _smeltSharePercent, "saved", saved ? "yes" : "no");
         }
 
-        public void ExecuteReplan()
-        {
-            ProofLog.Event("UI", "button", "ReplanButton", "result", "plan refreshed");
-            Replan(string.Empty);
-        }
-
-        public void ExecuteToggleBlocked()
-        {
-            BlockedExpanded = !BlockedExpanded;
-            ProofLog.Event("UI", "button", "BlockedToggle", "result", BlockedExpanded ? "blocked list shown" : "blocked list hidden");
-            BlockedToggleText = BlockedExpanded ? OverviewTextRenderer.BlockedHide : OverviewTextRenderer.BlockedShow;
-        }
-
-        /// <summary>
-        /// Asks for confirmation (smelting cannot be undone, PRINZIPIEN section 4), then replays the
-        /// shown plan. The stale check happens at execution, not here.
-        /// </summary>
+        /// <summary>Replays the shown plan at once. Stale -> new plan, nothing executed; success -> lines per hero, plan rebuilt in place.</summary>
         public void ExecuteRun()
         {
             if (_preview == null || _presentation == null || !CanExecute)
@@ -473,34 +339,7 @@ namespace SmithingSuite.UI.Overview
                 refines += smith.Actions.Count - smithSmelts;
             }
 
-            InformationManager.ShowInquiry(new InquiryData(
-                OverviewTextRenderer.ConfirmTitle,
-                OverviewTextRenderer.ConfirmText(smelts, refines),
-                true, true,
-                GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
-                ConfirmedByPlayer, DeclinedByPlayer));
-            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirm shown", "smelts", smelts.ToString(), "refines", refines.ToString());
-        }
-
-        private void ConfirmedByPlayer()
-        {
-            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirmation answered yes");
-            RunConfirmed();
-        }
-
-        private static void DeclinedByPlayer()
-        {
-            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirmation answered no");
-        }
-
-        /// <summary>Replays the shown plan (what the confirmation's "Yes" calls). Stale -> new plan, nothing executed; success -> lines per hero, plan rebuilt in place.</summary>
-        // Public as a test seam for the rig; it skips the confirmation dialog.
-        public void RunConfirmed()
-        {
-            if (_preview == null || !CanExecute)
-            {
-                return;
-            }
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "run started", "smelts", smelts.ToString(), "refines", refines.ToString());
 
             string status = string.Empty;
             RunOutcome outcome = null;
@@ -574,16 +413,12 @@ namespace SmithingSuite.UI.Overview
             Smiths = new MBBindingList<SmithRowVM>();
             Actions = new MBBindingList<ActionRowVM>();
             Materials = new MBBindingList<MaterialRowVM>();
-            BlockedStacks = new MBBindingList<BlockedStackRowVM>();
-            Reasons = new MBBindingList<ReasonLineVM>();
             _firstReason = string.Empty;
+            ProtectedText = string.Empty;
             _shownHeroId = null;
             HeaderText = _settlementName;
-            BlockedHeaderText = string.Empty;
             PlanTitleText = string.Empty;
-            PlanStaminaText = string.Empty;
             HasNoActions = false;
-            HasNoBlocked = false;
             CanExecute = false;
             StatusText = OverviewTextRenderer.StatusFailed;
         }
@@ -624,27 +459,13 @@ namespace SmithingSuite.UI.Overview
 
             Materials = materials;
 
-            var blocked = new MBBindingList<BlockedStackRowVM>();
-            foreach (OverviewBlocked b in p.Blocked)
-            {
-                blocked.Add(new BlockedStackRowVM(OverviewTextRenderer.Stack(b.StackName, b.Count, b.Quality), OverviewTextRenderer.BlockedReason(b.ReasonKey)));
-            }
+            ProtectedText = OverviewTextRenderer.ProtectedCount(p.ProtectedWeapons);
 
-            BlockedStacks = blocked;
-            BlockedHeaderText = OverviewTextRenderer.SectionBlocked(p.Blocked.Count);
-            EmptyBlockedText = OverviewTextRenderer.NoBlocked;
-            HasNoBlocked = p.Blocked.Count == 0;
-
-            var reasons = new MBBindingList<ReasonLineVM>();
-            foreach (PlanGapReason reason in PlanGapAnalyzer.Analyze(_preview, _excluded, SmithingLog.Line))
-            {
-                reasons.Add(new ReasonLineVM(OverviewTextRenderer.GapReason(reason)));
-            }
-
-            Reasons = reasons;
-            _firstReason = reasons.Count > 0 ? reasons[0].Text : string.Empty;
+            // Reasons come in rule order; the window shows the first one.
+            PlanGapReason top = PlanGapAnalyzer.Analyze(_preview, _excluded, SmithingLog.Line).FirstOrDefault();
+            _firstReason = top != null ? OverviewTextRenderer.GapReason(top) : string.Empty;
             CanExecute = !p.IsEmpty;
-            StatusText = !string.IsNullOrEmpty(status) ? status : p.IsEmpty ? OverviewTextRenderer.EmptyPlan : string.Empty;
+            StatusText = OverviewFormat.StatusLine(status, _firstReason, p.IsEmpty, OverviewTextRenderer.EmptyPlan);
         }
 
         /// <summary>Leaves a stack out of the plan or brings it back, then plans again (the planner keeps charcoal consistent).</summary>
@@ -684,8 +505,6 @@ namespace SmithingSuite.UI.Overview
             var rows = new List<ActionRowVM>();
             OverviewSmith smith = _presentation.Smiths.FirstOrDefault(s => s.HeroId == heroId);
             bool leftOutAdded = false;
-            // Which smith got a step is only worth saying when there is a choice of smiths.
-            bool hideAssignmentReasons = _presentation.Smiths.Count == 1;
             if (smith != null)
             {
                 OverviewPhase? phase = null;
@@ -702,12 +521,10 @@ namespace SmithingSuite.UI.Overview
                         }
 
                         phase = group.Action.Phase;
-                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase, ++phaseNumber), string.Empty, string.Empty, OnToggleStack));
+                        rows.Add(new ActionRowVM(true, OverviewTextRenderer.PhaseHeader(group.Action.Phase, ++phaseNumber), OnToggleStack));
                     }
 
-                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group),
-                        hideAssignmentReasons && OverviewPresentation.IsAssignmentOnlyReason(group.Action.ReasonKey) ? string.Empty : OverviewTextRenderer.Reason(group.Action.ReasonKey),
-                        OverviewTextRenderer.Cost(group.TotalStaminaCost), OnToggleStack);
+                    var row = new ActionRowVM(false, OverviewTextRenderer.Action(group), OnToggleStack);
                     if (group.Action.ReasonKey == OverviewPresentation.CharcoalForSmeltingKey)
                     {
                         // The charcoal refine that only feeds the smelts of this group: a subordinate step (SPEC-SLICE10 L7).
@@ -729,7 +546,6 @@ namespace SmithingSuite.UI.Overview
 
             ReplaceActions(rows, heroId);
             PlanTitleText = smith == null ? string.Empty : OverviewTextRenderer.PlanTitle(smith.Name);
-            PlanStaminaText = smith == null ? string.Empty : OverviewTextRenderer.PlanStamina(Math.Max(0, smith.StaminaNow - smith.StaminaAfter), smith.StaminaNow);
             HasNoActions = rows.Count == 0;
             EmptyActionsText = _presentation.Smiths.Count == 0 ? OverviewTextRenderer.NoSmiths : OverviewTextRenderer.NoActionsForSmith;
         }
@@ -743,10 +559,10 @@ namespace SmithingSuite.UI.Overview
                 return;
             }
 
-            rows.Add(new ActionRowVM(true, OverviewTextRenderer.SectionLeftOut(stacks.Count), string.Empty, string.Empty, OnToggleStack));
+            rows.Add(new ActionRowVM(true, OverviewTextRenderer.SectionLeftOut(stacks.Count), OnToggleStack));
             foreach (SmeltCandidate stack in stacks)
             {
-                rows.Add(new ActionRowVM(false, OverviewTextRenderer.Stack(stack.Name, stack.Count, stack.Quality), string.Empty, string.Empty, OnToggleStack)
+                rows.Add(new ActionRowVM(false, OverviewTextRenderer.Stack(stack.Name, stack.Count, stack.Quality), OnToggleStack)
                     .WithToggle(stack.StackKey, false, OverviewTextRenderer.ToggleHintLeftOut));
             }
         }

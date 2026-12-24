@@ -20,11 +20,9 @@ namespace SmithingSuite.Tests
         // Popup.Cancel/Done.Button.NineGrid: every text button of the overview window is one kind, 300x64
         // (CampaignStartingOptionsAdvancedOptions.xml); single footer button 400x64 (FaceGen.xml), otherwise the
         // sprite size 251x64 (StdAssets\Popup\button_default, done_button).
-        [InlineData(Overview, "ReplanButton", 300, 64)]
         [InlineData(Overview, "CloseButton", 300, 64)]
         [InlineData(Overview, "ExecuteButton", 300, 64)]
         [InlineData(Overview, "ExecuteWrapper", 300, 64)]
-        [InlineData(Overview, "BlockedToggle", 300, 64)]
         [InlineData("SmithingSuiteOverviewButton.xml", "SmithingSuiteOverviewButton", 251, 64)]
         [InlineData("SmithingSuiteOverviewButton.xml", "SmithingSuiteOverviewButtonWrapper", 251, 64)]
         // Crafting.Randomize.Button and FaceGen.Extension.Button at the size of vanilla's Randomize/Undo/Redo buttons (Crafting.xml).
@@ -33,8 +31,6 @@ namespace SmithingSuite.Tests
         [InlineData(Advisor, "SmithingSuiteAdvisorContextButton", 54, 40)]
         [InlineData("DesignMissingPanel.xml", "SmithingSuiteRefineMissingButton", 251, 64)]
         [InlineData("DesignMissingPanel.xml", "SmithingSuiteRefineMissingWrapper", 251, 64)]
-        // Popup.CloseButton: the sprite size, StdAssets\close_button 84x84.
-        [InlineData(Overview, "CornerCloseButton", 84, 84)]
         // StdAssets\checkbox_empty is 40x40.
         [InlineData(Overview, "StackToggle", 40, 40)]
         // standart_slider_knob is 38x64; the brush extends a 14x38 widget to exactly that.
@@ -83,11 +79,10 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Neighbouring_buttons_have_an_even_gap()
         {
-            // The three footer buttons are one centred group with the same gap.
-            Assert.Equal("50", (string)ById(Overview, "ReplanButton").Attribute("MarginRight"));
+            // The two footer buttons are one centred group.
             Assert.Equal("50", (string)ById(Overview, "CloseButton").Attribute("MarginRight"));
             Assert.Equal("Center", (string)ById(Overview, "Footer").Attribute("HorizontalAlignment"));
-            Assert.Equal(new[] { "ReplanButton", "CloseButton", "ExecuteWrapper" },
+            Assert.Equal(new[] { "CloseButton", "ExecuteWrapper" },
                 ById(Overview, "Footer").Element("Children").Elements().Select(e => (string)e.Attribute("Id")));
         }
 

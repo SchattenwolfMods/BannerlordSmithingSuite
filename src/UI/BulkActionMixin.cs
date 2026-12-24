@@ -174,12 +174,12 @@ namespace SmithingSuite.UI
                 : stop == BulkStop.Materials
                 ? new TextObject("{=SmithingSuite_Bulk_StoppedMaterials}Stopped: not enough materials.", null)
                 : stop == BulkStop.ReserveOre
-                ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveOre}Stopped: keeping {RESERVE} iron ore (mod option Ore Reserve).", null)
+                ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveOre}Stopped: keeping {RESERVE} iron ore (Ore Reserve in the settings file).", null)
                     .SetTextVariable("RESERVE", BulkOreReserve.Current())
                 : stop == BulkStop.ReserveWood
-                ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveWood}Stopped: keeping {RESERVE} Hardwood (mod option Hardwood Reserve).", null)
+                ? new TextObject("{=SmithingSuite_Bulk_StoppedReserveWood}Stopped: keeping {RESERVE} Hardwood (Hardwood Reserve in the settings file).", null)
                     .SetTextVariable("RESERVE", BulkHardwoodReserve.Current())
-                : new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (mod option Charcoal reserve).", null)
+                : new TextObject("{=SmithingSuite_Bulk_StoppedReserve}Stopped: keeping {RESERVE} charcoal (Charcoal reserve in the settings file).", null)
                     .SetTextVariable("RESERVE", BulkCharcoalReserve.Current());
             InformationManager.DisplayMessage(new InformationMessage(text.ToString()));
         }

@@ -28,18 +28,17 @@ namespace SmithingSuite.Tests
                 Source("UI", "BulkActionMixin.cs"));
         }
 
-        [Fact]
-        public void TheOverviewNamesEveryBlockReason()
+        [Theory]
+        [InlineData(English, "locked", "merchants", "Max Smelt Value")]
+        [InlineData(German, "gesperrte", "Händler", "maximale Einschmelzwert")]
+        public void TheProtectedCountHintNamesEveryProtectionRule(string language, params string[] phrases)
         {
-            string source = Source("UI", "Overview", "OverviewTextRenderer.cs");
+            // One phrase per block reason: a new reason has to show up in the hint.
+            Assert.Equal(phrases.Length, Enum.GetNames(typeof(SmeltBlockReason)).Count(r => r != nameof(SmeltBlockReason.None)));
 
-            foreach (string reason in Enum.GetNames(typeof(SmeltBlockReason)))
-            {
-                if (reason != nameof(SmeltBlockReason.None))
-                {
-                    Assert.Contains("case \"" + reason + "\":", source);
-                }
-            }
+            string hint = Text("SmithingSuite_Overview_BlockedHint", language);
+
+            Assert.All(phrases, phrase => Assert.Contains(phrase, hint));
         }
 
         [Theory]
@@ -124,7 +123,6 @@ namespace SmithingSuite.Tests
         [InlineData("SmithingSuite_Bulk_NothingToSmelt")]
         [InlineData("SmithingSuite_Mcm_MaxSmeltValue_Hint")]
         [InlineData("SmithingSuite_Overview_BlockedHint")]
-        [InlineData("SmithingSuite_Overview_BlockValue")]
         public void NoSmeltTextClaimsAQualityOrOwnWeaponRule(string id)
         {
             string english = Text(id, English);

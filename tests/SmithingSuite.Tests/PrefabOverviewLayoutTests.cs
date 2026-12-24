@@ -17,8 +17,7 @@ namespace SmithingSuite.Tests
         [InlineData("ActionRow", 36)]
         [InlineData("MaterialHeaderRow", 36)]
         [InlineData("MaterialRow", 36)]
-        [InlineData("BlockedRow", 36)]
-        [InlineData("BlockedToggle", 40)]
+        [InlineData("ProtectedText", 36)]
         public void Data_rows_are_high_enough(string id, int minimum)
         {
             List<XElement> rows = Prefab().Descendants().Where(e => (string)e.Attribute("Id") == id).ToList();
@@ -44,7 +43,7 @@ namespace SmithingSuite.Tests
         [InlineData("SmithingSuiteOverview.xml", "SmithSection")]
         [InlineData("SmithingSuiteOverview.xml", "ActionSection")]
         [InlineData("SmithingSuiteOverview.xml", "MaterialPanel")]
-        [InlineData("SmithingSuiteOverview.xml", "BlockedPanel")]
+        [InlineData("SmithingSuiteOverview.xml", "ProtectedPanel")]
         [InlineData("SmithingSuiteOverview.xml", "StatusPanel")]
         public void Sections_are_framed_panels(string file, string id)
         {
@@ -70,16 +69,6 @@ namespace SmithingSuite.Tests
                 Assert.Equal("Crafting.History.Tuple", (string)plate.Attribute("Brush"));
                 Assert.Equal("true", (string)plate.Attribute("DoNotAcceptEvents"));
             });
-        }
-
-        [Fact]
-        public void Protected_rows_sit_on_the_vanilla_row_plate()
-        {
-            XElement row = Prefab().Descendants().Single(e => (string)e.Attribute("Id") == "BlockedRow");
-
-            XElement plate = row.Parent.Parent;
-            Assert.Equal("Crafting.History.Tuple", (string)plate.Attribute("Brush"));
-            Assert.Equal("true", (string)plate.Attribute("DoNotAcceptEvents"));
         }
 
         [Theory]

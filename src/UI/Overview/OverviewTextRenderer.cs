@@ -51,7 +51,7 @@ namespace SmithingSuite.UI.Overview
 
         public static string SmeltShareHint(int sharePercent)
         {
-            return new TextObject("{=SmithingSuite_Overview_SmeltShareHint}Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. Range 0-100%. 0 turns smelting off. Same setting as in the mod options.", null)
+            return new TextObject("{=SmithingSuite_Overview_SmeltShareHint}Each smith first spends up to {SHARE}% of their stamina on smelting, then refines. Stamina left after refining goes to more smelting. Range 0-100%. 0 turns smelting off. Saved when you close the window.", null)
                 .SetTextVariable("SHARE", sharePercent)
                 .ToString();
         }
@@ -80,31 +80,18 @@ namespace SmithingSuite.UI.Overview
         public static string PlanSubtitle { get { return Localized("{=SmithingSuite_Overview_PlanSubtitle}untick a weapon to keep it"); } }
         public static string PlanHint { get { return Localized("{=SmithingSuite_Overview_PlanHint}What the selected smith will do, grouped by kind, in the order each kind first runs. Untick a weapon to keep it out of the plan; the freed stamina goes to other work."); } }
 
-        public static string PlanStamina(int used, int now)
-        {
-            return new TextObject("{=SmithingSuite_Overview_PlanStamina}{USED} of {NOW} stamina", null)
-                .SetTextVariable("USED", used)
-                .SetTextVariable("NOW", now)
-                .ToString();
-        }
-
-        public static string PlanStaminaHint { get { return Localized("{=SmithingSuite_Overview_PlanStaminaHint}Smithing stamina this plan uses, out of what the selected smith has now."); } }
         public static string WholeParty { get { return Localized("{=SmithingSuite_Overview_WholeParty}whole party"); } }
         public static string WholePartyHint { get { return Localized("{=SmithingSuite_Overview_WholePartyHint}The table adds up every smith's plan: stock in your inventory now and after the whole plan. Unchanged materials are dimmed."); } }
         public static string SectionMaterials { get { return Localized("{=SmithingSuite_Overview_SectionMaterials}Effect on materials"); } }
 
-        public static string SectionBlocked(int count)
+        public static string ProtectedCount(int count)
         {
-            return new TextObject("{=SmithingSuite_Overview_SectionBlocked}Protected stacks ({COUNT})", null)
+            return new TextObject("{=SmithingSuite_Overview_SectionBlocked}Protected weapons: {COUNT}", null)
                 .SetTextVariable("COUNT", count)
                 .ToString();
         }
 
-        public static string BlockedShow { get { return Localized("{=SmithingSuite_Overview_BlockedShow}Show"); } }
-        public static string BlockedHide { get { return Localized("{=SmithingSuite_Overview_BlockedHide}Hide"); } }
-        public static string BlockedToggleHint { get { return Localized("{=SmithingSuite_Overview_BlockedToggleHint}Shows or hides the list of protected stacks."); } }
-
-        public static string BlockedHint { get { return Localized("{=SmithingSuite_Overview_BlockedHint}Stacks the plan will never smelt, with the reason. Change Max Smelt Value in the mod settings."); } }
+        public static string BlockedHint { get { return Localized("{=SmithingSuite_Overview_BlockedHint}Never smelted automatically: locked weapons, weapons merchants never sell, and weapons worth more than Max Smelt Value (mod options)."); } }
 
         public static string ColMaterial { get { return Localized("{=SmithingSuite_Overview_ColMaterial}Material"); } }
         public static string ColBefore { get { return Localized("{=SmithingSuite_Overview_ColBefore}Before"); } }
@@ -184,13 +171,6 @@ namespace SmithingSuite.UI.Overview
                     .SetTextVariable("INPUTS", inputs).SetTextVariable("OUTPUTS", outputs).ToString();
         }
 
-        public static string Cost(int totalStamina)
-        {
-            return new TextObject("{=SmithingSuite_Overview_Cost}-{COST} stamina", null)
-                .SetTextVariable("COST", totalStamina)
-                .ToString();
-        }
-
         public static string Stack(string name, int count, ItemQualityLevel quality)
         {
             return new TextObject("{=SmithingSuite_Overview_Stack}{ITEM} x{COUNT}", null)
@@ -253,62 +233,15 @@ namespace SmithingSuite.UI.Overview
             return SmithingLog.MaterialName(ordinal);
         }
 
-        public static string Reason(string reasonKey)
-        {
-            switch (reasonKey)
-            {
-                case "CuriousSmelterPreferred": return Localized("{=SmithingSuite_Overview_ReasonCurious}Curious Smelter: may open new design parts");
-                case "PracticalSmelterPreferred": return Localized("{=SmithingSuite_Overview_ReasonPractical}Practical Smelter: cheaper smelts");
-                case "FallbackNoPerkedSmith": return Localized("{=SmithingSuite_Overview_ReasonNoPerked}Any smith - nobody has a smelting perk");
-                case "FallbackPerkedSmithAtCapacity": return Localized("{=SmithingSuite_Overview_ReasonAtCapacity}Smiths with the fitting perk are out of stamina");
-                case "HigherYield": return Localized("{=SmithingSuite_Overview_ReasonYield}Highest yield");
-                case "LowerCost": return Localized("{=SmithingSuite_Overview_ReasonCost}Lowest stamina cost");
-                case "RosterOrder": return Localized("{=SmithingSuite_Overview_ReasonRoster}Same result, first in party order");
-                case "OnlyCandidate": return Localized("{=SmithingSuite_Overview_ReasonOnly}Only smith who can do it");
-                case OverviewPresentation.CharcoalForSmeltingKey: return Localized("{=SmithingSuite_Overview_ReasonCharcoal}Prepares charcoal for smelting");
-                default: return UnknownReason("reason", reasonKey);
-            }
-        }
-
-        private static string UnknownReason(string kind, string key)
-        {
-            LogOnce(kind + ":" + key, "OverviewTextRenderer: unknown " + kind + " key '" + key + "'", false);
-            return Localized("{=SmithingSuite_Overview_ReasonUnknown}No reason available");
-        }
-
-        public static string BlockedReason(string reasonKey)
-        {
-            switch (reasonKey)
-            {
-                case "Locked": return Localized("{=SmithingSuite_Overview_BlockLocked}Locked in the inventory");
-                case "NotMerchandise": return Localized("{=SmithingSuite_Overview_BlockNotMerchandise}Not sold by merchants (prize or special weapon)");
-                case "AboveValueLimit": return Localized("{=SmithingSuite_Overview_BlockValue}Above the value limit");
-                default: return UnknownReason("blocked reason", reasonKey);
-            }
-        }
-
         public static string ExecuteButton { get { return Localized("{=SmithingSuite_Overview_Execute}Smelt and refine now"); } }
-        public static string ReplanButton { get { return Localized("{=SmithingSuite_Overview_Replan}Refresh"); } }
         public static string CloseButton { get { return Localized("{=SmithingSuite_Overview_Close}Close"); } }
 
-        public static string ExecuteHint { get { return Localized("{=SmithingSuite_Overview_ExecuteHint}Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown."); } }
+        public static string ExecuteHint { get { return Localized("{=SmithingSuite_Overview_ExecuteHint}Runs exactly the plan shown. If anything changed since it was made, nothing runs and the new plan is shown. Smelting cannot be undone."); } }
         public static string ExecuteDisabledHint { get { return Localized("{=SmithingSuite_Overview_ExecuteDisabledHint}Nothing to do: nobody has the stamina or materials, or every stack is protected."); } }
-        public static string ReplanHint { get { return Localized("{=SmithingSuite_Overview_ReplanHint}Reads your party and inventory again and builds a fresh plan. Executes nothing."); } }
         public static string CloseHint { get { return Localized("{=SmithingSuite_Overview_CloseHint}Close the window. Nothing is executed."); } }
-
-        public static string ConfirmTitle { get { return Localized("{=SmithingSuite_Overview_ConfirmTitle}Smelt and refine now"); } }
-
-        public static string ConfirmText(int smelts, int refines)
-        {
-            return new TextObject("{=SmithingSuite_Overview_ConfirmText}Smelt {SMELTS} {?(SMELTS > 1)}items{?}item{\\?} and refine {REFINES} {?(REFINES > 1)}times{?}time{\\?}? Smelting cannot be undone.", null)
-                .SetTextVariable("SMELTS", smelts)
-                .SetTextVariable("REFINES", refines)
-                .ToString();
-        }
 
         public static string EmptyPlan { get { return Localized("{=SmithingSuite_Overview_EmptyPlan}Nothing to do right now."); } }
         public static string NoActionsForSmith { get { return Localized("{=SmithingSuite_Overview_NoActionsForSmith}This smith has nothing planned."); } }
-        public static string NoBlocked { get { return Localized("{=SmithingSuite_Overview_NoBlocked}No stack is protected."); } }
         public static string NoSmiths { get { return Localized("{=SmithingSuite_Overview_NoSmiths}No smith in your party."); } }
 
         /// <summary>One "why is nothing planned" line (<see cref="PlanGapAnalyzer"/>), with the real numbers.</summary>
@@ -322,12 +255,12 @@ namespace SmithingSuite.UI.Overview
                 case PlanGapKind.NoSmeltableWeapon:
                     return Localized("{=SmithingSuite_Overview_Gap_NoWeapon}Nothing to smelt: no weapon that can be smelted is in your inventory.");
                 case PlanGapKind.AllStacksProtected:
-                    return new TextObject("{=SmithingSuite_Overview_Gap_AllProtected}Nothing to smelt: every weapon stack ({COUNT}) is protected - see Protected stacks.", null)
+                    return new TextObject("{=SmithingSuite_Overview_Gap_AllProtected}Nothing to smelt: every weapon stack ({COUNT}) is protected.", null)
                         .SetTextVariable("COUNT", reason.Count).ToString();
                 case PlanGapKind.AllStacksLeftOut:
                     return Localized("{=SmithingSuite_Overview_Gap_AllLeftOut}Nothing to smelt: you left out every weapon stack.");
                 case PlanGapKind.SmeltShareZero:
-                    return Localized("{=SmithingSuite_Overview_Gap_ShareZero}Nothing to smelt: smelting is set to 0% - move 'Smelting first' above (same setting as in the mod options).");
+                    return Localized("{=SmithingSuite_Overview_Gap_ShareZero}Nothing to smelt: smelting is set to 0% - move 'Smelting first' above.");
                 case PlanGapKind.SmeltNeedsCharcoal:
                     return new TextObject("{=SmithingSuite_Overview_Gap_Charcoal}Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE}).", null)
                         .SetTextVariable("NEED", reason.CharcoalNeed)
@@ -366,21 +299,21 @@ namespace SmithingSuite.UI.Overview
 
         private const int Wood = 7;
 
-        // " 5 Charcoal are kept as a reserve (mod options)." - only when the reserve is part of the gap;
+        // " 5 Charcoal are kept as a reserve (settings file)." - only when the reserve is part of the gap;
         // the Hardwood reserve (which wins over the charcoal reserve) is named the same way.
         private static string ReserveNote(PlanGapReason reason)
         {
             string note = string.Empty;
             if (reason.CharcoalReserve > 0)
             {
-                note = " " + new TextObject("{=SmithingSuite_Overview_Gap_ReserveNote}{RESERVE} {CHARCOAL} are kept as a reserve (see the mod options).", null)
+                note = " " + new TextObject("{=SmithingSuite_Overview_Gap_ReserveNote}{RESERVE} {CHARCOAL} are kept as a reserve (settings file).", null)
                     .SetTextVariable("RESERVE", reason.CharcoalReserve)
                     .SetTextVariable("CHARCOAL", MaterialName(RefineRouting.Charcoal)).ToString();
             }
 
             if (reason.HardwoodReserve > 0)
             {
-                note += " " + new TextObject("{=SmithingSuite_Overview_Gap_HardwoodReserveNote}{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (see the mod options).", null)
+                note += " " + new TextObject("{=SmithingSuite_Overview_Gap_HardwoodReserveNote}{RESERVE} {WOOD} are kept as a reserve and are not made into charcoal (settings file).", null)
                     .SetTextVariable("RESERVE", reason.HardwoodReserve)
                     .SetTextVariable("WOOD", MaterialName(Wood)).ToString();
             }

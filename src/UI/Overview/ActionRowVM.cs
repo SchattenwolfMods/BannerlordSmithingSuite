@@ -16,21 +16,17 @@ namespace SmithingSuite.UI.Overview
         private bool _isHeader;
         private bool _isAction;
         private string _actionText = string.Empty;
-        private string _reasonText = string.Empty;
-        private string _costText = string.Empty;
         private bool _hasToggle;
         private bool _isIncluded;
         private bool _isPreparation;
         private string _stackKey;
 
-        public ActionRowVM(bool isHeader, string text, string reasonText, string costText, Action<string> onToggle = null)
+        public ActionRowVM(bool isHeader, string text, Action<string> onToggle = null)
         {
             _onToggle = onToggle;
             _isHeader = isHeader;
             _isAction = !isHeader;
             _actionText = text;
-            _reasonText = reasonText;
-            _costText = costText;
             ToggleHint = new BasicTooltipViewModel(() => _toggleHintText);
         }
 
@@ -82,30 +78,6 @@ namespace SmithingSuite.UI.Overview
         }
 
         [DataSourceProperty]
-        public string ReasonText
-        {
-            get { return _reasonText; }
-            private set
-            {
-                Set(ref _reasonText, value, "ReasonText");
-                OnPropertyChangedWithValue(HasReason, "HasReason");
-            }
-        }
-
-        [DataSourceProperty]
-        public bool HasReason
-        {
-            get { return !string.IsNullOrEmpty(_reasonText); }
-        }
-
-        [DataSourceProperty]
-        public string CostText
-        {
-            get { return _costText; }
-            private set { Set(ref _costText, value, "CostText"); }
-        }
-
-        [DataSourceProperty]
         public bool HasToggle
         {
             get { return _hasToggle; }
@@ -145,8 +117,6 @@ namespace SmithingSuite.UI.Overview
             IsHeader = other._isHeader;
             IsAction = other._isAction;
             ActionText = other._actionText;
-            ReasonText = other._reasonText;
-            CostText = other._costText;
             HasToggle = other._hasToggle;
             IsIncluded = other._isIncluded;
             IsPreparation = other._isPreparation;

@@ -22,17 +22,16 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void AdjacentIdenticalActionsFoldIntoOneRowWithSummedCost()
+        public void AdjacentIdenticalActionsFoldIntoOneRow()
         {
             var groups = OverviewFormat.Group(new[] { Smelt("Sword"), Smelt("Sword"), Smelt("Axe"), Smelt("Axe"), Smelt("Axe") });
 
             Assert.Equal(new[] { 2, 3 }, groups.Select(g => g.Count).ToArray());
-            Assert.Equal(new[] { 20, 30 }, groups.Select(g => g.TotalStaminaCost).ToArray());
             Assert.Equal(new[] { "Sword", "Axe" }, groups.Select(g => g.Action.Target).ToArray());
         }
 
         [Fact]
-        public void NonAdjacentIdenticalActionsFoldInOrderOfFirstOccurrenceWithSummedCost()
+        public void NonAdjacentIdenticalActionsFoldInOrderOfFirstOccurrence()
         {
             var groups = OverviewFormat.Group(new[]
             {
@@ -46,22 +45,32 @@ namespace SmithingSuite.Tests
 
             Assert.Equal(new[] { "Sword", "Axe", "Mace" }, groups.Select(g => g.Action.Target).ToArray());
             Assert.Equal(new[] { 3, 2, 1 }, groups.Select(g => g.Count).ToArray());
-            Assert.Equal(new[] { 30, 20, 10 }, groups.Select(g => g.TotalStaminaCost).ToArray());
         }
 
         [Fact]
-        public void DifferingReasonQualityOrPhaseStaySeparate()
+        public void DifferingQualityOrPhaseStaySeparate_ADifferingReasonAloneFolds()
         {
+            // The reason is no longer shown, so rows that differ only in it would look like duplicates.
             var groups = OverviewFormat.Group(new[]
             {
                 Smelt("Sword"),
                 Smelt("Sword", reason: "CuriousSmelterPreferred"),
-                Smelt("Sword", reason: "CuriousSmelterPreferred", quality: ItemQualityLevel.Fine),
-                Smelt("Sword", reason: "CuriousSmelterPreferred", quality: ItemQualityLevel.Fine, phase: OverviewPhase.RestSmelt)
+                Smelt("Sword", quality: ItemQualityLevel.Fine),
+                Smelt("Sword", quality: ItemQualityLevel.Fine, phase: OverviewPhase.RestSmelt)
             });
 
-            Assert.Equal(4, groups.Count);
-            Assert.All(groups, g => Assert.Equal(1, g.Count));
+            Assert.Equal(new[] { 2, 1, 1 }, groups.Select(g => g.Count).ToArray());
+        }
+
+        [Fact]
+        public void TheCharcoalPreparationStaysSeparateFromTheSameRefine()
+        {
+            var formula = new RefineFormulaSnapshot(1, 0, 1, 0, 0, 1, 1, 0, 0);
+            OverviewAction R(string reason) => new OverviewAction(OverviewPhase.RestSmelt, "h1", "Refine", "", formula, reason, 5);
+
+            var groups = OverviewFormat.Group(new[] { R(OverviewPresentation.CharcoalForSmeltingKey), R("OnlyCandidate") });
+
+            Assert.Equal(2, groups.Count);
         }
 
         [Fact]
@@ -85,19 +94,6 @@ namespace SmithingSuite.Tests
             var groups = OverviewFormat.Group(new[] { R(f1), R(f1), R(f2) });
 
             Assert.Equal(new[] { 2, 1 }, groups.Select(g => g.Count).ToArray());
-        }
-
-        [Fact]
-        public void AssignmentOnlyReasonsAreEveryRoutingReasonExceptThePerkOnes()
-        {
-            var routing = System.Enum.GetNames(typeof(RefineRoutingReason)).Concat(System.Enum.GetNames(typeof(SmeltRoutingReason)));
-            foreach (string key in routing)
-            {
-                bool perk = key == "CuriousSmelterPreferred" || key == "PracticalSmelterPreferred";
-                Assert.Equal(!perk, OverviewPresentation.IsAssignmentOnlyReason(key));
-            }
-
-            Assert.False(OverviewPresentation.IsAssignmentOnlyReason(OverviewPresentation.CharcoalForSmeltingKey));
         }
 
         [Fact]

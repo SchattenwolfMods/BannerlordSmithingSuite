@@ -263,8 +263,6 @@
     <Compile Include="UI\Overview\HeroPortrait.cs" />
     <Compile Include="UI\Overview\ActionRowVM.cs" />
     <Compile Include="UI\Overview\MaterialRowVM.cs" />
-    <Compile Include="UI\Overview\BlockedStackRowVM.cs" />
-    <Compile Include="UI\Overview\ReasonLineVM.cs" />
     <Compile Include="UI\Overview\OverviewTextRenderer.cs" />
   </ItemGroup>
   <ItemGroup>

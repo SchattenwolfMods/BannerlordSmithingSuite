@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using SmithingSuite.Advisor;
 using TaleWorlds.Localization;
@@ -29,14 +27,14 @@ namespace SmithingSuite.UI
     /// </summary>
     internal static class AdvisorTextRenderer
     {
-        // ---- Suggest Best tooltip -----------------------------------------------------------
+        // ---- Suggest Best hint: its name, then one sentence ---------------------------------
 
         public static string SuggestTitle
         {
             get { return Localized("{=SmithingSuite_Advisor_SuggestBest}Suggest Best"); }
         }
 
-        /// <summary>The one text under the numbers: what a click does, or why the button is off.</summary>
+        /// <summary>The one text under the name: what a click does, or why the button is off.</summary>
         /// <param name="known">The last decision if it still stands for the design on screen, else <see cref="SuggestDecision.Unknown"/>.</param>
         public static string ActionText(SuggestDecision known, bool undoReadable, bool forOrder, string usageName)
         {
@@ -68,57 +66,10 @@ namespace SmithingSuite.UI
                 default:
                     return forOrder
                         ? Localized("{=SmithingSuite_Advisor_ActionOrder}Sets the best design found that fills this "
-                        + "order (checked without a quality modifier). Undo restores your design.")
+                        + "order (checked without a quality modifier). Undo brings your design back.")
                         : Localized("{=SmithingSuite_Advisor_Action}Sets the best design found from your unlocked parts, "
-                        + "within the smith's skill if possible. Undo restores your design.");
+                        + "within the smith's skill if possible. Undo brings your design back.");
             }
-        }
-
-        public static string RowName(AdvisorTooltipRow row, MountedContext context)
-        {
-            switch (row.Kind)
-            {
-                case AdvisorTooltipRowKind.CombatScore:
-                    var score = new TextObject("{=SmithingSuite_Advisor_Row_CombatScore}Combat score ({CONTEXT})", null);
-                    score.SetTextVariable("CONTEXT", ContextWord(context));
-                    return score.ToString();
-                case AdvisorTooltipRowKind.BestAttack:
-                    return Localized("{=SmithingSuite_Advisor_Row_BestAttack}Best attack");
-                case AdvisorTooltipRowKind.DamageAgainstLightArmour:
-                    return ArmourRow("{=SmithingSuite_Advisor_Row_DamageLight}Damage, light armour ({ARMOUR})", row.Armour);
-                case AdvisorTooltipRowKind.DamageAgainstMediumArmour:
-                    return ArmourRow("{=SmithingSuite_Advisor_Row_DamageMedium}Damage, medium armour ({ARMOUR})", row.Armour);
-                case AdvisorTooltipRowKind.DamageAgainstHeavyArmour:
-                    return ArmourRow("{=SmithingSuite_Advisor_Row_DamageHeavy}Damage, heavy armour ({ARMOUR})", row.Armour);
-                case AdvisorTooltipRowKind.SaleValue:
-                    return Localized("{=SmithingSuite_Advisor_Row_SaleValue}Sale value");
-                default:
-                    return string.Empty;
-            }
-        }
-
-        public static string RowValue(AdvisorTooltipRow row)
-        {
-            switch (row.Kind)
-            {
-                case AdvisorTooltipRowKind.CombatScore:
-                    return Whole(row.Value);
-                case AdvisorTooltipRowKind.BestAttack:
-                    return ModeWord(row.Mode);
-                case AdvisorTooltipRowKind.SaleValue:
-                    var text = new TextObject("{=SmithingSuite_Advisor_GoldAmount}{GOLD} gold", null);
-                    text.SetTextVariable("GOLD", Gold(row.Value));
-                    return text.ToString();
-                default:
-                    return AdvisorNumberFormat.Stat(row.Value, GameCulture());
-            }
-        }
-
-        private static string ArmourRow(string keyedText, float armour)
-        {
-            var text = new TextObject(keyedText, null);
-            text.SetTextVariable("ARMOUR", Whole(armour));
-            return text.ToString();
         }
 
         // ---- On foot / mounted tooltip ------------------------------------------------------
@@ -198,7 +149,7 @@ namespace SmithingSuite.UI
                         + "unchanged."); }
         }
 
-        // ---- Running search: tooltip and the two lines under the buttons --------------------
+        // ---- Running search: tooltip and the line under the buttons -------------------------
 
         public static string Searching
         {
@@ -210,13 +161,6 @@ namespace SmithingSuite.UI
         {
             var text = new TextObject("{=SmithingSuite_Advisor_Progress}Searching {PERCENT}%", null);
             text.SetTextVariable("PERCENT", percent.ToString());
-            return text.ToString();
-        }
-
-        public static string BestLine(float score)
-        {
-            var text = new TextObject("{=SmithingSuite_Advisor_ProgressBest}Best: {SCORE}", null);
-            text.SetTextVariable("SCORE", Whole(score));
             return text.ToString();
         }
 
@@ -264,64 +208,6 @@ namespace SmithingSuite.UI
                 default:
                     return Localized("{=SmithingSuite_Advisor_Piece_Unknown}Piece");
             }
-        }
-
-        private static string ModeWord(AttackMode mode)
-        {
-            return mode == AttackMode.Thrust
-                ? Localized("{=SmithingSuite_Advisor_Mode_Thrust}Thrust")
-                : Localized("{=SmithingSuite_Advisor_Mode_Swing}Swing");
-        }
-
-        private static string ContextWord(MountedContext context)
-        {
-            return context == MountedContext.Mounted
-                ? Localized("{=SmithingSuite_Advisor_Context_Mounted}mounted")
-                : Localized("{=SmithingSuite_Advisor_Context_OnFoot}on foot");
-        }
-
-        // ---- Number formatting --------------------------------------------------------------
-        //
-        // Numbers are pre-formatted into string variables rather than passed as numeric ones because no advisor
-        // sentence carries a COUNT: every number here is a measurement, so none of them drives a plural form.
-
-        /// <summary>
-        /// The number culture of the GAME language (MBTextManager.ActiveTextLanguage, e.g. "English" or
-        /// "Deutsch"), not the OS culture, so numbers match the surrounding text. Languages without a
-        /// mapping, or any failure, fall back to the invariant culture.
-        /// </summary>
-        private static CultureInfo GameCulture()
-        {
-            try
-            {
-                switch (MBTextManager.ActiveTextLanguage)
-                {
-                    case "Deutsch":
-                        return CultureInfo.GetCultureInfo("de-DE");
-                    case "English":
-                        return CultureInfo.GetCultureInfo("en-US");
-                    default:
-                        return CultureInfo.InvariantCulture;
-                }
-            }
-            catch (System.Exception)
-            {
-                return CultureInfo.InvariantCulture;
-            }
-        }
-
-        private static string Whole(float value)
-        {
-            return value.ToString("F0", GameCulture());
-        }
-
-        /// <summary>
-        /// Gold is always a whole number of denars from the engine, and was previously printed by
-        /// plain concatenation - keep that exact formatting so the line does not gain or lose digits.
-        /// </summary>
-        private static string Gold(float value)
-        {
-            return AdvisorNumberFormat.Gold(value, GameCulture());
         }
 
         /// <summary>

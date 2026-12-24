@@ -352,13 +352,23 @@ namespace SmithingSuite.Integration
         // Clauses with a zero count are left out; only tiers with a positive gain are listed.
         internal static string SummaryMessage(WaitSummaryData data)
         {
+            return new TextObject("{=SmithingSuite_WaitSummary}While you waited, your smiths {WORK}, spending {STAMINA} stamina.", null)
+                .SetTextVariable("WORK", WorkPhrase(data.Refined, data.Smelted, data.IronGainByTier))
+                .SetTextVariable("STAMINA", data.StaminaSpent)
+                .ToString();
+        }
+
+        /// <summary>"refined 3 times and smelted 2 weapons"; a zero count is left out.</summary>
+        /// <param name="ironGainByTier">Listed behind the refine count when given.</param>
+        internal static string WorkPhrase(int refinedCount, int smeltedCount, int[] ironGainByTier)
+        {
             string work = null;
-            if (data.Refined > 0)
+            if (refinedCount > 0)
             {
                 var tiers = new List<string>();
-                for (int tier = 1; tier <= WaitSummary.IronTiers; tier++)
+                for (int tier = 1; ironGainByTier != null && tier <= WaitSummary.IronTiers; tier++)
                 {
-                    int gain = data.IronGainByTier[tier - 1];
+                    int gain = ironGainByTier[tier - 1];
                     if (gain > 0)
                     {
                         tiers.Add(new TextObject("{=SmithingSuite_WaitSummary_Tier}Iron {TIER}: +{COUNT}", null)
@@ -369,7 +379,7 @@ namespace SmithingSuite.Integration
                 }
 
                 work = new TextObject("{=SmithingSuite_WaitSummary_Refined}refined {REFINED} {?(REFINED > 1)}times{?}time{\\?}", null)
-                    .SetTextVariable("REFINED", data.Refined)
+                    .SetTextVariable("REFINED", refinedCount)
                     .ToString();
                 if (tiers.Count > 0)
                 {
@@ -379,10 +389,10 @@ namespace SmithingSuite.Integration
                 }
             }
 
-            if (data.Smelted > 0)
+            if (smeltedCount > 0)
             {
                 string smelted = new TextObject("{=SmithingSuite_WaitSummary_Smelted}smelted {SMELTED} {?(SMELTED > 1)}weapons{?}weapon{\\?}", null)
-                    .SetTextVariable("SMELTED", data.Smelted)
+                    .SetTextVariable("SMELTED", smeltedCount)
                     .ToString();
                 work = work == null
                     ? smelted
@@ -392,10 +402,7 @@ namespace SmithingSuite.Integration
                         .ToString();
             }
 
-            return new TextObject("{=SmithingSuite_WaitSummary}While you waited, your smiths {WORK}, spending {STAMINA} stamina.", null)
-                .SetTextVariable("WORK", work ?? string.Empty)
-                .SetTextVariable("STAMINA", data.StaminaSpent)
-                .ToString();
+            return work ?? string.Empty;
         }
     }
 }

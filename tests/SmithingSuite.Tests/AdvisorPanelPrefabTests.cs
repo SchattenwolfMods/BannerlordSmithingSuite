@@ -187,10 +187,12 @@ namespace SmithingSuite.Tests
 
             Assert.Equal("@AdvisorIsSearching", Value(progress, "IsVisible"));
             Assert.All(progress.DescendantsAndSelf().Where(e => e.Name != "Children"), e => Assert.Equal("true", Value(e, "DoNotAcceptEvents")));
-            Assert.Equal(new[] { "@AdvisorProgressLine", "@AdvisorBestLine" },
-                progress.Descendants("TextWidget").Select(e => Value(e, "Text")));
-            // Below the button row, inside the plate.
+            Assert.Equal(new[] { "@AdvisorProgressLine" }, progress.Descendants("TextWidget").Select(e => Value(e, "Text")));
+            // Below the button row, inside the plate and above its drawn lower rim: the sprite's rim and the
+            // transparent strip under it take the lowest 22 units (measured on a rig screenshot).
             Assert.Equal("Bottom", Value(progress, "VerticalAlignment"));
+            Assert.True(Number(progress, "MarginBottom") >= 22, "the progress line lies on the frame's rim");
+            Assert.True(Number(progress, "SuggestedHeight") >= 16, "no room for a line of text");
             Assert.True(Number(progress, "MarginBottom") + Number(progress, "SuggestedHeight")
                 <= Number(ById("SmithingSuiteAdvisorContextButton"), "MarginBottom"));
         }

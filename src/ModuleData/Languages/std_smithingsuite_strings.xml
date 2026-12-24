@@ -14,8 +14,7 @@
     <string id="SmithingSuite_WaitMenu_SmithingOff" text="Smithing while waiting: off" />
     <string id="SmithingSuite_WaitMenu_AlsoSmeltOn" text="Also smelt weapons: on" />
     <string id="SmithingSuite_WaitMenu_AlsoSmeltOff" text="Also smelt weapons: off" />
-    <string id="SmithingSuite_HeroSummaryDetails" text="Details: Smithy overview in the smithy." />
-    <string id="SmithingSuite_HeroSummary" text="{HERO} smelted {SMELTED} {?(SMELTED &gt; 1)}items{?}item{\?} and refined {REFINED} {?(REFINED &gt; 1)}items{?}item{\?}, spending {STAMINA} stamina." />
+    <string id="SmithingSuite_RunSummary" text="Your smiths {WORK}, spending {STAMINA} stamina." />
     <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
     <string id="SmithingSuite_NothingToDo" text="Nobody in your party has the stamina or materials to smith right now." />
     <string id="SmithingSuite_NothingToDoLeftOut" text="Nothing to smith: {COUNT} weapon {?(COUNT > 1)}stacks are{?}stack is{\?} left out in the Smithy overview." />
@@ -41,11 +40,10 @@
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session? Then hold Enter again." />
 
     <string id="SmithingSuite_Advisor_SuggestBest" text="Suggest Best" />
-    <string id="SmithingSuite_Advisor_Action" text="Sets the best design found from your unlocked parts, within the smith's skill if possible. Undo restores your design." />
-    <string id="SmithingSuite_Advisor_ActionOrder" text="Sets the best design found that fills this order (checked without a quality modifier). Undo restores your design." />
+    <string id="SmithingSuite_Advisor_Action" text="Sets the best design found from your unlocked parts, within the smith's skill if possible. Undo brings your design back." />
+    <string id="SmithingSuite_Advisor_ActionOrder" text="Sets the best design found that fills this order (checked without a quality modifier). Undo brings your design back." />
     <string id="SmithingSuite_Advisor_Searching" text="Searching your unlocked parts, highest tier first. The best design is set at the end. Click to cancel." />
     <string id="SmithingSuite_Advisor_Progress" text="Searching {PERCENT}%" />
-    <string id="SmithingSuite_Advisor_ProgressBest" text="Best: {SCORE}" />
     <string id="SmithingSuite_Advisor_NothingBetter" text="Nothing better was found than this design." />
     <string id="SmithingSuite_Advisor_NoOrderMatch" text="No design found that fills this crafting order (checked without a quality modifier)." />
     <string id="SmithingSuite_Advisor_NoImprovement" text="The search found no buildable design among your unlocked parts." />
@@ -58,13 +56,6 @@
     <string id="SmithingSuite_Advisor_MountedTitle" text="Fighting mounted" />
     <string id="SmithingSuite_Advisor_MountedText" text="Suggest Best rates the design for fighting on horseback. Click to switch to on foot." />
 
-    <string id="SmithingSuite_Advisor_Row_CombatScore" text="Combat score ({CONTEXT})" />
-    <string id="SmithingSuite_Advisor_Row_BestAttack" text="Best attack" />
-    <string id="SmithingSuite_Advisor_Row_DamageLight" text="Damage, light armour ({ARMOUR})" />
-    <string id="SmithingSuite_Advisor_Row_DamageMedium" text="Damage, medium armour ({ARMOUR})" />
-    <string id="SmithingSuite_Advisor_Row_DamageHeavy" text="Damage, heavy armour ({ARMOUR})" />
-    <string id="SmithingSuite_Advisor_Row_SaleValue" text="Sale value" />
-    <string id="SmithingSuite_Advisor_GoldAmount" text="{GOLD} gold" />
 
     <string id="SmithingSuite_Advisor_Piece_Blade" text="Blade" />
     <string id="SmithingSuite_Advisor_Piece_Guard" text="Guard" />
@@ -72,10 +63,6 @@
     <string id="SmithingSuite_Advisor_Piece_Pommel" text="Pommel" />
     <string id="SmithingSuite_Advisor_Piece_Unknown" text="Piece" />
 
-    <string id="SmithingSuite_Advisor_Mode_Thrust" text="Thrust" />
-    <string id="SmithingSuite_Advisor_Mode_Swing" text="Swing" />
-    <string id="SmithingSuite_Advisor_Context_Mounted" text="mounted" />
-    <string id="SmithingSuite_Advisor_Context_OnFoot" text="on foot" />
 
     <string id="SmithingSuite_Advisor_Msg_NothingBetter" text="Crafting advisor: nothing better found than this design." />
     <string id="SmithingSuite_Advisor_Msg_Cancelled" text="Crafting advisor: search cancelled, design unchanged." />

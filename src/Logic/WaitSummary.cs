@@ -49,15 +49,9 @@ namespace SmithingSuite.Logic
                 return;
             }
 
-            int refined = 0;
-            int smelted = 0;
-            int spent = 0;
-            foreach (RunReportEntry entry in outcome.Report.Entries)
-            {
-                refined += entry.Refined;
-                smelted += entry.Smelted;
-                spent += entry.StaminaSpent;
-            }
+            int refined = outcome.Report.TotalRefined;
+            int smelted = outcome.Report.TotalSmelted;
+            int spent = outcome.Report.TotalStaminaSpent;
 
             if (refined <= 0 && smelted <= 0)
             {

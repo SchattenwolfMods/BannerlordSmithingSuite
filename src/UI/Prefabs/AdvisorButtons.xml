@@ -8,18 +8,19 @@
 
   That box has no room left: its button cluster uses 125 of the 139 px under the part list, and Gauntlet finds clicks
   only inside the parent's area, so a button hanging out of the box would be dead. Therefore this plate continues the
-  box downwards: it shows the lowest 80 px of the box's own sprite, 50 px further down. The box ends at centre + 88
-  (offset -147, half of 470), the plate reaches from centre + 58 to centre + 138. Its first 30 px cover the box's lower
+  box downwards: it shows the lowest 96 px of the box's own sprite, 66 px further down. The box ends at centre + 88
+  (offset -147, half of 470), the plate reaches from centre + 58 to centre + 154. Its first 30 px cover the box's lower
   border, below the Undo row, so both read as one longer box.
 
   Buttons, positions and icon size are those of the vanilla cluster (Crafting.xml, "ControlButtons"): 54x40, 30x30 icons,
-  MarginBottom 35, 10 px under the Undo row.
+  10 px under the Undo row.
 
   DataSource="{WeaponDesign}" is required and not inherited: the plate sits under CraftingScreenWidget (CraftingVM), the
   advisor's properties are merged into WeaponDesignVM. No literal text: the buttons carry icons, the words are in the
-  tooltips; the only text is the bound progress of a running search, in the 35 px below the buttons.
+  tooltips; the only text is the bound progress of a running search, below the buttons. The lowest 22 px of the plate
+  are the sprite's lower rim, so the line starts above them.
 -->
-<Widget Id="SmithingSuiteAdvisorPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="80" HorizontalAlignment="Right" VerticalAlignment="Center" PositionXOffset="-660" PositionYOffset="98" IsVisible="@IsInCraftingMode" DoNotUseCustomScaleAndChildren="true">
+<Widget Id="SmithingSuiteAdvisorPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="96" HorizontalAlignment="Right" VerticalAlignment="Center" PositionXOffset="-660" PositionYOffset="106" IsVisible="@IsInCraftingMode" DoNotUseCustomScaleAndChildren="true">
   <Children>
 
     <!--Background: the vanilla sprite at its own size, cut to its lower end.-->
@@ -34,7 +35,7 @@
       <Children>
 
         <!--Suggest Best. A disabled widget gets no hover, so the always enabled wrapper carries the same tooltip.-->
-        <Widget Id="SmithingSuiteAdvisorSuggestWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="54" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="22" MarginBottom="35">
+        <Widget Id="SmithingSuiteAdvisorSuggestWrapper" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="54" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="22" MarginBottom="51">
           <Children>
             <ButtonWidget Id="SmithingSuiteAdvisorSuggestButton" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="54" SuggestedHeight="40" Brush="Crafting.Randomize.Button" IsEnabled="@AdvisorCanSuggest" Command.Click="ExecuteSuggestBest" GamepadNavigationIndex="0">
               <Children>
@@ -48,7 +49,7 @@
         </Widget>
 
         <!--On foot / mounted: the icon shows the current choice.-->
-        <ButtonWidget Id="SmithingSuiteAdvisorContextButton" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="54" SuggestedHeight="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="2" MarginBottom="35" Brush="FaceGen.Extension.Button" Command.Click="ExecuteToggleMountedContext" GamepadNavigationIndex="1">
+        <ButtonWidget Id="SmithingSuiteAdvisorContextButton" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="54" SuggestedHeight="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="2" MarginBottom="51" Brush="FaceGen.Extension.Button" Command.Click="ExecuteToggleMountedContext" GamepadNavigationIndex="1">
           <Children>
             <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="General\Mission\walk" Color="#E1AB69FF" IsHidden="@AdvisorIsMounted" />
             <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="StdAssets\ItemIcons\horse" Color="#E1AB69FF" IsVisible="@AdvisorIsMounted" />
@@ -60,10 +61,9 @@
     </Widget>
 
     <!--Progress of a running search.-->
-    <Widget Id="SmithingSuiteAdvisorProgress" DataSource="{WeaponDesign}" IsVisible="@AdvisorIsSearching" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="33" VerticalAlignment="Bottom" MarginBottom="2">
+    <Widget Id="SmithingSuiteAdvisorProgress" DataSource="{WeaponDesign}" IsVisible="@AdvisorIsSearching" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" VerticalAlignment="Bottom" MarginBottom="27">
       <Children>
-        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="16" VerticalAlignment="Top" Brush="Refinement.Amount.Text" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@AdvisorProgressLine" />
-        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="16" VerticalAlignment="Bottom" Brush="Refinement.Amount.Text" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@AdvisorBestLine" />
+        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Refinement.Amount.Text" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@AdvisorProgressLine" />
       </Children>
     </Widget>
 

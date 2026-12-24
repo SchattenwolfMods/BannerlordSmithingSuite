@@ -359,7 +359,7 @@ namespace SmithingSuite.UI.Overview
                 }
                 else
                 {
-                    SmithingBehavior.ReportHeroSummaries(_connector, outcome.Report);
+                    SmithingBehavior.ReportRunSummary(_connector, outcome.Report);
 
                     status = outcome.Refused > 0 ? OverviewTextRenderer.StatusRefused(outcome.Refused) : OverviewTextRenderer.StatusDone;
                 }

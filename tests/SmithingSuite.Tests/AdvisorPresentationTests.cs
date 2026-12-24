@@ -128,32 +128,6 @@ namespace SmithingSuite.Tests
             Assert.False(decision.IsFinal);
         }
 
-        [Fact]
-        public void The_tooltip_shows_only_what_the_screen_does_not()
-        {
-            WeaponScore score = Score();
-
-            AdvisorTooltipRow[] rows = AdvisorPresentation.TooltipRows(score).ToArray();
-
-            Assert.Equal(new[]
-            {
-                AdvisorTooltipRowKind.CombatScore, AdvisorTooltipRowKind.BestAttack, AdvisorTooltipRowKind.DamageAgainstLightArmour,
-                AdvisorTooltipRowKind.DamageAgainstMediumArmour, AdvisorTooltipRowKind.DamageAgainstHeavyArmour, AdvisorTooltipRowKind.SaleValue
-            }, rows.Select(r => r.Kind));
-            AxisReason damage = score.Axes.Single(a => a.Kind == AdvisorAxisKind.EffectiveDamage).Reason;
-            Assert.Equal(score.CombatTotal, rows[0].Value);
-            Assert.Equal(damage.Mode, rows[1].Mode);
-            Assert.Equal(new[] { 20f, 40f, 60f }, rows.Skip(2).Take(3).Select(r => r.Armour));
-            Assert.Equal(new[] { damage.EffectiveAtLight, damage.EffectiveAtMedium, damage.EffectiveAtHeavy }, rows.Skip(2).Take(3).Select(r => r.Value));
-            Assert.Equal(1200f, rows[5].Value);
-        }
-
-        [Fact]
-        public void Without_a_score_the_tooltip_has_no_rows()
-        {
-            Assert.Empty(AdvisorPresentation.TooltipRows(null));
-        }
-
         [Theory]
         [InlineData(BladeType, AdvisorPieceKind.Blade)]
         [InlineData(GuardType, AdvisorPieceKind.Guard)]

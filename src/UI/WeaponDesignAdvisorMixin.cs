@@ -100,7 +100,6 @@ namespace SmithingSuite.UI
         private static SearchCache _cache;
         private bool _advisorIsSearching;
         private string _advisorProgressLine = string.Empty;
-        private string _advisorBestLine = string.Empty;
         private bool _hasLoggedHistoryUnreadable;
 
         private bool _advisorCanSuggest = true;
@@ -152,9 +151,9 @@ namespace SmithingSuite.UI
             CampaignEvents.CraftingPartUnlockedEvent.AddNonSerializedListener(this, OnPartUnlocked);
 
             // One instance per button: the tooltip system calls the delegate at hover time, so it always shows the current state.
-            AdvisorSuggestHint = Tooltip(() => AdvisorTextRenderer.SuggestTitle, AddSuggestRows);
-            AdvisorContextHint = Tooltip(() => AdvisorTextRenderer.ContextTitle(CurrentContext()),
-                tooltip => tooltip.Add(TextRow(AdvisorTextRenderer.ContextText(CurrentContext()))));
+            AdvisorSuggestHint = Hint(() => AdvisorTextRenderer.SuggestTitle + "\n" + SuggestSentence());
+            AdvisorContextHint = Hint(() => AdvisorTextRenderer.ContextTitle(CurrentContext())
+                + "\n" + AdvisorTextRenderer.ContextText(CurrentContext()));
 
             // One-shot, unconditional (the constructor itself only ever runs once per mixin
             // instance): confirms UIExtenderEx actually constructed this mixin, distinct from the
@@ -167,7 +166,7 @@ namespace SmithingSuite.UI
             SmithingLog.Flush();
         }
 
-        /// <summary>The score of the design on screen, for the tooltip; null while there is no design to score.</summary>
+        /// <summary>The score of the design on screen; null while there is no design to score. The rig scenarios wait for it.</summary>
         public WeaponScore LastScore { get; private set; }
 
         /// <summary>What the last click led to, or null before the first. Read-only; the rig scenario compares the design against it.</summary>
@@ -262,20 +261,6 @@ namespace SmithingSuite.UI
                 if (value != _advisorProgressLine)
                 {
                     _advisorProgressLine = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        [DataSourceProperty]
-        public string AdvisorBestLine
-        {
-            get { return _advisorBestLine; }
-            set
-            {
-                if (value != _advisorBestLine)
-                {
-                    _advisorBestLine = value;
                     OnPropertyChanged();
                 }
             }
@@ -622,9 +607,7 @@ namespace SmithingSuite.UI
 
         private void ShowProgress(PendingSearch run)
         {
-            OptimizationResult best = run.Search.Result;
             AdvisorProgressLine = AdvisorTextRenderer.ProgressLine((int)(run.Search.Progress * 100f));
-            AdvisorBestLine = best.HasLegalResult ? AdvisorTextRenderer.BestLine(best.Score.CombatTotal) : string.Empty;
         }
 
         private void CancelSearch(string reason)
@@ -661,7 +644,6 @@ namespace SmithingSuite.UI
 
             AdvisorIsSearching = false;
             AdvisorProgressLine = string.Empty;
-            AdvisorBestLine = string.Empty;
         }
 
         private void Complete(PendingSearch run, OptimizationResult result, string source)
@@ -1368,53 +1350,35 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// A vanilla tooltip with a title. A failure while filling it leaves what is there: the tooltip system calls the
-        /// delegate on hover, outside every other guard of this class.
+        /// A vanilla simple hint. A failure while composing it shows none: the tooltip system calls the delegate on
+        /// hover, outside every other guard of this class.
         /// </summary>
-        private BasicTooltipViewModel Tooltip(Func<string> title, Action<List<TooltipProperty>> fill)
+        private BasicTooltipViewModel Hint(Func<string> text)
         {
             return new BasicTooltipViewModel(() =>
             {
-                var tooltip = new List<TooltipProperty>();
                 try
                 {
-                    tooltip.Add(new TooltipProperty(string.Empty, title(), 0, onlyShowWhenExtended: false, TooltipProperty.TooltipPropertyFlags.Title));
-                    fill(tooltip);
+                    return text();
                 }
                 catch (Exception ex)
                 {
                     LogFailureOnce(ex);
+                    return string.Empty;
                 }
-
-                return tooltip;
             });
         }
 
-        private static TooltipProperty TextRow(string text)
-        {
-            return new TooltipProperty(string.Empty, text, 0, onlyShowWhenExtended: false, TooltipProperty.TooltipPropertyFlags.MultiLine);
-        }
-
-        /// <summary>The numbers of the design on screen, then what a click does or why the button is off.</summary>
-        private void AddSuggestRows(List<TooltipProperty> tooltip)
+        /// <summary>What a click does, or why the button is off.</summary>
+        private string SuggestSentence()
         {
             MountedContext context = CurrentContext();
-            foreach (AdvisorTooltipRow row in AdvisorPresentation.TooltipRows(LastScore))
-            {
-                tooltip.Add(new TooltipProperty(AdvisorTextRenderer.RowName(row, context), AdvisorTextRenderer.RowValue(row), 0));
-            }
-
-            if (tooltip.Count > 1)
-            {
-                tooltip.Add(new TooltipProperty(string.Empty, string.Empty, 0, onlyShowWhenExtended: false, TooltipProperty.TooltipPropertyFlags.DefaultSeperator));
-            }
-
             WeaponDesignVM vm = ViewModel;
             DesignFingerprint live = ReadLiveDesign(ResolveCrafting(), vm == null ? 0 : vm.CurrentHeroCraftingSkill);
             SuggestDecision known = _memory.Recall(live, context);
-            tooltip.Add(TextRow(_pending != null
+            return _pending != null
                 ? AdvisorTextRenderer.Searching
-                : AdvisorTextRenderer.ActionText(known, IsHistoryReadable, live.OrderKey != null, UsageName(known.UsageId))));
+                : AdvisorTextRenderer.ActionText(known, IsHistoryReadable, live.OrderKey != null, UsageName(known.UsageId));
         }
 
         private void LogFailureOnce(Exception ex)

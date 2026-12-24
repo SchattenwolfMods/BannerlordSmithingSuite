@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SmithingSuite.Logic
 {
@@ -39,6 +40,19 @@ namespace SmithingSuite.Logic
         {
             NothingHappened = nothingHappened;
             Entries = entries;
+        }
+
+        public int TotalSmelted => Entries.Sum(entry => entry.Smelted);
+        public int TotalRefined => Entries.Sum(entry => entry.Refined);
+        public int TotalStaminaSpent => Entries.Sum(entry => entry.StaminaSpent);
+
+        /// <summary>Tells the player about the run in one line for all smiths together; nothing when nobody worked.</summary>
+        public void Announce(System.Action<string> say, System.Func<RunReport, string> render)
+        {
+            if (Entries.Count > 0)
+            {
+                say(render(this));
+            }
         }
 
         /// <summary>A copy of this report that also carries the planned/refused action counts.</summary>

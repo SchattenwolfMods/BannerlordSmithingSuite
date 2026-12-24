@@ -20,7 +20,7 @@ namespace SmithingSuite.Integration
     /// orchestration or TaleWorlds smithing logic - that lives in the connector and the
     /// engine-free planner/orchestration layer (<see cref="SmithingRun"/>); the window's view
     /// model and the town option plan and execute through it. Also holds the shared helpers the window and the
-    /// test-rig scenarios use (<see cref="CreateRunOptions"/>, <see cref="HeroSummaryMessage"/>).
+    /// test-rig scenarios use (<see cref="CreateRunOptions"/>, <see cref="RunSummaryMessage"/>).
     ///
     /// Diagnostics: every run also writes a detailed trace via <see cref="SmithingLogTrace"/> (an
     /// <see cref="ISmithingTrace"/> implementation backed by <see cref="SmithingLog"/>) so a
@@ -193,7 +193,7 @@ namespace SmithingSuite.Integration
                     return;
                 }
 
-                ReportHeroSummaries(_connector, outcome.Report, true);
+                ReportRunSummary(_connector, outcome.Report);
 
                 // Part of the plan was refused: the same line the window shows.
                 if (outcome.Refused > 0)
@@ -294,38 +294,19 @@ namespace SmithingSuite.Integration
             return shown;
         }
 
-        // One green line per smith that worked; shared by the window's run and the town option.
-        // The town option has no window to show the details, so its last line points to the overview (PRINZIPIEN 8).
-        internal static void ReportHeroSummaries(ISmithingConnector connector, RunReport report, bool pointToOverview = false)
+        // One green line for the whole run, shared by the window's run and the town option. Green full sentence is
+        // vanilla's own convention for a positive completion. Stamina comes from before/after snapshots spanning both
+        // phases (RunReport.From), not from the planned cost.
+        internal static void ReportRunSummary(ISmithingConnector connector, RunReport report)
         {
-            for (int i = 0; i < report.Entries.Count; i++)
-            {
-                string message = HeroSummaryMessage(report.Entries[i]);
-                if (pointToOverview && i == report.Entries.Count - 1)
-                {
-                    message += " " + new TextObject(
-                        "{=SmithingSuite_HeroSummaryDetails}Details: Smithy overview in the smithy.", null).ToString();
-                }
-
-                connector.Report(message, ReportTone.Positive);
-            }
+            report.Announce(message => connector.Report(message, ReportTone.Positive), RunSummaryMessage);
         }
 
-        // One green, full-sentence message PER HERO (vanilla's own convention for a positive
-        // completion - see e.g. trade/recruit outcomes), instead of one \n-packed block with a
-        // header - vanilla never builds a message that way. Stamina spent is derived from a
-        // before/after snapshot pair spanning BOTH phases, not from the planned smelt/refine cost -
-        // see RunReport.From, which computed staminaSpent for each entry the same way.
-        internal static string HeroSummaryMessage(RunReportEntry entry)
+        internal static string RunSummaryMessage(RunReport report)
         {
-            return new TextObject(
-                    "{=SmithingSuite_HeroSummary}{HERO} smelted {SMELTED} {?(SMELTED > 1)}items{?}item{\\?} and " +
-                    "refined {REFINED} {?(REFINED > 1)}items{?}item{\\?}, spending {STAMINA} stamina.",
-                    null)
-                .SetTextVariable("HERO", entry.HeroName)
-                .SetTextVariable("SMELTED", entry.Smelted)
-                .SetTextVariable("REFINED", entry.Refined)
-                .SetTextVariable("STAMINA", entry.StaminaSpent)
+            return new TextObject("{=SmithingSuite_RunSummary}Your smiths {WORK}, spending {STAMINA} stamina.", null)
+                .SetTextVariable("WORK", WaitSmithingBehavior.WorkPhrase(report.TotalRefined, report.TotalSmelted, null))
+                .SetTextVariable("STAMINA", report.TotalStaminaSpent)
                 .ToString();
         }
 

@@ -50,7 +50,6 @@ namespace SmithingSuite.Tests
 
         [Theory]
         [InlineData("BulkActionMixin.cs")]
-        [InlineData("HoldEnterController.cs")]
         public void TheSmeltQuestionNamesAnUpperBound(string file)
         {
             Assert.Contains("{=SmithingSuite_Bulk_SmeltAsk}Smelt up to {COUNT} ", Source(file));

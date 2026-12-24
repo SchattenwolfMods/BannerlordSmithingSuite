@@ -236,7 +236,7 @@ namespace SmithingSuite.UI
             }
 
             return !IsPopupOpen() && !design.IsInFinalCraftingStage && vm.IsMainActionEnabled
-                && (vm.IsInSmeltingMode || vm.IsInRefinementMode || vm.IsInCraftingMode);
+                && HoldPolicy.MayRepeat(CurrentAction());
         }
 
         /// <summary>Crafting history or one of the crafting popups is visible; a missing one counts as open.</summary>
@@ -254,8 +254,7 @@ namespace SmithingSuite.UI
         {
             Hero smith = _vm.CurrentCraftingHero == null ? null : _vm.CurrentCraftingHero.Hero;
             bool orderMode = _vm.WeaponDesign != null && _vm.WeaponDesign.IsInOrderMode;
-            object recipe = action == HoldAction.Refine ? _vm.Refinement.CurrentSelectedAction : null;
-            return new HoldContext(smith, orderMode, recipe, IsPopupOpen());
+            return new HoldContext(smith, orderMode, null, IsPopupOpen());
         }
 
         private HoldAction CurrentAction()
@@ -276,17 +275,6 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            if (action == HoldAction.Smelt && SelectedSmeltIsProtected())
-            {
-                // Slice 16 D3: a protected selection is not destroyed by repeats and nothing else is picked silently.
-                int stamina = _behavior.GetHeroCraftingStamina(_hero);
-                InformationManager.DisplayMessage(new InformationMessage(
-                    new TextObject(BulkActionMixin.NothingToSmeltText, null).ToString()));
-                ProofLog.Hold(action, _vm.Smelting.CurrentSelectedItem.Name, 0, BulkStop.Items, stamina, stamina);
-                _repeat.Stop();
-                return;
-            }
-
             if (HoldPolicy.NeedsConfirmation(action, SmithingSession.BulkSmeltConfirmed, SmithingSession.HoldCraftConfirmed))
             {
                 // D5: this hold only asks - after the release, so the release cannot answer the question (V7).
@@ -296,7 +284,7 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            IBulkStepper stepper = CreateStepper(action);
+            IBulkStepper stepper = CreateStepper();
             if (stepper == null)
             {
                 _repeat.Stop();
@@ -311,36 +299,11 @@ namespace SmithingSuite.UI
             Step();
         }
 
-        private IBulkStepper CreateStepper(HoldAction action)
+        private IBulkStepper CreateStepper()
         {
-            _craftStepper = null;
-            switch (action)
-            {
-                case HoldAction.Smelt:
-                    SmeltingItemVM selected = _vm.Smelting.CurrentSelectedItem;
-                    if (selected == null)
-                    {
-                        return null;
-                    }
-
-                    _what = selected.Name;
-                    return new BulkActionMixin.SmeltStepper(_vm, _hero, _behavior, selected.EquipmentElement.Item.StringId);
-
-                case HoldAction.Refine:
-                    RefinementActionItemVM recipe = _vm.Refinement.CurrentSelectedAction;
-                    if (recipe == null)
-                    {
-                        return null;
-                    }
-
-                    _what = BulkActionMixin.Describe(recipe.RefineFormula);
-                    return new BulkActionMixin.RefineStepper(_vm, _hero, _behavior);
-
-                default:
-                    _what = CurrentDesignName();
-                    _craftStepper = new CraftStepper(this);
-                    return _craftStepper;
-            }
+            _what = CurrentDesignName();
+            _craftStepper = new CraftStepper(this);
+            return _craftStepper;
         }
 
         private void Step()
@@ -450,20 +413,13 @@ namespace SmithingSuite.UI
                 return;
             }
 
-            if (question.Value == HoldAction.Craft)
-            {
-                AskCraft();
-            }
-            else if (question.Value == HoldAction.Smelt)
-            {
-                AskSmelt();
-            }
+            AskCraft();
         }
 
         private void AskCraft()
         {
             string text = new TextObject("{=SmithingSuite_Hold_CraftAsk}Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. " +
-                    "It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session?", null)
+                    "It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session? Then hold Enter again.", null)
                 .SetTextVariable("DESIGN", CurrentDesignName())
                 .ToString();
             string title = new TextObject("{=SmithingSuite_Hold_CraftTitle}Craft repeatedly", null).ToString();
@@ -474,62 +430,12 @@ namespace SmithingSuite.UI
                 {
                     SmithingSession.HoldCraftConfirmed = true;
                     ProofLog.Event("UI", "key", "Enter", "result", "hold craft confirmed");
-                    ShowHoldAgain();
                 },
                 () => ProofLog.Event("UI", "key", "Enter", "result", "hold craft declined")));
             ProofLog.Event("UI", "key", "Enter", "result", "hold craft confirm shown");
         }
 
-        /// <summary>The Slice 16 smelt question for "as many as possible" (same text and flag), asked by a hold.</summary>
-        private void AskSmelt()
-        {
-            SmeltingItemVM selected = _vm.IsInSmeltingMode ? _vm.Smelting.CurrentSelectedItem : null;
-            if (selected == null || BulkActionMixin.ToStack(selected).IsProtected)
-            {
-                return;
-            }
-
-            List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(BulkActionMixin.SnapshotStacks(_vm), selected.EquipmentElement.Item.StringId);
-            int reserveSteps = BulkReserve.StepsAllowed(BulkActionMixin.CharcoalStock(),
-                BulkActionMixin.SmeltCharcoalDelta(selected.EquipmentElement.Item), BulkCharcoalReserve.Current());
-            int planned = BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl, reserveSteps);
-            if (planned == 0)
-            {
-                BulkActionMixin.ShowStopMessage(BulkStop.Reserve);
-                return;
-            }
-
-            string text = new TextObject("{=SmithingSuite_Bulk_SmeltAsk}Smelt up to {COUNT} {?(COUNT > 1)}items{?}item{\\?}: {ITEMS}? Locked and protected items are skipped.", null)
-                .SetTextVariable("COUNT", planned)
-                .SetTextVariable("ITEMS", BulkSmeltSelection.Summary(eligible, planned))
-                .ToString();
-            string title = new TextObject("{=SmithingSuite_Bulk_SmeltTitle}Smelt several items", null).ToString();
-            InformationManager.ShowInquiry(new InquiryData(
-                title, text, true, true,
-                GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
-                () =>
-                {
-                    SmithingSession.BulkSmeltConfirmed = true;
-                    ProofLog.Event("UI", "key", "Enter", "result", "hold smelt confirmed", "planned", planned.ToString());
-                    ShowHoldAgain();
-                },
-                () => ProofLog.Event("UI", "key", "Enter", "result", "hold smelt declined")));
-            ProofLog.Event("UI", "key", "Enter", "result", "hold smelt confirm shown", "planned", planned.ToString());
-        }
-
-        private static void ShowHoldAgain()
-        {
-            InformationManager.DisplayMessage(new InformationMessage(
-                new TextObject("{=SmithingSuite_Hold_Again}Hold Enter again to repeat.", null).ToString()));
-        }
-
         // ----- helpers -----
-
-        private bool SelectedSmeltIsProtected()
-        {
-            SmeltingItemVM selected = _vm.Smelting.CurrentSelectedItem;
-            return selected != null && BulkActionMixin.ToStack(selected).IsProtected;
-        }
 
         /// <summary>The weapon type being crafted (vanilla names a crafted weapon "Crafted {template}").</summary>
         private static string CurrentDesignName()

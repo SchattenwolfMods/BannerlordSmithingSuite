@@ -37,8 +37,7 @@
     <string id="SmithingSuite_Bulk_StoppedReserveOre" text="Gestoppt: {RESERVE} Eisenerz bleiben erhalten (Mod-Option Erz-Reserve)." />
     <string id="SmithingSuite_Bulk_NothingToSmelt" text="Nichts einzuschmelzen: Der ausgewählte Gegenstand ist geschützt (gesperrt, in der Übersicht abgewählt, nicht im Handel erhältlich oder wertvoller als der maximale Einschmelzwert). Ein normaler Klick schmilzt ihn weiterhin ein." />
     <string id="SmithingSuite_Hold_CraftTitle" text="Wiederholt schmieden" />
-    <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben?" />
-    <string id="SmithingSuite_Hold_Again" text="Halte die Eingabetaste erneut gedrückt, um zu wiederholen." />
+    <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben? Halte danach die Eingabetaste erneut gedrückt." />
     <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
     <string id="SmithingSuite_Advisor_Action" text="Setzt den besten gefundenen Entwurf aus freigeschalteten Teilen, wenn möglich innerhalb der Fertigkeit des Schmieds. Rückgängig stellt deinen Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_ActionOrder" text="Setzt den besten gefundenen Entwurf, der diesen Auftrag erfüllt (ohne Qualitätsstufe geprüft). Rückgängig stellt deinen Entwurf wieder her." />

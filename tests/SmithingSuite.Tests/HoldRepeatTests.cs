@@ -343,6 +343,15 @@ namespace SmithingSuite.Tests
             Assert.False(repeat.SuppressesVanillaConfirm);
         }
 
+        [Theory]
+        [InlineData(HoldAction.Craft, true)]
+        [InlineData(HoldAction.Smelt, false)]
+        [InlineData(HoldAction.Refine, false)]
+        public void Only_forging_repeats_while_Enter_is_held(HoldAction action, bool repeats)
+        {
+            Assert.Equal(repeats, HoldPolicy.MayRepeat(action));
+        }
+
         [Fact]
         public void Reset_returns_to_unarmed()
         {

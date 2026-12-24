@@ -314,6 +314,9 @@ namespace SmithingSuite.Logic
 
     public static class HoldPolicy
     {
+        /// <summary>Holding Enter repeats forging only; smelting and refining stay one click (Shift / Ctrl for several).</summary>
+        public static bool MayRepeat(HoldAction action) => action == HoldAction.Craft;
+
         /// <summary>
         /// Whether a hold of <paramref name="action"/> must ask first: smelting until the Slice 16 smelt confirmation was
         /// given in this session, crafting until the hold-craft confirmation was given; refining never (nothing is destroyed,

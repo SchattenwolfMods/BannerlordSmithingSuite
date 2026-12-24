@@ -57,12 +57,10 @@ namespace SmithingSuite.Scenarios
                     yield break;
                 }
 
-                SmithingSuiteMcmSettings settings = fixture.Settings;
-                settings.WaitSmithingEnabled = true;
-                settings.WaitSmithingAlsoSmelt = false;
-                settings.WaitSmithingKeepStamina = 0;
-                settings.OreReserve = OreReserve;
-                SmithingSuiteMcmSettings.Apply();
+                SmithingSuiteConfig.WaitSmithingEnabled = true;
+                SmithingSuiteConfig.WaitSmithingAlsoSmelt = false;
+                SmithingSuiteConfig.WaitSmithingKeepStamina = 0;
+                SmithingSuiteConfig.OreReserve = OreReserve;
 
                 Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
                 if (town == null)
@@ -155,8 +153,7 @@ namespace SmithingSuite.Scenarios
                 // ---- Phase 2: negative control, feature off, same wait.
                 fixture.RefillStamina();
                 SetStock(fixture, StartOre, StartWood, StartCharcoal);
-                settings.WaitSmithingEnabled = false;
-                SmithingSuiteMcmSettings.Apply();
+                SmithingSuiteConfig.WaitSmithingEnabled = false;
                 yield return ScenarioStep.Ticks(1);
 
                 MaterialStock off0 = connector.GetMaterialStock();
@@ -194,7 +191,7 @@ namespace SmithingSuite.Scenarios
             {
                 // Idempotent: nothing happens for an owner that is not registered.
                 CampaignEvents.HourlyTickEvent.ClearListeners(hours);
-                // Restores roster, stamina of every smith and the MCM values (incl. wait settings and OreReserve through the pin).
+                // Restores roster, stamina of every smith and the settings (incl. wait values and OreReserve through the pin).
                 fixture.Restore(ctx);
                 SmithingSession.Reset();
                 TownFixture.LeaveTownNow();

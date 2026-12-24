@@ -23,18 +23,16 @@ namespace SmithingSuite.Scenarios
     /// Days(1) runs 0 to 24 in-game hours, so the scenario counts the hourly ticks itself. Start
     /// stamina 0 and a multiplier below 1 keep up to 24 hours of the expected gain below the max
     /// stamina, so the mod's clamp to max cannot mask a wrong gain; the setup checks the headroom
-    /// and <c>hours.max</c> checks the 24-hour assumption. The MCM values and every hero's stamina
-    /// are restored afterwards.
+    /// and <c>hours.max</c> checks the 24-hour assumption. The switch, the multiplier and every
+    /// hero's stamina are restored afterwards.
     /// </remarks>
     public sealed class TravelStaminaScenario : IScenario
     {
         private const int StartStamina = 0;
         private const int MaxHoursInOneDay = 24;
 
-        // Not the default 1.0. The scenario only sets it on the MCM instance and does not call
-        // Apply() before the wait, so the check also proves that TravelStaminaBehavior.OnHourlyTick
-        // bridges the MCM values itself. 0.6 x an integer never ends in .5, so the rounding mode
-        // does not matter.
+        // Not the default 1.0 (an expert value from the settings file). 0.6 x an integer never ends
+        // in .5, so the rounding mode does not matter.
         private const float Multiplier = 0.6f;
 
         private const string VanillaRateMethodName = "GetStaminaHourlyRecoveryRate";
@@ -89,7 +87,7 @@ namespace SmithingSuite.Scenarios
             }
 
             bool enabledBefore = settings.TravelStaminaEnabled;
-            float multiplierBefore = settings.TravelStaminaMultiplier;
+            float multiplierBefore = SmithingSuiteConfig.TravelStaminaMultiplier;
             var staminaBefore = heroes.ToDictionary(h => h, h => crafting.GetHeroCraftingStamina(h));
             var hourlyGain = new Dictionary<Hero, int>();
             var hours = new HourCounter(heroes);
@@ -98,9 +96,11 @@ namespace SmithingSuite.Scenarios
             ModLogTail logTail = ModLogTail.Begin();
             try
             {
-                // Only the instance; the mod's hourly tick bridges it into SmithingSuiteConfig.
+                // The switch is set on the MCM instance only and off in SmithingSuiteConfig, without Apply():
+                // the gain below also proves that TravelStaminaBehavior.OnHourlyTick bridges the MCM value.
                 settings.TravelStaminaEnabled = true;
-                settings.TravelStaminaMultiplier = Multiplier;
+                SmithingSuiteConfig.TravelStaminaEnabled = false;
+                SmithingSuiteConfig.TravelStaminaMultiplier = Multiplier;
 
                 bool setupOk = true;
                 foreach (Hero hero in heroes)
@@ -183,7 +183,7 @@ namespace SmithingSuite.Scenarios
                 }
 
                 settings.TravelStaminaEnabled = enabledBefore;
-                settings.TravelStaminaMultiplier = multiplierBefore;
+                SmithingSuiteConfig.TravelStaminaMultiplier = multiplierBefore;
                 SmithingSuiteMcmSettings.Apply();
             }
         }

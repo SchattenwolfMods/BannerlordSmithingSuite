@@ -1,12 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Text;
+using SmithingSuite.Advisor;
+using SmithingSuite.Config;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TestRig.Harness.Logic;
+using Path = System.IO.Path;
 
 namespace SmithingSuite.Scenarios
 {
@@ -14,7 +20,9 @@ namespace SmithingSuite.Scenarios
     /// Health scenario (time stopped, no Days steps): the mod's campaign behaviors are registered
     /// and its one town-menu option ("smithingsuite_auto") is present exactly once, directly after
     /// vanilla's "town_smithy"; the retired "smithingsuite_overview" and "smithingsuite_town" options are gone.
-    /// The mod registers no GameModels, so there is no model check.
+    /// The mod registers no GameModels, so there is no model check. Settings: the MCM page holds only the two
+    /// in-game switches, and expert values read from a settings file (a temp one, the player's is never written)
+    /// stay in force when the MCM values are applied.
     /// </summary>
     public sealed class HealthScenario : IScenario
     {
@@ -54,9 +62,56 @@ namespace SmithingSuite.Scenarios
                 "TravelStaminaBehavior registered", travel != null ? "ok" : "null");
 
             CheckTownMenu(ctx);
+            CheckSettings(ctx);
 
             CheckLogGrowth(ctx);
             yield break;
+        }
+
+        private static void CheckSettings(IScenarioContext ctx)
+        {
+            // The properties MCM builds its page from: those with a SettingProperty attribute other than the group.
+            string page = string.Join(", ", typeof(SmithingSuiteMcmSettings)
+                .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(p => p.GetCustomAttributes(false).Select(a => a.GetType().Name)
+                    .Any(n => n.StartsWith("SettingProperty", StringComparison.Ordinal) && n != "SettingPropertyGroupAttribute"))
+                .Select(p => p.Name)
+                .OrderBy(n => n, StringComparer.Ordinal));
+            ctx.Check("mcm.two-settings", page == "MaxSmeltValue, TravelStaminaEnabled",
+                "the mod options page holds MaxSmeltValue and TravelStaminaEnabled only", page);
+
+            FieldInfo field = typeof(UserSettings).GetField("_file", BindingFlags.Static | BindingFlags.NonPublic);
+            var loaded = field == null ? null : (UserConfigFile)field.GetValue(null);
+            ctx.Check("settings.loaded", loaded != null, "the settings file was loaded at game start", loaded != null ? "ok" : "not loaded");
+            if (loaded == null)
+            {
+                return;
+            }
+
+            string directory = Path.Combine(Path.GetTempPath(), "smithingsuite-rig-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(directory, "SchattenwolfMods"));
+                File.WriteAllText(Path.Combine(directory, "SchattenwolfMods", SmithingSuiteUserSettings.ModuleId + ".json"),
+                    "{ \"CharcoalReserve\": 37, \"AdvisorFrameBudgetMs\": 7, \"HoldEnterRepeat\": false, \"MountedReachWeight\": 2.5 }");
+                // The same two calls UserSettings.Load makes, then the MCM bridge every run uses.
+                SmithingSuiteUserSettings.Apply(UserConfigFile.Load(directory, SmithingSuiteUserSettings.ModuleId,
+                    SmithingSuiteUserSettings.Keys(text => text), null));
+                SmithingSuiteMcmSettings.Apply();
+                string actual = "CharcoalReserve " + SmithingSuiteConfig.CharcoalReserve + ", AdvisorFrameBudgetMs " + SmithingSuiteConfig.AdvisorFrameBudgetMs
+                    + ", HoldEnterRepeat " + SmithingSuiteConfig.HoldEnterRepeat + ", MountedReachWeight " + ScoreWeights.MountedReachWeight.ToString(CultureInfo.InvariantCulture);
+                ctx.Check("settings.expert-from-file",
+                    actual == "CharcoalReserve 37, AdvisorFrameBudgetMs 7, HoldEnterRepeat False, MountedReachWeight 2.5",
+                    "the file's values are in force after the MCM apply", actual);
+            }
+            finally
+            {
+                SmithingSuiteUserSettings.Apply(loaded);
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
         }
 
         private void CheckLogGrowth(IScenarioContext ctx)
@@ -166,35 +221,23 @@ namespace SmithingSuite.Scenarios
                 next ?? (fresh ? "no line after the header" : "no fresh session header"));
         }
 
-        // AC5: with the switch off a proof event appends nothing. Both the static config and the MCM instance value are set
-        // (whichever the gate reads) and restored in finally.
+        // AC5: with the switch off a proof event appends nothing. The switch is restored in finally.
         private static void CheckProofGate(IScenarioContext ctx)
         {
             bool configBefore = SmithingSuiteConfig.ProofLog;
-            SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
-            bool mcmBefore = mcm != null && mcm.ProofLog;
             long before;
             long afterOff;
             long afterOn;
             try
             {
                 SmithingSuiteConfig.ProofLog = false;
-                if (mcm != null)
-                {
-                    mcm.ProofLog = false;
-                }
 
                 before = GetLogLength();
                 ProofLog.Event("UI", "button", "rig-gate-probe", "result", "must not appear");
                 afterOff = GetLogLength();
 
                 // Control: the same call with the switch on does append, so "nothing appended" is not an unreadable log.
-                // Both switches on: the gate reads the live MCM value first, the config as fallback.
                 SmithingSuiteConfig.ProofLog = true;
-                if (mcm != null)
-                {
-                    mcm.ProofLog = true;
-                }
 
                 ProofLog.Event("UI", "button", "rig-gate-probe", "result", "control line");
                 afterOn = GetLogLength();
@@ -202,10 +245,6 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 SmithingSuiteConfig.ProofLog = configBefore;
-                if (mcm != null)
-                {
-                    mcm.ProofLog = mcmBefore;
-                }
             }
 
             ctx.Check("log.proof-gate-off", afterOff == before && afterOn > afterOff,

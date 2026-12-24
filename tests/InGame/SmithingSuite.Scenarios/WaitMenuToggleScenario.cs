@@ -5,7 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using MCM.Abstractions;
+using SmithingSuite.Config;
+using SmithingSuite.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -21,7 +22,8 @@ namespace SmithingSuite.Scenarios
     /// SM-21: the two entries of the town wait menu. Starts with smithing off and smelting stored as on, enters the real
     /// "town_wait_menus" and reads and clicks the items of the menu's own GameMenuVM, so a missing redraw fails (no
     /// condition is called from here). Checks the localized line per state, that switching smithing on leaves smelting off,
-    /// the settings and the settings file after each click (on and off), one WAIT-TOGGLE proof line per click and that the
+    /// the settings and the .ingame.json file (redirected
+    /// to a temp folder) after each click (on and off), one WAIT-TOGGLE proof line per click and that the
     /// wait keeps running. Not covered: a real mouse click, the look of the entries and the tooltip popup.
     /// </summary>
     public sealed class WaitMenuToggleScenario : IScenario
@@ -48,12 +50,14 @@ namespace SmithingSuite.Scenarios
                     yield break;
                 }
 
-                SmithingSuiteMcmSettings settings = fixture.Settings;
-                settings.WaitSmithingEnabled = false;
-                settings.WaitSmithingAlsoSmelt = true;
-                BaseSettingsProvider.Instance.SaveSettings(settings);
-                SmithingSuiteMcmSettings.Apply();
-                CheckState(ctx, "toggle.setup-file", settings, false, true);
+                SmithingSuiteConfig.WaitSmithingEnabled = false;
+                SmithingSuiteConfig.WaitSmithingAlsoSmelt = true;
+                // fixture.Sandbox sends every click below into a temp settings folder, never into the player's one.
+                string file = fixture.Sandbox.InGamePath;
+                bool stored = UserSettings.SetInGame(SmithingSuiteUserSettings.WaitSmithing, false)
+                    && UserSettings.SetInGame(SmithingSuiteUserSettings.WaitAlsoSmelt, true);
+                ctx.Check("toggle.setup-stored", stored, "both wait switches stored in " + file, stored ? "ok" : "not stored");
+                CheckState(ctx, "toggle.setup-file", file, false, true);
 
                 Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
                 if (town == null)
@@ -75,12 +79,12 @@ namespace SmithingSuite.Scenarios
                 // Smithing on: the stored smelt switch must go off.
                 Click(ctx, SmithingId);
                 yield return ScenarioStep.Ticks(2);
-                CheckState(ctx, "toggle.smithing-on", settings, true, false);
+                CheckState(ctx, "toggle.smithing-on", file, true, false);
                 CheckEntries(ctx, "toggle.smithing-on-entries", SmithingOn, SmeltOff);
 
                 Click(ctx, SmeltId);
                 yield return ScenarioStep.Ticks(2);
-                CheckState(ctx, "toggle.smelt-on", settings, true, true);
+                CheckState(ctx, "toggle.smelt-on", file, true, true);
                 CheckEntries(ctx, "toggle.smelt-on-entries", SmithingOn, SmeltOn);
                 string hint = Item(SmeltId)?.ItemHint?.HintText?.ToString();
                 ctx.Check("toggle.smelt-hint", hint == Localized(SmithingSuite.Logic.WaitMenuToggles.Tooltip(SmithingSuite.Logic.WaitToggle.AlsoSmelt)),
@@ -88,14 +92,14 @@ namespace SmithingSuite.Scenarios
 
                 Click(ctx, SmeltId);
                 yield return ScenarioStep.Ticks(2);
-                CheckState(ctx, "toggle.smelt-off", settings, true, false);
+                CheckState(ctx, "toggle.smelt-off", file, true, false);
                 CheckEntries(ctx, "toggle.smelt-off-entries", SmithingOn, SmeltOff);
 
                 Click(ctx, SmeltId);
                 yield return ScenarioStep.Ticks(2);
                 Click(ctx, SmithingId);
                 yield return ScenarioStep.Ticks(2);
-                CheckState(ctx, "toggle.smithing-off", settings, false, true);
+                CheckState(ctx, "toggle.smithing-off", file, false, true);
                 CheckEntries(ctx, "toggle.smithing-off-entries", SmithingOff, null);
 
                 GameMenu menu = Campaign.Current.CurrentMenuContext?.GameMenu;
@@ -109,13 +113,6 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 fixture.Restore(ctx);
-                // The clicks wrote the settings file, so the restored values are written back too.
-                SmithingSuiteMcmSettings restored = SmithingSuiteMcmSettings.Instance;
-                if (restored != null)
-                {
-                    BaseSettingsProvider.Instance?.SaveSettings(restored);
-                }
-
                 TownFixture.LeaveTownNow();
             }
         }
@@ -154,14 +151,13 @@ namespace SmithingSuite.Scenarios
                 + (MenuViewModel() == null ? " (no GameMenuVM)" : string.Empty));
         }
 
-        private static void CheckState(IScenarioContext ctx, string check, SmithingSuiteMcmSettings settings, bool smithing, bool smelt)
+        private static void CheckState(IScenarioContext ctx, string check, string path, bool smithing, bool smelt)
         {
-            string path = SettingsPath();
             string json = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
-            bool ok = settings.WaitSmithingEnabled == smithing && settings.WaitSmithingAlsoSmelt == smelt
+            bool ok = SmithingSuiteConfig.WaitSmithingEnabled == smithing && SmithingSuiteConfig.WaitSmithingAlsoSmelt == smelt
                 && Holds(json, "WaitSmithingEnabled", smithing) && Holds(json, "WaitSmithingAlsoSmelt", smelt);
             ctx.Check(check, ok, "setting and file: smithing " + smithing + ", smelt " + smelt,
-                "setting: smithing " + settings.WaitSmithingEnabled + ", smelt " + settings.WaitSmithingAlsoSmelt + "; file " + path);
+                "setting: smithing " + SmithingSuiteConfig.WaitSmithingEnabled + ", smelt " + SmithingSuiteConfig.WaitSmithingAlsoSmelt + "; file " + path);
         }
 
         private static bool Holds(string json, string name, bool value)
@@ -174,12 +170,6 @@ namespace SmithingSuite.Scenarios
             GameMenuItemVM item = Item(optionId);
             ctx.Check("toggle.click-" + optionId, item != null, "entry in the menu's item list", item?.Item ?? "absent");
             item?.ExecuteAction();
-        }
-
-        private static string SettingsPath()
-        {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "Mount and Blade II Bannerlord", "Configs", "ModSettings", "Global", "SmithingSuite", "SmithingSuite_v1.json");
         }
     }
 }

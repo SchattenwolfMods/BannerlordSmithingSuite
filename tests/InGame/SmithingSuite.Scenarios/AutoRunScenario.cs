@@ -20,9 +20,9 @@ namespace SmithingSuite.Scenarios
     /// screenshot of the town menu is taken BEFORE the click, then the option's consequence runs
     /// through <c>RunMenuOptionConsequence</c>. Afterwards the maul stack shrank by exactly what the
     /// preview (made right before, same state) planned to smelt, the left-out hammer stack is
-    /// untouched, and a per-smith summary message was displayed (captured from
-    /// <c>InformationManager</c>). The party leaves the town again and the session store is cleared
-    /// in the finally block.
+    /// untouched, no confirmation was asked, and exactly one summary chat line was displayed (both
+    /// captured from <c>InformationManager</c>). The party leaves the town again and the session
+    /// store is cleared in the finally block.
     /// </summary>
     public sealed class AutoRunScenario : IScenario
     {
@@ -69,6 +69,8 @@ namespace SmithingSuite.Scenarios
         {
             var fixture = new OverviewFixture();
             System.Action<InformationMessage> capture = message => _messages.Add(message.Information);
+            int inquiries = 0;
+            System.Action<InquiryData, bool, bool> onInquiry = (data, pause, prioritize) => inquiries++;
             bool subscribed = false;
             try
             {
@@ -180,6 +182,7 @@ namespace SmithingSuite.Scenarios
                 }
 
                 InformationManager.DisplayMessageInternal += capture;
+                InformationManager.OnShowInquiry += onInquiry;
                 subscribed = true;
                 // Only what the click writes counts: mark the log length right before it.
                 ModLogTail logTail = ModLogTail.Begin();
@@ -198,10 +201,23 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("auto.left-out-kept", hammerAfter == hammerBefore, "the left-out hammer stack is still in the roster, unchanged",
                     hammerBefore + " -> " + hammerAfter);
 
-                string heroName = Hero.MainHero.Name.ToString();
-                string summary = _messages.FirstOrDefault(m => m.Contains(heroName) && m.Contains("smelted"));
-                ctx.Check("auto.summary-message", summary != null, "a summary chat line for the main smith was displayed",
-                    summary ?? (_messages.Count == 0 ? "no message" : string.Join(" | ", _messages)));
+                ctx.Check("auto.no-confirmation", inquiries == 0, "the town option runs without asking", inquiries + " inquiries shown");
+
+                // One line for the whole run, written out here: no line per smith and no detail list.
+                int plannedSmelts;
+                int plannedRefines;
+                ModLogTail.ExpectedCounts(preview, out plannedSmelts, out plannedRefines);
+                string work = string.Join(" and ", new[]
+                {
+                    plannedRefines > 0 ? "refined " + plannedRefines + (plannedRefines > 1 ? " times" : " time") : null,
+                    plannedSmelts > 0 ? "smelted " + plannedSmelts + (plannedSmelts > 1 ? " weapons" : " weapon") : null
+                }.Where(part => part != null));
+                string prefix = "Your smiths " + work + ", spending ";
+                List<string> runLines = _messages.Where(m => m.Contains("smelted ") || m.Contains("refined ") || m.Contains("Details:")).ToList();
+                ctx.Check("auto.summary-message",
+                    runLines.Count == 1 && runLines[0].StartsWith(prefix) && runLines[0].EndsWith(" stamina.") && !runLines[0].Contains("Details:"),
+                    "one chat line '" + prefix + "N stamina.'",
+                    _messages.Count == 0 ? "no message" : string.Join(" | ", _messages));
 
                 foreach (ScenarioStep step in ctx.Screenshot("auto-run"))
                 {
@@ -213,6 +229,7 @@ namespace SmithingSuite.Scenarios
                 if (subscribed)
                 {
                     InformationManager.DisplayMessageInternal -= capture;
+                    InformationManager.OnShowInquiry -= onInquiry;
                 }
 
                 SmithingSession.Reset();

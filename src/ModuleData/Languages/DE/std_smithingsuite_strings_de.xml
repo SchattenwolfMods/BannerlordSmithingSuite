@@ -127,6 +127,8 @@
     <string id="SmithingSuite_Overview_StatusDone" text="Plan ausgeführt. Das Fenster zeigt, was übrig ist." />
     <string id="SmithingSuite_Overview_StatusFailed" text="Das Schmieden wurde unterbrochen." />
     <string id="SmithingSuite_Overview_StatusRefused" text="Plan ausgeführt, aber das Spiel hat {COUNT} geplante {?(COUNT &gt; 1)}Aktionen{?}Aktion{\?} abgelehnt. Prüfe die Inventarsperren." />
+    <string id="SmithingSuite_Overview_ConfirmTitle" text="Jetzt einschmelzen und veredeln" />
+    <string id="SmithingSuite_Overview_ConfirmText" text="{SMELTS} {?(SMELTS &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen und {REFINES}-mal veredeln? Einschmelzen kann nicht rückgängig gemacht werden." />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Veredeln (Details nicht verfügbar)" />
     <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nichts zu tun: In deiner Gruppe ist kein Schmied." />
     <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nichts einzuschmelzen: In deinem Inventar liegt keine Waffe, die eingeschmolzen werden kann." />

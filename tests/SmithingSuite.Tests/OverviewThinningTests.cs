@@ -75,12 +75,6 @@ namespace SmithingSuite.Tests
             Assert.True(used <= Number(sidebar, "SuggestedHeight"), "the sidebar's panels need " + used);
         }
 
-        [Fact]
-        public void The_run_button_runs_the_shown_plan_without_a_question()
-        {
-            Assert.DoesNotContain("ShowInquiry", Source("UI", "Overview", "SmithyOverviewVM.cs"));
-        }
-
         [Theory]
         [InlineData(null, "why", false, "why")]
         [InlineData("", "why", true, "why")]
@@ -148,8 +142,6 @@ namespace SmithingSuite.Tests
         [Theory]
         [InlineData("Replan")]
         [InlineData("ReplanHint")]
-        [InlineData("ConfirmTitle")]
-        [InlineData("ConfirmText")]
         [InlineData("PlanStamina")]
         [InlineData("PlanStaminaHint")]
         [InlineData("Cost")]

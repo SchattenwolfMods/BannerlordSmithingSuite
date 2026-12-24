@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
+using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 
@@ -321,7 +322,10 @@ namespace SmithingSuite.UI.Overview
             ProofLog.Event("SLIDER", "share", oldShare + "->" + _smeltSharePercent, "saved", saved ? "yes" : "no");
         }
 
-        /// <summary>Replays the shown plan at once. Stale -> new plan, nothing executed; success -> lines per hero, plan rebuilt in place.</summary>
+        /// <summary>
+        /// Asks for confirmation (smelting cannot be undone, PRINZIPIEN section 4), then replays the
+        /// shown plan. The stale check happens at execution, not here.
+        /// </summary>
         public void ExecuteRun()
         {
             if (_preview == null || _presentation == null || !CanExecute)
@@ -339,7 +343,34 @@ namespace SmithingSuite.UI.Overview
                 refines += smith.Actions.Count - smithSmelts;
             }
 
-            ProofLog.Event("UI", "button", "ExecuteButton", "result", "run started", "smelts", smelts.ToString(), "refines", refines.ToString());
+            InformationManager.ShowInquiry(new InquiryData(
+                OverviewTextRenderer.ConfirmTitle,
+                OverviewTextRenderer.ConfirmText(smelts, refines),
+                true, true,
+                GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
+                ConfirmedByPlayer, DeclinedByPlayer));
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirm shown", "smelts", smelts.ToString(), "refines", refines.ToString());
+        }
+
+        private void ConfirmedByPlayer()
+        {
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirmation answered yes");
+            RunConfirmed();
+        }
+
+        private static void DeclinedByPlayer()
+        {
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirmation answered no");
+        }
+
+        /// <summary>Replays the shown plan (what the confirmation's "Yes" calls). Stale -> new plan, nothing executed; success -> one summary line, plan rebuilt in place.</summary>
+        // Public as a test seam for the rig; it skips the confirmation dialog.
+        public void RunConfirmed()
+        {
+            if (_preview == null || !CanExecute)
+            {
+                return;
+            }
 
             string status = string.Empty;
             RunOutcome outcome = null;

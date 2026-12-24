@@ -145,6 +145,8 @@
     <string id="SmithingSuite_Overview_StatusDone" text="Plan executed. The window shows what is left." />
     <string id="SmithingSuite_Overview_StatusFailed" text="Smithing was interrupted." />
     <string id="SmithingSuite_Overview_StatusRefused" text="Plan executed, but the game refused {COUNT} planned {?(COUNT &gt; 1)}actions{?}action{\?}. Check the inventory locks." />
+    <string id="SmithingSuite_Overview_ConfirmTitle" text="Smelt and refine now" />
+    <string id="SmithingSuite_Overview_ConfirmText" text="Smelt {SMELTS} {?(SMELTS &gt; 1)}items{?}item{\?} and refine {REFINES} {?(REFINES &gt; 1)}times{?}time{\?}? Smelting cannot be undone." />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Refine (details unavailable)" />
     <string id="SmithingSuite_Overview_Gap_NoSmith" text="Nothing to do: there is no smith in your party." />
     <string id="SmithingSuite_Overview_Gap_NoWeapon" text="Nothing to smelt: no weapon that can be smelted is in your inventory." />

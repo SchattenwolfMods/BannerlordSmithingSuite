@@ -367,5 +367,15 @@ namespace SmithingSuite.UI.Overview
                 .SetTextVariable("COUNT", count)
                 .ToString();
         }
+
+        public static string ConfirmTitle { get { return Localized("{=SmithingSuite_Overview_ConfirmTitle}Smelt and refine now"); } }
+
+        public static string ConfirmText(int smelts, int refines)
+        {
+            return new TextObject("{=SmithingSuite_Overview_ConfirmText}Smelt {SMELTS} {?(SMELTS > 1)}items{?}item{\\?} and refine {REFINES} {?(REFINES > 1)}times{?}time{\\?}? Smelting cannot be undone.", null)
+                .SetTextVariable("SMELTS", smelts)
+                .SetTextVariable("REFINES", refines)
+                .ToString();
+        }
     }
 }

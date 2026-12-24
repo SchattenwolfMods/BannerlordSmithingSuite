@@ -338,7 +338,7 @@ namespace SmithingSuite.Integration
         public static SmithingRunOptions CreateRunOptions()
         {
             return new SmithingRunOptions(
-                SmithingSuiteConfig.SmeltStaminaSharePercent,
+                SmithingSuiteConfig.EffectiveSmeltSharePercent,
                 CreateGuardRules(),
                 new RefinePolicy(
                     SmithingSuiteConfig.RefineBalanced ? RefineGoal.Balanced : RefineGoal.HighestTier,

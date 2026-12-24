@@ -324,7 +324,7 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("reserve.setup-delta", hasOutput && charcoalDelta < 0, "smelting " + weapon.StringId + " consumes charcoal", charcoalDelta.ToString());
                 if (charcoalDelta < 0)
                 {
-                    fixture.Settings.CharcoalReserve = ReserveSetting;
+                    SmithingSuiteConfig.CharcoalReserve = ReserveSetting;
                     SmithingSuiteMcmSettings.Apply();
                     int target = ReserveSetting - charcoalDelta; // exactly one smelt fits above the reserve
                     int current = SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal);
@@ -444,7 +444,7 @@ namespace SmithingSuite.Scenarios
 
             public bool SaidNothingToSmelt()
             {
-                return Messages.Any(m => m.Contains("Nothing to smelt") && m.Contains("at or above Max Smelt Value"));
+                return Messages.Any(m => m.Contains("Nothing to smelt") && m.Contains("worth more than Max Smelt Value"));
             }
 
             public bool SaidReserve(int reserve)

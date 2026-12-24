@@ -191,8 +191,8 @@ namespace SmithingSuite.Scenarios
         // 3 + one batch in the roster, Ctrl must do exactly 1 step, leave exactly 3 Hardwood and log stop=reservewood.
         private static IEnumerable<ScenarioStep> HardwoodReservePart(IScenarioContext ctx, OverviewFixture fixture, CraftingRef crafting, ItemObject hardwood, int perBatch, ModLogTail logTail)
         {
-            fixture.Settings.CharcoalReserve = 0;
-            fixture.Settings.HardwoodReserve = HardwoodReserveSetting;
+            SmithingSuiteConfig.CharcoalReserve = 0;
+            SmithingSuiteConfig.HardwoodReserve = HardwoodReserveSetting;
             SmithingSuiteMcmSettings.Apply();
             foreach (ScenarioStep step in Stock(ctx, fixture, crafting, hardwood, perBatch, 1, HardwoodReserveSetting))
             {
@@ -264,7 +264,7 @@ namespace SmithingSuite.Scenarios
                 }
             }
 
-            fixture.Settings.CharcoalReserve = ReserveSetting;
+            SmithingSuiteConfig.CharcoalReserve = ReserveSetting;
             SmithingSuiteMcmSettings.Apply();
             fixture.RefillStamina();
             crafting.Vm.ExecuteSwitchToSmelting();

@@ -88,17 +88,17 @@ namespace SmithingSuite.Scenarios
                 }
 
                 settings = fixture.Settings;
-                balancedBefore = settings.RefineBalanced;
-                targetBefore = settings.TargetBarsPerTier;
-                reserveBefore = settings.CharcoalReserve;
-                curveBefore = settings.TierCurvePercent;
-                woodReserveBefore = settings.HardwoodReserve;
+                balancedBefore = SmithingSuiteConfig.RefineBalanced;
+                targetBefore = SmithingSuiteConfig.TargetBarsPerTier;
+                reserveBefore = SmithingSuiteConfig.CharcoalReserve;
+                curveBefore = SmithingSuiteConfig.TierCurvePercent;
+                woodReserveBefore = SmithingSuiteConfig.HardwoodReserve;
                 changedSettings = true;
-                settings.RefineBalanced = true;
-                settings.TargetBarsPerTier = Target;
-                settings.CharcoalReserve = Reserve;
-                settings.TierCurvePercent = Curve;
-                settings.HardwoodReserve = WoodReserve;
+                SmithingSuiteConfig.RefineBalanced = true;
+                SmithingSuiteConfig.TargetBarsPerTier = Target;
+                SmithingSuiteConfig.CharcoalReserve = Reserve;
+                SmithingSuiteConfig.TierCurvePercent = Curve;
+                SmithingSuiteConfig.HardwoodReserve = WoodReserve;
                 SmithingSuiteMcmSettings.Apply();
 
                 Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
@@ -262,11 +262,11 @@ namespace SmithingSuite.Scenarios
                 {
                     SmeltScenarioSupport.RestoreStep(ctx, "balanced-mcm", () =>
                     {
-                        settings.RefineBalanced = balancedBefore;
-                        settings.TargetBarsPerTier = targetBefore;
-                        settings.CharcoalReserve = reserveBefore;
-                        settings.TierCurvePercent = curveBefore;
-                        settings.HardwoodReserve = woodReserveBefore;
+                        SmithingSuiteConfig.RefineBalanced = balancedBefore;
+                        SmithingSuiteConfig.TargetBarsPerTier = targetBefore;
+                        SmithingSuiteConfig.CharcoalReserve = reserveBefore;
+                        SmithingSuiteConfig.TierCurvePercent = curveBefore;
+                        SmithingSuiteConfig.HardwoodReserve = woodReserveBefore;
                         SmithingSuiteMcmSettings.Apply();
                     });
                 }

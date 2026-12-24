@@ -127,9 +127,9 @@ namespace SmithingSuite.Scenarios
             ItemObject charcoal = smithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
             ItemObject wood = smithingModel.GetCraftingMaterialItem(CraftingMaterials.Wood);
 
-            int shareBefore = settings.SmeltStaminaSharePercent;
+            int shareBefore = SmithingSuiteConfig.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
-            var refinePin = new RefinePolicyPin(settings);
+            var refinePin = new RefinePolicyPin();
             var stamina = new SoloSmithStamina(crafting, smiths);
             var stash = new SmithingInputStash(roster, SmeltScenarioSupport.GetCraftingMaterials(smithingModel));
             try
@@ -141,7 +141,7 @@ namespace SmithingSuite.Scenarios
                     yield break;
                 }
 
-                settings.SmeltStaminaSharePercent = SmeltSharePercent;
+                SmithingSuiteConfig.SmeltStaminaSharePercent = SmeltSharePercent;
                 settings.MaxSmeltValue = 0;
                 refinePin.Pin();
                 SmithingSuiteMcmSettings.Apply();
@@ -243,7 +243,7 @@ namespace SmithingSuite.Scenarios
                 SmeltScenarioSupport.RestoreStep(ctx, "stamina", stamina.Restore);
                 SmeltScenarioSupport.RestoreStep(ctx, "mcm", () =>
                 {
-                    settings.SmeltStaminaSharePercent = shareBefore;
+                    SmithingSuiteConfig.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
                     refinePin.Restore();
                     SmithingSuiteMcmSettings.Apply();

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using Helpers;
+using SmithingSuite.Config;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem;
@@ -12,6 +15,7 @@ using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.Core;
 using TaleWorlds.ObjectSystem;
 using TestRig.Harness.Logic;
+using Path = System.IO.Path;
 
 namespace SmithingSuite.Scenarios
 {
@@ -203,57 +207,104 @@ namespace SmithingSuite.Scenarios
 
     /// <summary>
     /// Pins the refine settings of Slices 15 and 19 (Balanced Refining, Charcoal Reserve, Tier Curve, Hardwood Reserve)
-    /// to the behaviour before them (highest tier first, reserve 0, no curve, no Hardwood reserve), so a scenario written for that behaviour keeps testing exactly what it
-    /// tested. <see cref="Pin"/> when setting up (before the settings are applied), <see cref="Restore"/> in the
-    /// restore path; restoring an unpinned pin just writes the starting values back.
+    /// to the behaviour before them (highest tier first, reserve 0, no curve, no Hardwood reserve), so a scenario written
+    /// for that behaviour keeps testing exactly what it tested; smith-while-waiting is off and smelting not paused.
+    /// These values live in the settings file, so they are set on <see cref="SmithingSuiteConfig"/> only (MCM does not
+    /// hold them any more) and nothing is written to disk. <see cref="Pin"/> when setting up, <see cref="Restore"/> in
+    /// the restore path; restoring an unpinned pin just writes the starting values back.
     /// </summary>
     internal sealed class RefinePolicyPin
     {
-        private readonly SmithingSuiteMcmSettings _settings;
-        private readonly bool _balancedBefore;
-        private readonly int _reserveBefore;
-        private readonly int _curveBefore;
-        private readonly int _hardwoodBefore;
-        private readonly int _oreBefore;
-        private readonly bool _waitEnabledBefore;
-        private readonly bool _waitSmeltBefore;
-        private readonly int _waitKeepBefore;
-
-        public RefinePolicyPin(SmithingSuiteMcmSettings settings)
-        {
-            _settings = settings;
-            _balancedBefore = settings.RefineBalanced;
-            _reserveBefore = settings.CharcoalReserve;
-            _curveBefore = settings.TierCurvePercent;
-            _hardwoodBefore = settings.HardwoodReserve;
-            _oreBefore = settings.OreReserve;
-            _waitEnabledBefore = settings.WaitSmithingEnabled;
-            _waitSmeltBefore = settings.WaitSmithingAlsoSmelt;
-            _waitKeepBefore = settings.WaitSmithingKeepStamina;
-        }
+        private readonly bool _balancedBefore = SmithingSuiteConfig.RefineBalanced;
+        private readonly int _reserveBefore = SmithingSuiteConfig.CharcoalReserve;
+        private readonly int _curveBefore = SmithingSuiteConfig.TierCurvePercent;
+        private readonly int _hardwoodBefore = SmithingSuiteConfig.HardwoodReserve;
+        private readonly int _oreBefore = SmithingSuiteConfig.OreReserve;
+        private readonly bool _waitEnabledBefore = SmithingSuiteConfig.WaitSmithingEnabled;
+        private readonly bool _waitSmeltBefore = SmithingSuiteConfig.WaitSmithingAlsoSmelt;
+        private readonly int _waitKeepBefore = SmithingSuiteConfig.WaitSmithingKeepStamina;
+        private readonly bool _pausedBefore = SmithingSuiteConfig.SmeltingPaused;
 
         public void Pin()
         {
-            _settings.RefineBalanced = false;
-            _settings.CharcoalReserve = 0;
-            _settings.TierCurvePercent = 100;
-            _settings.HardwoodReserve = 0;
-            _settings.OreReserve = 0;
-            _settings.WaitSmithingEnabled = false;
-            _settings.WaitSmithingAlsoSmelt = false;
-            _settings.WaitSmithingKeepStamina = 0;
+            SmithingSuiteConfig.RefineBalanced = false;
+            SmithingSuiteConfig.CharcoalReserve = 0;
+            SmithingSuiteConfig.TierCurvePercent = 100;
+            SmithingSuiteConfig.HardwoodReserve = 0;
+            SmithingSuiteConfig.OreReserve = 0;
+            SmithingSuiteConfig.WaitSmithingEnabled = false;
+            SmithingSuiteConfig.WaitSmithingAlsoSmelt = false;
+            SmithingSuiteConfig.WaitSmithingKeepStamina = 0;
+            SmithingSuiteConfig.SmeltingPaused = false;
         }
 
         public void Restore()
         {
-            _settings.RefineBalanced = _balancedBefore;
-            _settings.CharcoalReserve = _reserveBefore;
-            _settings.TierCurvePercent = _curveBefore;
-            _settings.HardwoodReserve = _hardwoodBefore;
-            _settings.OreReserve = _oreBefore;
-            _settings.WaitSmithingEnabled = _waitEnabledBefore;
-            _settings.WaitSmithingAlsoSmelt = _waitSmeltBefore;
-            _settings.WaitSmithingKeepStamina = _waitKeepBefore;
+            SmithingSuiteConfig.RefineBalanced = _balancedBefore;
+            SmithingSuiteConfig.CharcoalReserve = _reserveBefore;
+            SmithingSuiteConfig.TierCurvePercent = _curveBefore;
+            SmithingSuiteConfig.HardwoodReserve = _hardwoodBefore;
+            SmithingSuiteConfig.OreReserve = _oreBefore;
+            SmithingSuiteConfig.WaitSmithingEnabled = _waitEnabledBefore;
+            SmithingSuiteConfig.WaitSmithingAlsoSmelt = _waitSmeltBefore;
+            SmithingSuiteConfig.WaitSmithingKeepStamina = _waitKeepBefore;
+            SmithingSuiteConfig.SmeltingPaused = _pausedBefore;
+        }
+    }
+
+    /// <summary>
+    /// Keeps a scenario's in-game changes (slider, wait menu entries) out of the player's settings file: while active,
+    /// <see cref="UserSettings.SetInGame"/> writes into a fresh temp folder. The mod has no public switch for this, so
+    /// the loaded file behind <see cref="UserSettings"/> is swapped by reflection and put back by <see cref="Restore"/>.
+    /// A scenario must not click anything that stores a setting unless <see cref="Active"/> is true.
+    /// </summary>
+    internal sealed class SettingsFileSandbox
+    {
+        private static readonly FieldInfo FileField = typeof(UserSettings).GetField("_file", BindingFlags.NonPublic | BindingFlags.Static);
+
+        private readonly string _directory;
+        private readonly object _before;
+
+        private SettingsFileSandbox(string directory, object before)
+        {
+            _directory = directory;
+            _before = before;
+            Active = true;
+        }
+
+        public bool Active { get; private set; }
+
+        /// <summary>The file in the temp folder that takes the values stored in game.</summary>
+        public string InGamePath => Path.Combine(_directory, "SchattenwolfMods", SmithingSuiteUserSettings.ModuleId + ".ingame.json");
+
+        /// <summary>Null when the field is gone: then nothing that stores a setting may be clicked.</summary>
+        public static SettingsFileSandbox Start(IScenarioContext ctx)
+        {
+            ctx.Check("setup.settings-sandbox", FileField != null, "UserSettings._file found", FileField != null ? "ok" : "missing");
+            if (FileField == null)
+            {
+                return null;
+            }
+
+            string directory = Path.Combine(Path.GetTempPath(), "smithingsuite-rig-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            UserConfigFile file = UserConfigFile.Load(directory, SmithingSuiteUserSettings.ModuleId,
+                SmithingSuiteUserSettings.Keys(text => text), null);
+            var sandbox = new SettingsFileSandbox(directory, FileField.GetValue(null));
+            FileField.SetValue(null, file);
+            return sandbox;
+        }
+
+        public void Restore()
+        {
+            if (!Active)
+            {
+                return;
+            }
+
+            FileField.SetValue(null, _before);
+            Active = false;
+            Directory.Delete(_directory, true);
         }
     }
 

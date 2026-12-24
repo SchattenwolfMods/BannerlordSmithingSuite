@@ -136,13 +136,14 @@ namespace SmithingSuite.Scenarios
             string valuableKey = SmeltScenarioSupport.LockKey(valuable, null);
             string ordinaryKey = SmeltScenarioSupport.LockKey(ordinary, null);
 
-            int shareBefore = settings.SmeltStaminaSharePercent;
+            int shareBefore = SmithingSuiteConfig.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
-            var refinePin = new RefinePolicyPin(settings);
+            var refinePin = new RefinePolicyPin();
             List<string> locksBefore = viewData.GetInventoryLocks()?.ToList() ?? new List<string>();
             bool craftedFlagSet = false;
             var stamina = new SoloSmithStamina(crafting, smiths);
             var stash = new SmithingInputStash(roster, SmeltScenarioSupport.GetCraftingMaterials(smithingModel));
+            bool verboseBefore = SmithingSuiteConfig.VerboseLogging;
             try
             {
                 ctx.Log("stashed " + stash.StashedCount + " smeltable weapons and crafting materials");
@@ -162,7 +163,7 @@ namespace SmithingSuite.Scenarios
 
                 viewData.SetInventoryLocks(locksBefore.Concat(new[] { lockedKey }).ToList());
 
-                settings.SmeltStaminaSharePercent = SmeltSharePercent;
+                SmithingSuiteConfig.SmeltStaminaSharePercent = SmeltSharePercent;
                 int limit = valuable.Value - 1;
                 settings.MaxSmeltValue = limit;
                 refinePin.Pin();
@@ -207,7 +208,15 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("boundary.nothing-smelted", weaponsBefore == OrdinaryCount + 4, (OrdinaryCount + 4).ToString(), weaponsBefore.ToString());
 
                 // --- the run ---------------------------------------------------------------
+                // Verbose, so the mod's own log names every candidate with the reason that keeps it.
+                SmithingSuiteConfig.VerboseLogging = true;
+                ModLogTail logTail = ModLogTail.Begin();
                 RunReport report = SmeltScenarioSupport.Run(new SmithingConnector(), null);
+                string log = logTail.Read();
+                string keptLine = valuable.Name + " x1 [BLOCKED: " + SmeltBlockReason.AboveValueLimit + "]";
+                ctx.Check("log.above-limit-kept", log.Contains(keptLine), "the log holds '" + keptLine + "'", BlockedLines(log));
+                string countLine = "Blocked stacks: 2 of 5 (value limit " + limit + ")";
+                ctx.Check("log.only-two-blocked", log.Contains(countLine), "the log holds '" + countLine + "'", BlockedLines(log));
                 int smelted = SmeltScenarioSupport.SumSmelted(report);
                 foreach (RunReportEntry entry in report.Entries)
                 {
@@ -237,7 +246,8 @@ namespace SmithingSuite.Scenarios
                 SmeltScenarioSupport.RestoreStep(ctx, "stamina", stamina.Restore);
                 SmeltScenarioSupport.RestoreStep(ctx, "mcm", () =>
                 {
-                    settings.SmeltStaminaSharePercent = shareBefore;
+                    SmithingSuiteConfig.VerboseLogging = verboseBefore;
+                    SmithingSuiteConfig.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
                     refinePin.Restore();
                     SmithingSuiteMcmSettings.Apply();
@@ -245,6 +255,12 @@ namespace SmithingSuite.Scenarios
             }
 
             ctx.Check("restore.player-made-flag", !crafted.IsCraftedByPlayer, "False", crafted.IsCraftedByPlayer.ToString());
+        }
+
+        private static string BlockedLines(string log)
+        {
+            string[] lines = log.Split('\n').Where(line => line.Contains("BLOCKED") || line.Contains("Blocked stacks")).Take(6).ToArray();
+            return lines.Length == 0 ? "no candidate lines appended" : string.Join(" | ", lines.Select(line => line.Trim()));
         }
 
         private static void CheckReason(IScenarioContext ctx, IReadOnlyList<SmeltCandidate> candidates, SmeltGuardRules rules,

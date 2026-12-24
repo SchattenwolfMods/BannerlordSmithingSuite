@@ -57,9 +57,9 @@ namespace SmithingSuite.Scenarios
                 }
 
                 settings = fixture.Settings;
-                reserveBefore = settings.CharcoalReserve;
+                reserveBefore = SmithingSuiteConfig.CharcoalReserve;
                 changedSettings = true;
-                settings.CharcoalReserve = Reserve;
+                SmithingSuiteConfig.CharcoalReserve = Reserve;
                 SmithingSuiteMcmSettings.Apply();
 
                 Settlement town = TownFixture.FindTown(TownFixture.IsAtPeaceWithPlayer);
@@ -269,7 +269,7 @@ namespace SmithingSuite.Scenarios
                 {
                     SmeltScenarioSupport.RestoreStep(ctx, "design-mcm", () =>
                     {
-                        settings.CharcoalReserve = reserveBefore;
+                        SmithingSuiteConfig.CharcoalReserve = reserveBefore;
                         SmithingSuiteMcmSettings.Apply();
                     });
                 }

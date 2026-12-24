@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using MCM.Abstractions;
 using SmithingSuite.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -41,6 +40,9 @@ namespace SmithingSuite.Scenarios
         private bool _applied;
         private RefinePolicyPin _refinePin;
 
+        /// <summary>Takes what the window stores (the smelt-share slider) instead of the player's settings file.</summary>
+        public SettingsFileSandbox Sandbox { get; private set; }
+
         /// <summary>Checks the preconditions and stashes the roster. False = a check failed, the caller must yield break (after Restore).</summary>
         public bool Begin(IScenarioContext ctx)
         {
@@ -73,8 +75,14 @@ namespace SmithingSuite.Scenarios
                 return false;
             }
 
+            Sandbox = SettingsFileSandbox.Start(ctx);
+            if (Sandbox == null)
+            {
+                return false;
+            }
+
             Roster = MobileParty.MainParty.ItemRoster;
-            _shareBefore = Settings.SmeltStaminaSharePercent;
+            _shareBefore = SmithingSuiteConfig.SmeltStaminaSharePercent;
             _maxValueBefore = Settings.MaxSmeltValue;
             _stamina = new SoloSmithStamina(Crafting, SmeltScenarioSupport.GetSmiths());
             Stash = new SmithingInputStash(Roster, SmeltScenarioSupport.GetCraftingMaterials(SmithingModel));
@@ -86,10 +94,10 @@ namespace SmithingSuite.Scenarios
             }
 
             _stamina.Apply(Hero);
-            Settings.SmeltStaminaSharePercent = SmeltSharePercent;
+            SmithingSuiteConfig.SmeltStaminaSharePercent = SmeltSharePercent;
             Settings.MaxSmeltValue = 0;
             // Slice 15: the scenarios using this fixture were written for highest-tier refining without a reserve.
-            _refinePin = new RefinePolicyPin(Settings);
+            _refinePin = new RefinePolicyPin();
             _refinePin.Pin();
             SmithingSuiteMcmSettings.Apply();
             _applied = true;
@@ -145,21 +153,19 @@ namespace SmithingSuite.Scenarios
                 SmeltScenarioSupport.RestoreStep(ctx, "stamina", _stamina.Restore);
             }
 
+            if (Sandbox != null)
+            {
+                SmeltScenarioSupport.RestoreStep(ctx, "settings-file", Sandbox.Restore);
+            }
+
             if (_applied)
             {
                 SmeltScenarioSupport.RestoreStep(ctx, "mcm", () =>
                 {
-                    // The window's slider saves the MCM page when it closes with a moved value: if the share differs from the one
-                    // the scenario started with, the saved file is stale too, so it is written again with the starting value.
-                    bool shareDiffers = Settings.SmeltStaminaSharePercent != _shareBefore;
-                    Settings.SmeltStaminaSharePercent = _shareBefore;
+                    SmithingSuiteConfig.SmeltStaminaSharePercent = _shareBefore;
                     Settings.MaxSmeltValue = _maxValueBefore;
                     _refinePin.Restore();
                     SmithingSuiteMcmSettings.Apply();
-                    if (shareDiffers)
-                    {
-                        BaseSettingsProvider.Instance?.SaveSettings(Settings);
-                    }
                 });
             }
         }

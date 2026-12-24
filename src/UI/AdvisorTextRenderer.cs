@@ -110,20 +110,17 @@ namespace SmithingSuite.UI
                     text.SetTextVariable("SKILL", decision.Skill.ToString());
                     return text.ToString();
                 case SuggestOutcome.NothingBetter:
-                    return Localized("{=SmithingSuite_Advisor_Msg_NothingBetter}Crafting advisor: nothing better found "
-                        + "than this design.");
+                    return NoBetter(Localized("{=SmithingSuite_Advisor_Reason_Best}this one is the best found"));
                 case SuggestOutcome.NoOrderMatch:
-                    return Localized("{=SmithingSuite_Advisor_Msg_NoOrderMatch}Crafting advisor: no design found that "
-                        + "fills this order.");
+                    return NoBetter(Localized("{=SmithingSuite_Advisor_Reason_Order}none found fills this order"));
                 case SuggestOutcome.NothingBuildable:
                 case SuggestOutcome.NoUnlockedParts:
-                    return Localized("{=SmithingSuite_Advisor_Msg_NoDesign}Crafting advisor: no design found from your "
-                        + "unlocked parts.");
+                    return NoBetter(Localized("{=SmithingSuite_Advisor_Reason_Parts}your unlocked parts give none"));
                 case SuggestOutcome.NoPartsForUsage:
-                    text = new TextObject("{=SmithingSuite_Advisor_Msg_NoPartForUsage}Crafting advisor: an unlocked part is "
-                        + "missing for {USAGE}.", null);
+                    text = new TextObject("{=SmithingSuite_Advisor_Reason_Usage}an unlocked part is missing for {USAGE}",
+                        null);
                     text.SetTextVariable("USAGE", usageName);
-                    return text.ToString();
+                    return NoBetter(text.ToString());
                 case SuggestOutcome.SearchFailed:
                     return SearchFailed;
                 default:
@@ -131,22 +128,17 @@ namespace SmithingSuite.UI
             }
         }
 
-        public static string AllWeightsZero
+        private static string NoBetter(string reason)
         {
-            get { return Localized("{=SmithingSuite_Advisor_Msg_WeightsZero}Crafting advisor: all score weights are 0. "
-                        + "Raise one in the mod options."); }
+            var text = new TextObject("{=SmithingSuite_Advisor_Msg_NoBetter}No better design: {REASON}", null);
+            text.SetTextVariable("REASON", reason);
+            return text.ToString();
         }
 
         public static string SearchFailed
         {
             get { return Localized("{=SmithingSuite_Advisor_Msg_SearchFailed}Crafting advisor: search failed, design "
                         + "unchanged. See smithingsuite.log."); }
-        }
-
-        public static string Cancelled
-        {
-            get { return Localized("{=SmithingSuite_Advisor_Msg_Cancelled}Crafting advisor: search cancelled, design "
-                        + "unchanged."); }
         }
 
         // ---- Running search: tooltip and the line under the buttons -------------------------

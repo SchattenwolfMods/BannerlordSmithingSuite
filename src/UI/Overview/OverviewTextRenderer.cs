@@ -359,15 +359,6 @@ namespace SmithingSuite.UI.Overview
 
         public static string StatusStale { get { return Localized("{=SmithingSuite_Overview_StatusStale}The situation changed - review the new plan"); } }
         public static string StatusDone { get { return Localized("{=SmithingSuite_Overview_StatusDone}Plan executed. The window shows what is left."); } }
-        public static string StatusFailed { get { return Localized("{=SmithingSuite_Overview_StatusFailed}Smithing was interrupted."); } }
-
-        public static string StatusRefused(int count)
-        {
-            return new TextObject("{=SmithingSuite_Overview_StatusRefused}Plan executed, but the game refused {COUNT} planned {?(COUNT > 1)}actions{?}action{\\?}. Check the inventory locks.", null)
-                .SetTextVariable("COUNT", count)
-                .ToString();
-        }
-
         public static string ConfirmTitle { get { return Localized("{=SmithingSuite_Overview_ConfirmTitle}Smelt and refine now"); } }
 
         public static string ConfirmText(int smelts, int refines)

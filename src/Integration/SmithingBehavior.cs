@@ -187,7 +187,7 @@ namespace SmithingSuite.Integration
                     // The left-out line only when it is the real reason: every open smelt candidate is left out.
                     int leftOut = SmithingSession.ExcludedStacks.Count;
                     allLeftOut = leftOut > 0 && PlanGapAnalyzer.AllOpenStacksLeftOut(preview, SmithingSession.ExcludedStacks);
-                    proofNote = outcome.Report.RefusedActions > 0 ? ActionsRefusedMessage()
+                    proofNote = outcome.Report.RefusedActions > 0 ? RefusedRunMessage(outcome)
                         : allLeftOut ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage();
                     _connector.Report(proofNote);
                     return;
@@ -198,7 +198,7 @@ namespace SmithingSuite.Integration
                 // Part of the plan was refused: the same line the window shows.
                 if (outcome.Refused > 0)
                 {
-                    _connector.Report(OverviewTextRenderer.StatusRefused(outcome.Refused));
+                    _connector.Report(RefusedRunMessage(outcome));
                 }
             }
             catch (Exception ex)
@@ -305,7 +305,7 @@ namespace SmithingSuite.Integration
         internal static string RunSummaryMessage(RunReport report)
         {
             return new TextObject("{=SmithingSuite_RunSummary}Your smiths {WORK}, spending {STAMINA} stamina.", null)
-                .SetTextVariable("WORK", WaitSmithingBehavior.WorkPhrase(report.TotalRefined, report.TotalSmelted, null))
+                .SetTextVariable("WORK", WaitSmithingBehavior.WorkPhrase(report.TotalRefined, report.TotalSmelted))
                 .SetTextVariable("STAMINA", report.TotalStaminaSpent)
                 .ToString();
         }
@@ -357,16 +357,18 @@ namespace SmithingSuite.Integration
                 .ToString();
         }
 
-        private static string ActionsRefusedMessage()
+        /// <summary>The one error line for a run the game refused in part or in full; the count goes to the log only.</summary>
+        internal static string RefusedRunMessage(RunOutcome outcome)
         {
-            return new TextObject(
-                "{=SmithingSuite_ActionsRefused}The game refused every planned smithing action. Check the inventory locks and try again.",
-                null).ToString();
+            SmithingLog.Error("The game refused " + outcome.Refused + " of " + outcome.Planned
+                + " planned smithing actions - check the inventory locks");
+            return RunFailedMessage();
         }
 
-        private static string RunFailedMessage()
+        /// <summary>The one error line of every smithing run (town option, overview window, refine missing).</summary>
+        internal static string RunFailedMessage()
         {
-            return new TextObject("{=SmithingSuite_RunFailed}Smithing was interrupted.", null).ToString();
+            return new TextObject("{=SmithingSuite_RunFailed}Smithing did not finish as planned.", null).ToString();
         }
     }
 }

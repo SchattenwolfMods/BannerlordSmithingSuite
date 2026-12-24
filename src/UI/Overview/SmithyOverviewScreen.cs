@@ -114,7 +114,7 @@ namespace SmithingSuite.UI.Overview
                 ReleaseLayer();
                 _dataSource?.OnFinalize();
                 _dataSource = null;
-                _connector.Report(OverviewTextRenderer.StatusFailed);
+                _connector.Report(SmithingBehavior.RunFailedMessage());
             }
         }
 

@@ -6,8 +6,6 @@
   <strings>
     <string id="SmithingSuite_WaitSummary" text="Während du gewartet hast, haben deine Schmiede {WORK} und dabei {STAMINA} Ausdauer verbraucht." />
     <string id="SmithingSuite_WaitSummary_Refined" text="{REFINED}-mal veredelt" />
-    <string id="SmithingSuite_WaitSummary_Tiers" text="({TIERS})" />
-    <string id="SmithingSuite_WaitSummary_Tier" text="Eisen {TIER}: +{COUNT}" />
     <string id="SmithingSuite_WaitSummary_Smelted" text="{SMELTED} {?(SMELTED &gt; 1)}Waffen{?}Waffe{\?} eingeschmolzen" />
     <string id="SmithingSuite_WaitSummary_And" text="{FIRST} und {SECOND}" />
     <string id="SmithingSuite_WaitMenu_SmithingOn" text="Beim Warten schmieden: an" />
@@ -15,10 +13,9 @@
     <string id="SmithingSuite_WaitMenu_AlsoSmeltOn" text="Auch Waffen einschmelzen: an" />
     <string id="SmithingSuite_WaitMenu_AlsoSmeltOff" text="Auch Waffen einschmelzen: aus" />
     <string id="SmithingSuite_RunSummary" text="Deine Schmiede haben {WORK} und dabei {STAMINA} Ausdauer verbraucht." />
-    <string id="SmithingSuite_RunFailed" text="Das Schmieden wurde unterbrochen." />
+    <string id="SmithingSuite_RunFailed" text="Das Schmieden lief nicht wie geplant." />
     <string id="SmithingSuite_NothingToDo" text="Niemand in deiner Gruppe hat gerade die Ausdauer oder das Material zum Schmieden." />
     <string id="SmithingSuite_NothingToDoLeftOut" text="Nichts zu schmieden: {COUNT} {?(COUNT > 1)}Waffenstapel sind{?}Waffenstapel ist{\?} in der Schmiedeübersicht ausgenommen." />
-    <string id="SmithingSuite_ActionsRefused" text="Das Spiel hat jede geplante Schmiedeaktion abgelehnt. Prüfe die Inventarsperren und versuche es erneut." />
     <string id="SmithingSuite_Auto_MenuOption" text="Automatisch einschmelzen und veredeln" />
     <string id="SmithingSuite_Auto_MenuHint" text="Schmilzt ein und veredelt jetzt mit jedem Schmied deiner Gruppe, nach demselben Plan wie die Schmiedeübersicht. Waffen, die du dort ausgelassen hast, bleiben erhalten. Öffne die Übersicht im Schmiedebildschirm." />
     <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx nicht verfügbar - der Schmiedeberater und das Fenster der Schmiedeübersicht sind aus; 'Automatisch einschmelzen und veredeln' im Stadtmenü funktioniert weiterhin." />
@@ -57,13 +54,12 @@
     <string id="SmithingSuite_Advisor_Piece_Handle" text="Griff" />
     <string id="SmithingSuite_Advisor_Piece_Pommel" text="Knauf" />
     <string id="SmithingSuite_Advisor_Piece_Unknown" text="Teil" />
-    <string id="SmithingSuite_Advisor_Msg_NothingBetter" text="Schmiedeberater: nichts Besseres als dieser Entwurf gefunden." />
-    <string id="SmithingSuite_Advisor_Msg_Cancelled" text="Schmiedeberater: Suche abgebrochen, Entwurf unverändert." />
+    <string id="SmithingSuite_Advisor_Msg_NoBetter" text="Kein besserer Entwurf: {REASON}" />
+    <string id="SmithingSuite_Advisor_Reason_Best" text="dieser ist der beste gefundene" />
+    <string id="SmithingSuite_Advisor_Reason_Order" text="keiner gefunden, der den Auftrag erfüllt" />
+    <string id="SmithingSuite_Advisor_Reason_Parts" text="deine freigeschalteten Teile ergeben keinen" />
+    <string id="SmithingSuite_Advisor_Reason_Usage" text="für {USAGE} fehlt ein freigeschaltetes Teil" />
     <string id="SmithingSuite_Advisor_Msg_AboveSkill" text="Schmiedeberater: Entwurf braucht Fertigkeit {DIFFICULTY}, dieser Schmied hat {SKILL}." />
-    <string id="SmithingSuite_Advisor_Msg_NoOrderMatch" text="Schmiedeberater: kein Entwurf gefunden, der diesen Auftrag erfüllt." />
-    <string id="SmithingSuite_Advisor_Msg_NoDesign" text="Schmiedeberater: kein Entwurf aus deinen freigeschalteten Teilen gefunden." />
-    <string id="SmithingSuite_Advisor_Msg_NoPartForUsage" text="Schmiedeberater: Für {USAGE} fehlt ein freigeschaltetes Teil." />
-    <string id="SmithingSuite_Advisor_Msg_WeightsZero" text="Schmiedeberater: Alle Gewichte sind 0. Erhöhe eines in den Mod-Optionen." />
     <string id="SmithingSuite_Advisor_Msg_SearchFailed" text="Schmiedeberater: Suche fehlgeschlagen, Entwurf unverändert. Siehe smithingsuite.log." />
     <string id="SmithingSuite_Advisor_Msg_Unreadable" text="Schmiedeberater: Der Schmiedebildschirm konnte nicht gelesen werden." />
     <string id="SmithingSuite_Advisor_Msg_SetFailed" text="Schmiedeberater: Entwurf ließ sich nicht setzen, nichts wurde geändert." />
@@ -125,8 +121,6 @@
     <string id="SmithingSuite_Overview_NoSmiths" text="Kein Schmied in deiner Gruppe." />
     <string id="SmithingSuite_Overview_StatusStale" text="Die Lage hat sich geändert - prüfe den neuen Plan" />
     <string id="SmithingSuite_Overview_StatusDone" text="Plan ausgeführt. Das Fenster zeigt, was übrig ist." />
-    <string id="SmithingSuite_Overview_StatusFailed" text="Das Schmieden wurde unterbrochen." />
-    <string id="SmithingSuite_Overview_StatusRefused" text="Plan ausgeführt, aber das Spiel hat {COUNT} geplante {?(COUNT &gt; 1)}Aktionen{?}Aktion{\?} abgelehnt. Prüfe die Inventarsperren." />
     <string id="SmithingSuite_Overview_ConfirmTitle" text="Jetzt einschmelzen und veredeln" />
     <string id="SmithingSuite_Overview_ConfirmText" text="{SMELTS} {?(SMELTS &gt; 1)}Gegenstände{?}Gegenstand{\?} einschmelzen und {REFINES}-mal veredeln? Einschmelzen kann nicht rückgängig gemacht werden." />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Veredeln (Details nicht verfügbar)" />

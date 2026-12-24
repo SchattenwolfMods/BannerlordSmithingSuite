@@ -173,9 +173,15 @@ namespace SmithingSuite.Tests
             var languages = Path.Combine(RepoRoot(), "src", "ModuleData", "Languages");
             foreach (var file in new[] { Path.Combine(languages, "std_smithingsuite_strings.xml"), Path.Combine(languages, "DE", "std_smithingsuite_strings_de.xml") })
             {
-                var messages = LoadStrings(file).Where(s => s.Key.StartsWith("SmithingSuite_Advisor_Msg_", StringComparison.Ordinal)).ToList();
-                Assert.Equal(12, messages.Count);
-                foreach (var message in messages)
+                var strings = LoadStrings(file);
+                var messages = strings.Where(s => s.Key.StartsWith("SmithingSuite_Advisor_Msg_", StringComparison.Ordinal)).ToList();
+                Assert.Equal(7, messages.Count);
+                // The "no better design" message is only ever shown with one of its reasons filled in.
+                var reasons = strings.Where(s => s.Key.StartsWith("SmithingSuite_Advisor_Reason_", StringComparison.Ordinal)).ToList();
+                Assert.Equal(4, reasons.Count);
+                var noBetter = strings["SmithingSuite_Advisor_Msg_NoBetter"];
+                var composed = reasons.Select(r => new KeyValuePair<string, string>(r.Key, noBetter.Replace("{REASON}", r.Value)));
+                foreach (var message in messages.Where(s => s.Key != "SmithingSuite_Advisor_Msg_NoBetter").Concat(composed))
                 {
                     // Longest values: a three-digit skill, a long usage name.
                     var shown = message.Value.Replace("{DIFFICULTY}", "300").Replace("{SKILL}", "300").Replace("{USAGE}", new string('x', 25));

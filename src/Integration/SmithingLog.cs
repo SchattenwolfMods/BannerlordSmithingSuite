@@ -10,13 +10,12 @@ namespace SmithingSuite.Integration
 {
     /// <summary>
     /// Diagnostics logger for in-game testing. Appends a plain-text trace to a log file under
-    /// the user's Documents folder and, optionally, posts short phase messages to the in-game
-    /// message log. Gated by <see cref="SmithingSuiteConfig.VerboseLogging"/> /
-    /// <see cref="SmithingSuiteConfig.LogToScreen"/>.
+    /// the user's Documents folder. The verbose trace is gated by
+    /// <see cref="SmithingSuiteConfig.VerboseLogging"/>.
     ///
     /// MUST NEVER THROW: every file operation is wrapped in try/catch so a logging failure can
     /// never break the campaign - at worst logging silently degrades (this run's lines are
-    /// dropped, or logging falls back to screen-only). No retries.
+    /// dropped). No retries.
     /// </summary>
     public static class SmithingLog
     {

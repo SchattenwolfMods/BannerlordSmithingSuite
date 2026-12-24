@@ -158,7 +158,7 @@ was on before: smelting cannot be undone, so it needs its own click. With **Smit
 party run the same plan as the Auto key with the stamina they have at that moment, so you no longer have to stop waiting to
 spend it. Castles and villages are out, and so are besieged towns and any hour while an inventory or crafting screen is open.
 The run is silent: no message per hour, no per-action proof lines; when the wait ends you get one green line with the totals
-(bars refined per tier, weapons smelted, stamina spent), and the proof log gets one `WAIT` line per working hour plus one `WAIT-END` line.
+(refining steps, weapons smelted, stamina spent), and the proof log gets one `WAIT` line per working hour plus one `WAIT-END` line.
 
 | Waiting setting | Default | Range | Effect |
 | --- | --- | --- | --- |

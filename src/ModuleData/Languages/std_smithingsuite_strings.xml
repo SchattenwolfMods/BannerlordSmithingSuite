@@ -6,8 +6,6 @@
   <strings>
     <string id="SmithingSuite_WaitSummary" text="While you waited, your smiths {WORK}, spending {STAMINA} stamina." />
     <string id="SmithingSuite_WaitSummary_Refined" text="refined {REFINED} {?(REFINED &gt; 1)}times{?}time{\?}" />
-    <string id="SmithingSuite_WaitSummary_Tiers" text="({TIERS})" />
-    <string id="SmithingSuite_WaitSummary_Tier" text="Iron {TIER}: +{COUNT}" />
     <string id="SmithingSuite_WaitSummary_Smelted" text="smelted {SMELTED} {?(SMELTED &gt; 1)}weapons{?}weapon{\?}" />
     <string id="SmithingSuite_WaitSummary_And" text="{FIRST} and {SECOND}" />
     <string id="SmithingSuite_WaitMenu_SmithingOn" text="Smithing while waiting: on" />
@@ -15,10 +13,9 @@
     <string id="SmithingSuite_WaitMenu_AlsoSmeltOn" text="Also smelt weapons: on" />
     <string id="SmithingSuite_WaitMenu_AlsoSmeltOff" text="Also smelt weapons: off" />
     <string id="SmithingSuite_RunSummary" text="Your smiths {WORK}, spending {STAMINA} stamina." />
-    <string id="SmithingSuite_RunFailed" text="Smithing was interrupted." />
+    <string id="SmithingSuite_RunFailed" text="Smithing did not finish as planned." />
     <string id="SmithingSuite_NothingToDo" text="Nobody in your party has the stamina or materials to smith right now." />
     <string id="SmithingSuite_NothingToDoLeftOut" text="Nothing to smith: {COUNT} weapon {?(COUNT > 1)}stacks are{?}stack is{\?} left out in the Smithy overview." />
-    <string id="SmithingSuite_ActionsRefused" text="The game refused every planned smithing action. Check the inventory locks and try again." />
     <string id="SmithingSuite_Auto_MenuOption" text="Smelt and refine automatically" />
     <string id="SmithingSuite_Auto_MenuHint" text="Smelts and refines with every smith in your party right now, using the same plan as the Smithy overview. Weapons you left out there are kept. Open the overview from the crafting screen." />
     <string id="SmithingSuite_UiExtenderUnavailable" text="UIExtenderEx unavailable - the crafting advisor and the Smithy overview window are off; 'Smelt and refine automatically' in the town menu still works." />
@@ -64,13 +61,12 @@
     <string id="SmithingSuite_Advisor_Piece_Unknown" text="Piece" />
 
 
-    <string id="SmithingSuite_Advisor_Msg_NothingBetter" text="Crafting advisor: nothing better found than this design." />
-    <string id="SmithingSuite_Advisor_Msg_Cancelled" text="Crafting advisor: search cancelled, design unchanged." />
+    <string id="SmithingSuite_Advisor_Msg_NoBetter" text="No better design: {REASON}" />
+    <string id="SmithingSuite_Advisor_Reason_Best" text="this one is the best found" />
+    <string id="SmithingSuite_Advisor_Reason_Order" text="none found fills this order" />
+    <string id="SmithingSuite_Advisor_Reason_Parts" text="your unlocked parts give none" />
+    <string id="SmithingSuite_Advisor_Reason_Usage" text="an unlocked part is missing for {USAGE}" />
     <string id="SmithingSuite_Advisor_Msg_AboveSkill" text="Crafting advisor: this design needs skill {DIFFICULTY}, this smith has {SKILL}." />
-    <string id="SmithingSuite_Advisor_Msg_NoOrderMatch" text="Crafting advisor: no design found that fills this order." />
-    <string id="SmithingSuite_Advisor_Msg_NoDesign" text="Crafting advisor: no design found from your unlocked parts." />
-    <string id="SmithingSuite_Advisor_Msg_NoPartForUsage" text="Crafting advisor: an unlocked part is missing for {USAGE}." />
-    <string id="SmithingSuite_Advisor_Msg_WeightsZero" text="Crafting advisor: all score weights are 0. Raise one in the mod options." />
     <string id="SmithingSuite_Advisor_Msg_SearchFailed" text="Crafting advisor: search failed, design unchanged. See smithingsuite.log." />
     <string id="SmithingSuite_Advisor_Msg_Unreadable" text="Crafting advisor: the crafting screen could not be read." />
     <string id="SmithingSuite_Advisor_Msg_SetFailed" text="Crafting advisor: could not set the design, nothing was changed." />
@@ -143,8 +139,6 @@
     <string id="SmithingSuite_Overview_NoSmiths" text="No smith in your party." />
     <string id="SmithingSuite_Overview_StatusStale" text="The situation changed - review the new plan" />
     <string id="SmithingSuite_Overview_StatusDone" text="Plan executed. The window shows what is left." />
-    <string id="SmithingSuite_Overview_StatusFailed" text="Smithing was interrupted." />
-    <string id="SmithingSuite_Overview_StatusRefused" text="Plan executed, but the game refused {COUNT} planned {?(COUNT &gt; 1)}actions{?}action{\?}. Check the inventory locks." />
     <string id="SmithingSuite_Overview_ConfirmTitle" text="Smelt and refine now" />
     <string id="SmithingSuite_Overview_ConfirmText" text="Smelt {SMELTS} {?(SMELTS &gt; 1)}items{?}item{\?} and refine {REFINES} {?(REFINES &gt; 1)}times{?}time{\?}? Smelting cannot be undone." />
     <string id="SmithingSuite_Overview_RefineUnknown" text="Refine (details unavailable)" />

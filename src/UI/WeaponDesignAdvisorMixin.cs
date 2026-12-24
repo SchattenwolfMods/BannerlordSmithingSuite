@@ -363,7 +363,6 @@ namespace SmithingSuite.UI
             if (_pending != null)
             {
                 CancelSearch("clicked");
-                Say(AdvisorTextRenderer.Cancelled);
                 return;
             }
 
@@ -406,7 +405,6 @@ namespace SmithingSuite.UI
             if (weights.AllZero)
             {
                 LogNoSearch("all weights zero", "context", ContextName(context));
-                Say(AdvisorTextRenderer.AllWeightsZero);
                 return;
             }
 

@@ -1,5 +1,3 @@
-using System;
-
 namespace SmithingSuite.Logic
 {
     /// <summary>Immutable totals of one wait: what the smiths did across all ticks.</summary>
@@ -9,18 +7,14 @@ namespace SmithingSuite.Logic
         public int Smelted { get; }
         public int StaminaSpent { get; }
 
-        /// <summary>Net change of Iron 1..6 (index 0 = Iron 1), summed over the ticks.</summary>
-        public int[] IronGainByTier { get; }
-
         /// <summary>Ticks that executed something.</summary>
         public int Ticks { get; }
 
-        public WaitSummaryData(int refined, int smelted, int staminaSpent, int[] ironGainByTier, int ticks)
+        public WaitSummaryData(int refined, int smelted, int staminaSpent, int ticks)
         {
             Refined = refined;
             Smelted = smelted;
             StaminaSpent = staminaSpent;
-            IronGainByTier = (int[])ironGainByTier.Clone();
             Ticks = ticks;
         }
     }
@@ -31,9 +25,6 @@ namespace SmithingSuite.Logic
     /// </summary>
     public sealed class WaitSummary
     {
-        public const int IronTiers = 6;
-
-        private readonly int[] _ironGain = new int[IronTiers];
         private int _refined;
         private int _smelted;
         private int _staminaSpent;
@@ -62,18 +53,10 @@ namespace SmithingSuite.Logic
             _refined += refined;
             _smelted += smelted;
             _staminaSpent += spent;
-            if (outcome.MaterialsBefore != null && outcome.MaterialsAfter != null)
-            {
-                for (int tier = 1; tier <= IronTiers; tier++)
-                {
-                    _ironGain[tier - 1] += outcome.MaterialsAfter.Get(tier) - outcome.MaterialsBefore.Get(tier);
-                }
-            }
         }
 
         /// <summary>
-        /// Adds the work of a tick that threw: only counts are known then (no material snapshot), so the iron tiers stay
-        /// untouched. Adds nothing when no refine or smelt was done.
+        /// Adds the work of a tick that threw: only counts are known then. Adds nothing when no refine or smelt was done.
         /// </summary>
         public void AddCounts(int refined, int smelted, int staminaSpent)
         {
@@ -90,12 +73,11 @@ namespace SmithingSuite.Logic
 
         public WaitSummaryData Snapshot()
         {
-            return new WaitSummaryData(_refined, _smelted, _staminaSpent, _ironGain, _ticks);
+            return new WaitSummaryData(_refined, _smelted, _staminaSpent, _ticks);
         }
 
         public void Clear()
         {
-            Array.Clear(_ironGain, 0, _ironGain.Length);
             _refined = _smelted = _staminaSpent = _ticks = 0;
         }
     }

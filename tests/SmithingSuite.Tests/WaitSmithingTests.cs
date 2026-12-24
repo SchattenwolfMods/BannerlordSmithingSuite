@@ -253,13 +253,12 @@ namespace SmithingSuite.Tests
         // ---- summary ----
 
         [Fact]
-        public void Summary_sums_ticks_and_iron_tiers_and_ignores_empty_ticks()
+        public void Summary_sums_ticks_and_ignores_empty_ticks()
         {
             var summary = new WaitSummary();
             Assert.False(summary.HasContent);
 
             var rig = RefineRig(stamina: 70);
-            MaterialStock start = rig.GetMaterialStock();
             summary.Add(SmithingRun.Execute(rig, SmithingRun.Preview(rig, RefineOnly(), new WaitTrace()), RefineOnly(), new WaitTrace()));
             WaitSummaryData one = summary.Snapshot();
             Assert.True(summary.HasContent);
@@ -267,11 +266,6 @@ namespace SmithingSuite.Tests
             Assert.Equal(10, one.Refined);
             Assert.Equal(0, one.Smelted);
             Assert.Equal(60, one.StaminaSpent);
-            MaterialStock end = rig.GetMaterialStock();
-            for (int tier = 1; tier <= 6; tier++)
-            {
-                Assert.Equal(end.Get(tier) - start.Get(tier), one.IronGainByTier[tier - 1]);
-            }
 
             // empty tick (no stamina left) and a stale outcome add nothing
             summary.Add(SmithingRun.Execute(rig, SmithingRun.Preview(rig, RefineOnly(), new WaitTrace()), RefineOnly(), new WaitTrace()));
@@ -280,18 +274,15 @@ namespace SmithingSuite.Tests
             Assert.Equal(1, summary.Snapshot().Ticks);
 
             rig = RefineRig(stamina: 40);
-            MaterialStock start2 = rig.GetMaterialStock();
             summary.Add(SmithingRun.Execute(rig, SmithingRun.Preview(rig, RefineOnly(), new WaitTrace()), RefineOnly(), new WaitTrace()));
             WaitSummaryData two = summary.Snapshot();
             Assert.Equal(2, two.Ticks);
             Assert.Equal(15, two.Refined);
             Assert.Equal(90, two.StaminaSpent);
-            Assert.Equal(6, two.IronGainByTier.Length);
 
             summary.Clear();
             Assert.False(summary.HasContent);
             Assert.Equal(0, summary.Snapshot().Refined);
-            Assert.All(summary.Snapshot().IronGainByTier, g => Assert.Equal(0, g));
         }
 
         [Fact]
@@ -422,7 +413,6 @@ namespace SmithingSuite.Tests
             Assert.Equal(3, data.Refined);
             Assert.Equal(1, data.Smelted);
             Assert.Equal(24, data.StaminaSpent);
-            Assert.All(data.IronGainByTier, g => Assert.Equal(0, g));
         }
 
         [Fact]

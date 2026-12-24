@@ -392,14 +392,14 @@ namespace SmithingSuite.UI.Overview
                 {
                     SmithingBehavior.ReportRunSummary(_connector, outcome.Report);
 
-                    status = outcome.Refused > 0 ? OverviewTextRenderer.StatusRefused(outcome.Refused) : OverviewTextRenderer.StatusDone;
+                    status = outcome.Refused > 0 ? SmithingBehavior.RefusedRunMessage(outcome) : OverviewTextRenderer.StatusDone;
                 }
             }
             catch (Exception ex)
             {
                 SmithingLog.Error("SmithyOverviewVM.ExecuteRun: run failed with an unexpected exception - " + ex);
                 failed = true;
-                status = OverviewTextRenderer.StatusFailed;
+                status = SmithingBehavior.RunFailedMessage();
             }
             finally
             {
@@ -451,7 +451,7 @@ namespace SmithingSuite.UI.Overview
             PlanTitleText = string.Empty;
             HasNoActions = false;
             CanExecute = false;
-            StatusText = OverviewTextRenderer.StatusFailed;
+            StatusText = SmithingBehavior.RunFailedMessage();
         }
 
         private void Rebuild(string status)

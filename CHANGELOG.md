@@ -35,6 +35,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   size for all overview buttons with the footer centred, and the close button inside the window frame.
 - Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and status messages sit
   in their own block under the plan.
+- Fewer messages: a run the game refused or interrupted shows one line (details are in smithingsuite.log), the summary
+  after waiting no longer lists bars per iron tier, and the advisor reports every empty result as **No better design**
+  with its reason. Cancelling a search and setting all weights to 0 no longer post a message.
 
 ## [1.0.0] - first public release
 

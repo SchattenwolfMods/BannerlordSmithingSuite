@@ -63,7 +63,7 @@ namespace SmithingSuite.Integration
                 }
                 else
                 {
-                    note = new TextObject("{=SmithingSuite_ActionsRefused}The game refused every planned smithing action. Check the inventory locks and try again.", null).ToString();
+                    note = SmithingBehavior.RefusedRunMessage(outcome);
                     connector.Report(note);
                 }
 
@@ -73,7 +73,7 @@ namespace SmithingSuite.Integration
             {
                 SmithingLog.Error("DesignMissingRunner: run failed with an unexpected exception - " + ex);
                 failed = true;
-                note = new TextObject("{=SmithingSuite_RunFailed}Smithing was interrupted.", null).ToString();
+                note = SmithingBehavior.RunFailedMessage();
                 connector.Report(note);
                 return false;
             }

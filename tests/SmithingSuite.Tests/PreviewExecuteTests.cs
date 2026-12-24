@@ -23,9 +23,9 @@ namespace SmithingSuite.Tests
         // A smelt returns wood (+2) and iron ore (+1) besides eating one charcoal - the full output
         // must reach the simulated stock or later phases would plan against the wrong numbers.
         private static SmeltCandidate Stack(string key, int count, int value = 10, bool opened = false, bool locked = false,
-            bool playerCrafted = false, ItemQualityLevel quality = ItemQualityLevel.Common)
+            bool playerCrafted = false, ItemQualityLevel quality = ItemQualityLevel.Common, bool notMerchandise = false)
             => new SmeltCandidate(key, key, count, locked, value, "tpl", opened, key,
-                new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, playerCrafted, quality, false);
+                new[] { 1, 0, 0, 0, 0, 0, 0, 2, -1 }, playerCrafted, quality, notMerchandise);
 
         private static SmithingRunOptions Options(int share, int maxValue = 0)
             => new SmithingRunOptions(share, new SmeltGuardRules(maxValue));
@@ -79,9 +79,10 @@ namespace SmithingSuite.Tests
             };
             yield return new Fixture
             {
+                // Locked, above the limit and never-sold stay; own and fine weapons below the limit are melted with the rest.
                 Name = "guards and value limit",
-                Calls = 8,
-                Smelts = 3,
+                Calls = 7,
+                Smelts = 6,
                 Share = 100,
                 MaxValue = 100,
                 Make = () => new SmithingRunTests.FakeSmithingConnector(
@@ -89,7 +90,8 @@ namespace SmithingSuite.Tests
                     new[]
                     {
                         Stack("locked", 2, locked: true), Stack("crafted", 2, playerCrafted: true),
-                        Stack("fine", 2, quality: ItemQualityLevel.Fine), Stack("pricey", 2, value: 500), Stack("plain", 3)
+                        Stack("fine", 2, quality: ItemQualityLevel.Fine), Stack("pricey", 2, value: 500), Stack("plain", 3),
+                        Stack("prize", 2, notMerchandise: true)
                     },
                     TestStock.Of((TestStock.Wood, 10), (TestStock.Charcoal, 5)))
             };
@@ -107,8 +109,8 @@ namespace SmithingSuite.Tests
             yield return new Fixture
             {
                 Name = "two stacks of one item with different modifiers",
-                Calls = 13,
-                Smelts = 3,
+                Calls = 12,
+                Smelts = 5,
                 Share = 100,
                 Make = () => new SmithingRunTests.FakeSmithingConnector(
                     new[] { Smith("a", 100) },
@@ -308,23 +310,6 @@ namespace SmithingSuite.Tests
             Assert.NotEmpty(connector.CallLog);
         }
 
-        [Theory]
-        [InlineData(SmeltQualityProtection.Fine, true)]
-        [InlineData(SmeltQualityProtection.Legendary, true)]
-        [InlineData(SmeltQualityProtection.None, true)]
-        [InlineData(SmeltQualityProtection.Masterwork, false)]
-        public void Execute_WithChangedSmeltProtection_IsStaleAndExecutesNothing(SmeltQualityProtection protection, bool keepCrafted)
-        {
-            SmithingRunTests.FakeSmithingConnector connector = Fixtures().First().Make();
-            SmithingRunOptions planned = new SmithingRunOptions(50, new SmeltGuardRules(0, SmeltQualityProtection.Masterwork, true));
-            RunPreview preview = SmithingRun.Preview(connector, planned, new SmithingRunTests.NoOpTrace());
-            var changed = new SmithingRunOptions(50, new SmeltGuardRules(0, protection, keepCrafted));
-
-            Assert.True(SmithingRun.Execute(connector, preview, changed, new SmithingRunTests.NoOpTrace()).IsStale);
-            Assert.Empty(connector.CallLog);
-            Assert.False(SmithingRun.Execute(connector, preview, planned, new SmithingRunTests.NoOpTrace()).IsStale);
-        }
-
         private static SmithingRunOptions Policy(RefineGoal goal, int target, int reserve)
             => new SmithingRunOptions(50, new SmeltGuardRules(0), new RefinePolicy(goal, target, reserve));
 
@@ -355,8 +340,10 @@ namespace SmithingSuite.Tests
         [Fact]
         public void Overview_ShowsTheQualityOfBlockedStacks()
         {
-            Fixture fixture = Fixtures().First(f => f.Name.StartsWith("two stacks"));
-            OverviewPresentation view = OverviewPresentation.From(SmithingRun.Preview(fixture.Make(), Options(100), new SmithingRunTests.NoOpTrace()));
+            var connector = new SmithingRunTests.FakeSmithingConnector(
+                new[] { Smith("a", 100) }, new[] { Stack("sword", 2, locked: true, quality: ItemQualityLevel.Fine) },
+                TestStock.Of((TestStock.Charcoal, 9)));
+            OverviewPresentation view = OverviewPresentation.From(SmithingRun.Preview(connector, Options(100), new SmithingRunTests.NoOpTrace()));
 
             Assert.Contains(view.Blocked, b => b.StackName == "sword" && b.Quality == ItemQualityLevel.Fine);
         }
@@ -428,10 +415,9 @@ namespace SmithingSuite.Tests
 
             Dictionary<string, SmeltBlockReason> blocked = preview.Blocked.ToDictionary(b => b.Candidate.StackKey, b => b.Reason);
             Assert.Equal(SmeltBlockReason.Locked, blocked["locked"]);
-            Assert.Equal(SmeltBlockReason.PlayerCrafted, blocked["crafted"]);
-            Assert.Equal(SmeltBlockReason.ProtectedQuality, blocked["fine"]);
             Assert.Equal(SmeltBlockReason.AboveValueLimit, blocked["pricey"]);
-            Assert.Equal(4, blocked.Count);
+            Assert.Equal(SmeltBlockReason.NotMerchandise, blocked["prize"]);
+            Assert.Equal(3, blocked.Count);
 
             IEnumerable<string> planned = preview.Smelt.Actions.Concat(preview.Rest.Actions).Select(a => a.StackKey);
             Assert.DoesNotContain(planned, key => blocked.ContainsKey(key));

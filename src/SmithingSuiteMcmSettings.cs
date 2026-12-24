@@ -1,7 +1,6 @@
 using MCM.Abstractions.Attributes;
 using MCM.Abstractions.Attributes.v2;
 using MCM.Abstractions.Base.Global;
-using MCM.Common;
 using SmithingSuite.Advisor;
 using SmithingSuite.Logic;
 
@@ -77,30 +76,12 @@ namespace SmithingSuite
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
         public int SmeltStaminaSharePercent { get; set; } = 50;
 
-        // The entries are in SmeltQualityProtection order: MCM stores the position. MCM localises each string itself.
-        [SettingPropertyDropdown("{=SmithingSuite_Mcm_ProtectQuality_Name}Protect from smelting by quality", Order = 1, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_ProtectQuality_Hint}Weapons of the chosen quality or better are never smelted by the mod (automatic smithing, Shift/Ctrl, holding Enter); a normal click is unchanged. Smelting cannot be undone.")]
-        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
-        public Dropdown<string> ProtectFromQuality { get; set; } = new Dropdown<string>(new[]
-        {
-            "{=SmithingSuite_Mcm_ProtectQuality_Fine}Fine or better",
-            "{=SmithingSuite_Mcm_ProtectQuality_Masterwork}Masterwork or better",
-            "{=SmithingSuite_Mcm_ProtectQuality_Legendary}Legendary only",
-            "{=SmithingSuite_Mcm_ProtectQuality_None}None (quality does not protect)"
-        }, (int)SmeltGuardRules.DefaultQualityProtection);
-
-        [SettingPropertyBool("{=SmithingSuite_Mcm_KeepCrafted_Name}Keep my own crafted weapons", Order = 2, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_KeepCrafted_Hint}On: the mod never smelts weapons you smithed yourself. Off: they are treated like other weapons (locks, the quality option and the value cap still apply).")]
-        [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
-        public bool KeepCraftedWeapons { get; set; } = true;
-
         // 100000 is far above any vanilla weapon's base value, so the slider can express "only
-        // protect the truly expensive pieces" without capping a real use; 0 = off is the default.
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_MaxSmeltValue_Name}Max Smelt Value", 0, 100000, "0", Order = 3, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}Locked items and items merchants do not sell are never smelted by the mod; the two options above decide about quality and your own weapons. " +
-                "This adds a value cap: items worth this much or more are kept too. 0 turns the cap off.")]
+        // protect the truly expensive pieces" without capping a real use.
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_MaxSmeltValue_Name}Max Smelt Value", 0, 100000, "0", Order = 1, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_MaxSmeltValue_Hint}The mod keeps a weapon from smelting only if it is worth more than this value (base value; your own work counts like loot), is locked or unticked in the Smithy overview, or is one merchants never sell. Everything else may be smelted, which cannot be undone. A normal click is unchanged. 0 = no value limit.")]
         [SettingPropertyGroup(ProductionGroup, GroupOrder = 1)]
-        public int MaxSmeltValue { get; set; } = 0;
+        public int MaxSmeltValue { get; set; } = SmeltGuardRules.DefaultMaxSmeltValue;
 
         [SettingPropertyBool("{=SmithingSuite_Mcm_RefineBalanced_Name}Balanced Refining", Order = 4, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_RefineBalanced_Hint}On: refining raises the lowest iron tier below its target first, so every tier is stocked for crafting. " +
@@ -244,8 +225,6 @@ namespace SmithingSuite
 
             SmithingSuiteConfig.SmeltStaminaSharePercent = s.SmeltStaminaSharePercent;
             SmithingSuiteConfig.MaxSmeltValue = s.MaxSmeltValue;
-            SmithingSuiteConfig.ProtectFromQuality = (SmeltQualityProtection)s.ProtectFromQuality.SelectedIndex;
-            SmithingSuiteConfig.KeepCraftedWeapons = s.KeepCraftedWeapons;
             SmithingSuiteConfig.RefineBalanced = s.RefineBalanced;
             SmithingSuiteConfig.TargetBarsPerTier = s.TargetBarsPerTier;
             SmithingSuiteConfig.CharcoalReserve = s.CharcoalReserve;

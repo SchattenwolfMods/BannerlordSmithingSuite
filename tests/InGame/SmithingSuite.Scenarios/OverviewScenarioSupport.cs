@@ -40,7 +40,6 @@ namespace SmithingSuite.Scenarios
         private int _maxValueBefore;
         private bool _applied;
         private RefinePolicyPin _refinePin;
-        private SmeltProtectionPin _smeltPin;
 
         /// <summary>Checks the preconditions and stashes the roster. False = a check failed, the caller must yield break (after Restore).</summary>
         public bool Begin(IScenarioContext ctx)
@@ -92,9 +91,6 @@ namespace SmithingSuite.Scenarios
             // Slice 15: the scenarios using this fixture were written for highest-tier refining without a reserve.
             _refinePin = new RefinePolicyPin(Settings);
             _refinePin.Pin();
-            // Their Fine stacks must stay: protect from Fine, whatever the mod's default is.
-            _smeltPin = new SmeltProtectionPin(Settings);
-            _smeltPin.Pin();
             SmithingSuiteMcmSettings.Apply();
             _applied = true;
             return true;
@@ -159,7 +155,6 @@ namespace SmithingSuite.Scenarios
                     Settings.SmeltStaminaSharePercent = _shareBefore;
                     Settings.MaxSmeltValue = _maxValueBefore;
                     _refinePin.Restore();
-                    _smeltPin.Restore();
                     SmithingSuiteMcmSettings.Apply();
                     if (shareDiffers)
                     {

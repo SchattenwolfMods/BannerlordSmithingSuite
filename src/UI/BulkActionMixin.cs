@@ -387,7 +387,7 @@ namespace SmithingSuite.UI
         }
 
         internal const string NothingToSmeltText = "{=SmithingSuite_Bulk_NothingToSmelt}Nothing to smelt: the selected item is protected " +
-            "(locked, unticked in the overview, not sold by merchants, at or above Max Smelt Value, or kept by your mod options: protected quality or your own crafted weapons). A normal click still smelts it.";
+            "(locked, unticked in the overview, not sold by merchants, or worth more than Max Smelt Value). A normal click still smelts it.";
 
         /// <summary>The smelting list as bulk stacks. Locked = the vanilla lock flag or unticked in the overview.</summary>
         internal static List<BulkSmeltStack> SnapshotStacks(CraftingVM vm)
@@ -408,7 +408,7 @@ namespace SmithingSuite.UI
             SmeltCandidate candidate = SmithingConnector.CreateCandidate(
                 new ItemRosterElement(element, item.NumOfItems), key,
                 BulkSmeltSelection.IsKeptByPlayer(item.IsLocked, key, SmithingSession.ExcludedStacks), string.Empty, false);
-            return new BulkSmeltStack(candidate, item.Name, SmithingBehavior.CreateGuardRules(SmithingSuiteConfig.MaxSmeltValue));
+            return new BulkSmeltStack(candidate, item.Name, SmithingBehavior.CreateGuardRules());
         }
 
         internal sealed class SmeltStepper : IBulkStepper

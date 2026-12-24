@@ -1,9 +1,9 @@
 namespace SmithingSuite.Logic
 {
     /// <summary>
-    /// Why <see cref="SmeltGuard"/> refuses to smelt a stack (SPEC-SLICE7 D). Ordered by check
-    /// precedence: when several apply, the first one in this order is reported, so the stated
-    /// reason is stable and the strongest protection signal (the player's own lock) wins.
+    /// Why <see cref="SmeltGuard"/> refuses to smelt a stack. Ordered by check precedence: when several apply, the
+    /// first one in this order is reported, so the stated reason is stable and the strongest protection signal (the
+    /// player's own lock) wins.
     /// </summary>
     public enum SmeltBlockReason
     {
@@ -13,69 +13,37 @@ namespace SmithingSuite.Logic
         /// <summary>The player locked the stack in the inventory.</summary>
         Locked,
 
-        /// <summary>The player smithed this item.</summary>
-        PlayerCrafted,
-
         /// <summary>Merchants never sell this item (prize, noble or special weapon).</summary>
         NotMerchandise,
 
-        /// <summary>The stack's modifier quality is at or above <see cref="SmeltGuardRules.ProtectFromQuality"/>.</summary>
-        ProtectedQuality,
-
-        /// <summary>The item value is at or above <see cref="SmeltGuardRules.MaxSmeltValue"/>.</summary>
+        /// <summary>The item's base value is above <see cref="SmeltGuardRules.MaxSmeltValue"/>.</summary>
         AboveValueLimit
     }
 
     /// <summary>
-    /// From which modifier quality on a stack is kept from smelting. The numbers are the positions of the MCM dropdown
-    /// (and so what MCM stores): do not reorder.
-    /// </summary>
-    public enum SmeltQualityProtection
-    {
-        Fine = 0,
-        Masterwork = 1,
-        Legendary = 2,
-        None = 3
-    }
-
-    /// <summary>
-    /// The configurable part of the smelt guards: the value limit, the quality from which stacks are kept and whether
-    /// the player's own weapons are kept. The lock and not-merchandise rules are fixed. Immutable, so one instance can
-    /// be shared by every phase of a run.
+    /// The configurable part of the smelt rule: the value limit. The lock and not-merchandise rules are fixed. Quality
+    /// and who smithed a weapon play no part. Immutable, so one instance can be shared by every phase of a run.
     /// </summary>
     public sealed class SmeltGuardRules
     {
-        /// <summary>
-        /// The strictest rules (Fine or better and own weapons kept, no value limit), for a caller that has none. Not
-        /// the mod option's default: a smelt cannot be undone, so missing rules must never relax a protection.
-        /// </summary>
-        public static readonly SmeltGuardRules Default = new SmeltGuardRules(maxSmeltValue: 0);
+        /// <summary>The mod option's default.</summary>
+        public const int DefaultMaxSmeltValue = 10000;
 
         /// <summary>
-        /// Stacks whose <see cref="SmeltCandidate.Value"/> is at or above this are not smelted.
-        /// 0 (or any non-positive value) switches the limit off, so a bad config value can only
-        /// ever disable the limit, never block every stack.
+        /// The rules with the default limit, for a caller that has none: a smelt cannot be undone, so missing rules
+        /// must never mean "no value limit".
+        /// </summary>
+        public static readonly SmeltGuardRules Default = new SmeltGuardRules(DefaultMaxSmeltValue);
+
+        /// <summary>
+        /// Stacks whose <see cref="SmeltCandidate.Value"/> is above this are not smelted. 0 (or any non-positive
+        /// value) means no value limit, so a bad config value can only ever disable the limit, never block every stack.
         /// </summary>
         public int MaxSmeltValue { get; }
 
-        /// <summary>The mod option's default.</summary>
-        public const SmeltQualityProtection DefaultQualityProtection = SmeltQualityProtection.Masterwork;
-
-        /// <summary>From which quality on a stack is kept; always a defined value.</summary>
-        public SmeltQualityProtection ProtectFromQuality { get; }
-
-        /// <summary>True: weapons the player smithed are never smelted. False: the other rules decide.</summary>
-        public bool KeepPlayerCrafted { get; }
-
-        public SmeltGuardRules(int maxSmeltValue, SmeltQualityProtection protectFromQuality = SmeltQualityProtection.Fine,
-            bool keepPlayerCrafted = true)
+        public SmeltGuardRules(int maxSmeltValue)
         {
             MaxSmeltValue = maxSmeltValue;
-            // An unknown stored value (edited settings file) falls back to the most protective one.
-            ProtectFromQuality = System.Enum.IsDefined(typeof(SmeltQualityProtection), protectFromQuality)
-                ? protectFromQuality
-                : SmeltQualityProtection.Fine;
-            KeepPlayerCrafted = keepPlayerCrafted;
         }
     }
 
@@ -89,7 +57,7 @@ namespace SmithingSuite.Logic
         /// <summary>
         /// Returns the first reason that blocks <paramref name="candidate"/>, or
         /// <see cref="SmeltBlockReason.None"/>. A null <paramref name="rules"/> means
-        /// <see cref="SmeltGuardRules.Default"/> (the strictest rules).
+        /// <see cref="SmeltGuardRules.Default"/>.
         /// </summary>
         public static SmeltBlockReason Evaluate(SmeltCandidate candidate, SmeltGuardRules rules)
         {
@@ -107,43 +75,18 @@ namespace SmithingSuite.Logic
                 return SmeltBlockReason.Locked;
             }
 
-            if (candidate.IsPlayerCrafted && rules.KeepPlayerCrafted)
-            {
-                return SmeltBlockReason.PlayerCrafted;
-            }
-
             if (candidate.IsNotMerchandise)
             {
                 return SmeltBlockReason.NotMerchandise;
             }
 
-            if (IsProtectedQuality(candidate.Quality, rules.ProtectFromQuality))
-            {
-                return SmeltBlockReason.ProtectedQuality;
-            }
-
             var limit = rules.MaxSmeltValue;
-            if (limit > 0 && candidate.Value >= limit)
+            if (limit > 0 && candidate.Value > limit)
             {
                 return SmeltBlockReason.AboveValueLimit;
             }
 
             return SmeltBlockReason.None;
-        }
-
-        private static bool IsProtectedQuality(ItemQualityLevel quality, SmeltQualityProtection protection)
-        {
-            switch (protection)
-            {
-                case SmeltQualityProtection.None:
-                    return false;
-                case SmeltQualityProtection.Legendary:
-                    return quality >= ItemQualityLevel.Legendary;
-                case SmeltQualityProtection.Masterwork:
-                    return quality >= ItemQualityLevel.Masterwork;
-                default:
-                    return quality >= ItemQualityLevel.Fine;
-            }
         }
     }
 }

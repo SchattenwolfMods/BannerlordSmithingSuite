@@ -5,11 +5,13 @@ using Xunit;
 namespace SmithingSuite.Tests
 {
     /// <summary>
-    /// SPEC-SLICE7 D (AC8): locked, player-crafted, Fine+ and above-limit stacks are never
-    /// smelted; a limit of 0 blocks nothing; Poor/Inferior/Common stacks are smelted.
+    /// The smelt rule: a weapon is kept only if its base value is above Max Smelt Value, the player locked it, or
+    /// merchants never sell it. Quality and who smithed it play no part. A limit of 0 means no value limit.
     /// </summary>
     public class SmeltGuardTests
     {
+        private const int Cap = 10000;
+
         private static SmeltCandidate Stack(
             string stackKey,
             string itemId = "item-sword",
@@ -29,39 +31,63 @@ namespace SmithingSuite.Tests
         [InlineData(ItemQualityLevel.Poor)]
         [InlineData(ItemQualityLevel.Inferior)]
         [InlineData(ItemQualityLevel.Common)]
-        public void Evaluate_OrdinaryQualities_AreNotBlocked(ItemQualityLevel quality)
-        {
-            Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(Stack("s", quality: quality), null));
-        }
-
-        [Theory]
         [InlineData(ItemQualityLevel.Fine)]
         [InlineData(ItemQualityLevel.Masterwork)]
         [InlineData(ItemQualityLevel.Legendary)]
-        public void Evaluate_FineOrBetter_IsBlocked(ItemQualityLevel quality)
+        public void Evaluate_BelowTheLimit_AnyQualityIsSmeltable(ItemQualityLevel quality)
         {
-            Assert.Equal(SmeltBlockReason.ProtectedQuality, SmeltGuard.Evaluate(Stack("s", quality: quality), null));
+            Assert.Equal(SmeltBlockReason.None,
+                SmeltGuard.Evaluate(Stack("s", quality: quality, value: Cap - 1), new SmeltGuardRules(Cap)));
+        }
+
+        [Theory]
+        [InlineData(ItemQualityLevel.Common)]
+        [InlineData(ItemQualityLevel.Legendary)]
+        public void Evaluate_BelowTheLimit_ASelfSmithedWeaponIsSmeltable(ItemQualityLevel quality)
+        {
+            Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(
+                Stack("s", isPlayerCrafted: true, quality: quality, value: Cap - 1), new SmeltGuardRules(Cap)));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Evaluate_OnlyAValueAboveTheLimitIsKept(bool selfSmithed)
+        {
+            var rules = new SmeltGuardRules(Cap);
+
+            Assert.Equal(SmeltBlockReason.None,
+                SmeltGuard.Evaluate(Stack("s", isPlayerCrafted: selfSmithed, value: Cap), rules));
+            Assert.Equal(SmeltBlockReason.AboveValueLimit,
+                SmeltGuard.Evaluate(Stack("s", isPlayerCrafted: selfSmithed, value: Cap + 1), rules));
         }
 
         [Fact]
-        public void Evaluate_LockedAndPlayerCrafted_AreBlocked_LockTakesPrecedence()
+        public void Evaluate_LimitZero_MeansNoValueLimit()
         {
-            Assert.Equal(SmeltBlockReason.Locked, SmeltGuard.Evaluate(Stack("s", isLocked: true), null));
-            Assert.Equal(SmeltBlockReason.PlayerCrafted, SmeltGuard.Evaluate(Stack("s", isPlayerCrafted: true), null));
+            Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(
+                Stack("s", isPlayerCrafted: true, quality: ItemQualityLevel.Legendary, value: 1000000),
+                new SmeltGuardRules(0)));
+        }
+
+        [Fact]
+        public void Evaluate_Locked_IsKept_AndTheLockIsReportedFirst()
+        {
+            var rules = new SmeltGuardRules(Cap);
+
+            Assert.Equal(SmeltBlockReason.Locked, SmeltGuard.Evaluate(Stack("s", isLocked: true), rules));
             Assert.Equal(SmeltBlockReason.Locked,
-                SmeltGuard.Evaluate(Stack("s", isLocked: true, isPlayerCrafted: true, quality: ItemQualityLevel.Fine), null));
+                SmeltGuard.Evaluate(Stack("s", isLocked: true, isNotMerchandise: true, value: Cap + 1), rules));
         }
 
         [Fact]
-        public void Evaluate_NotMerchandise_IsBlocked_AfterLockAndPlayerCrafted()
+        public void Evaluate_NotMerchandise_IsKeptEvenBelowTheLimit()
         {
-            // Tournament prizes and noble swords: shops never sell them, a smelt cannot be undone (M1).
-            Assert.Equal(SmeltBlockReason.NotMerchandise, SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true), null));
+            // Tournament prizes and noble swords: shops never sell them, a smelt cannot be undone.
             Assert.Equal(SmeltBlockReason.NotMerchandise,
-                SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true, quality: ItemQualityLevel.Fine), new SmeltGuardRules(1)));
-            Assert.Equal(SmeltBlockReason.Locked, SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true, isLocked: true), null));
-            Assert.Equal(SmeltBlockReason.PlayerCrafted,
-                SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true, isPlayerCrafted: true), null));
+                SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true), new SmeltGuardRules(Cap)));
+            Assert.Equal(SmeltBlockReason.NotMerchandise,
+                SmeltGuard.Evaluate(Stack("s", isNotMerchandise: true), new SmeltGuardRules(0)));
         }
 
         [Fact]
@@ -76,61 +102,59 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void Evaluate_ValueLimit_BlocksAtOrAboveTheLimit_AndZeroMeansOff()
-        {
-            var rules = new SmeltGuardRules(maxSmeltValue: 500);
-
-            Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(Stack("s", value: 499), rules));
-            Assert.Equal(SmeltBlockReason.AboveValueLimit, SmeltGuard.Evaluate(Stack("s", value: 500), rules));
-            Assert.Equal(SmeltBlockReason.AboveValueLimit, SmeltGuard.Evaluate(Stack("s", value: 100000), rules));
-            Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(Stack("s", value: 100000), new SmeltGuardRules(0)));
-            Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(Stack("s", value: 100000), null));
-        }
-
-        [Fact]
-        public void Plan_NeverPlansAGuardedStack_ButStillSmeltsTheOrdinaryOnes()
+        public void Plan_KeepsOnlyLockedUnsellableAndAboveTheLimit()
         {
             var candidates = new[]
             {
                 Stack("locked", isLocked: true, count: 5),
-                Stack("crafted", isPlayerCrafted: true, count: 5),
                 Stack("prize", isNotMerchandise: true, count: 5),
-                Stack("fine", quality: ItemQualityLevel.Fine, count: 5),
-                Stack("masterwork", quality: ItemQualityLevel.Masterwork, count: 5),
-                Stack("pricey", value: 5000, count: 5),
+                Stack("pricey", value: Cap + 1, count: 5),
+                Stack("crafted", isPlayerCrafted: true, value: Cap, count: 2),
+                Stack("masterwork", quality: ItemQualityLevel.Masterwork, count: 2),
+                Stack("legendary", quality: ItemQualityLevel.Legendary, count: 2),
                 Stack("common", count: 2),
-                Stack("poor", quality: ItemQualityLevel.Poor, count: 2),
-                Stack("inferior", quality: ItemQualityLevel.Inferior, count: 2),
             };
 
-            var plan = SmeltPlanner.Plan(new[] { Smith() }, candidates, TestStock.AmpleCharcoal(), new SmeltGuardRules(1000));
+            var plan = SmeltPlanner.Plan(new[] { Smith() }, candidates, TestStock.AmpleCharcoal(), new SmeltGuardRules(Cap));
 
-            Assert.Equal(6, plan.Actions.Count);
-            Assert.All(plan.Actions, a => Assert.Contains(a.StackKey, new[] { "common", "poor", "inferior" }));
-        }
-
-        [Fact]
-        public void Plan_WithLimitZero_DoesNotBlockByValue()
-        {
-            var plan = SmeltPlanner.Plan(new[] { Smith() }, new[] { Stack("pricey", value: 5000, count: 3) },
-                TestStock.AmpleCharcoal(), new SmeltGuardRules(0));
-
-            Assert.Equal(3, plan.Actions.Count);
+            Assert.Equal(8, plan.Actions.Count);
+            Assert.All(plan.Actions, a => Assert.Contains(a.StackKey, new[] { "crafted", "masterwork", "legendary", "common" }));
         }
 
         [Fact]
         public void Plan_TwoStacksOfTheSameItem_SmeltsTheUnguardedStackByItsStackKey()
         {
-            // Same item id, different modifiers: the action must name the plain stack, so the
-            // connector cannot pick up the Fine one ("first matching item" bug, problem 4).
-            var fine = Stack("item-sword|fine", quality: ItemQualityLevel.Fine, count: 1);
+            // Same item id, different modifiers: the action must name the free stack, so the
+            // connector cannot pick up the locked one ("first matching item" bug, problem 4).
+            var locked = Stack("item-sword|fine", isLocked: true, count: 1);
             var plain = Stack("item-sword", count: 1);
 
-            var plan = SmeltPlanner.Plan(new[] { Smith() }, new[] { fine, plain }, TestStock.AmpleCharcoal(), null);
+            var plan = SmeltPlanner.Plan(new[] { Smith() }, new[] { locked, plain }, TestStock.AmpleCharcoal(), null);
 
             var action = Assert.Single(plan.Actions);
             Assert.Equal("item-sword", action.StackKey);
             Assert.Equal("item-sword", action.ItemId);
+        }
+
+        [Fact]
+        public void RulesWithoutExplicitSettings_UseTheDefaultLimit()
+        {
+            // A smelt cannot be undone, so a caller without rules must not get "no value limit".
+            foreach (SmeltGuardRules rules in new[] { null, SmeltGuardRules.Default })
+            {
+                Assert.Equal(SmeltBlockReason.AboveValueLimit, SmeltGuard.Evaluate(Stack("s", value: Cap + 1), rules));
+                Assert.Equal(SmeltBlockReason.None, SmeltGuard.Evaluate(Stack("s", value: Cap), rules));
+            }
+        }
+
+        [Fact]
+        public void TheProofLogNamesTheValueLimitAgainOnlyWhenItChanges()
+        {
+            var memory = new SmeltRuleMemory();
+
+            Assert.Equal(new[] { "max_smelt_value", "10000" }, memory.Changed(new SmeltGuardRules(Cap)));
+            Assert.Null(memory.Changed(new SmeltGuardRules(Cap)));
+            Assert.Equal(new[] { "max_smelt_value", "0" }, memory.Changed(new SmeltGuardRules(0)));
         }
 
         [Fact]

@@ -7,8 +7,8 @@ namespace SmithingSuite.Logic
     /// <summary>
     /// One stack of smeltable items in the party inventory, captured at planning time.
     /// Engine-free: the connector is responsible for excluding items that are not smeltable
-    /// weapons before this type is ever constructed. Protected stacks (locked, player-crafted,
-    /// not sold by merchants, protected quality, above the value limit) are NOT excluded by the connector - they stay in the
+    /// weapons before this type is ever constructed. Protected stacks (locked,
+    /// not sold by merchants, above the value limit) are NOT excluded by the connector - they stay in the
     /// candidate list so <see cref="SmeltGuard"/> is the single place that decides, and the trace
     /// (and later the UI) can show what was blocked and why.
     /// </summary>
@@ -86,15 +86,15 @@ namespace SmithingSuite.Logic
         public IReadOnlyList<int> Output { get; }
 
         /// <summary>
-        /// True for items the player smithed (<c>ItemObject.IsCraftedByPlayer</c>) - never
-        /// smelted. Deliberately not <c>IsCraftedWeapon</c>, which is true for most vanilla
-        /// weapons because they are built from pieces.
+        /// True for items the player smithed (<c>ItemObject.IsCraftedByPlayer</c>). The smelt rule does not read it:
+        /// own weapons are treated like any other. Deliberately not <c>IsCraftedWeapon</c>, which is true for most
+        /// vanilla weapons because they are built from pieces.
         /// </summary>
         public bool IsPlayerCrafted { get; }
 
         /// <summary>
         /// Quality of this stack's item modifier; <see cref="ItemQualityLevel.Common"/> when the
-        /// stack has no modifier. See <see cref="SmeltGuardRules.ProtectFromQuality"/>.
+        /// stack has no modifier. Shown in the smithy overview; the smelt rule does not read it.
         /// </summary>
         public ItemQualityLevel Quality { get; }
 

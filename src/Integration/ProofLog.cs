@@ -86,7 +86,7 @@ namespace SmithingSuite.Integration
         }
 
         /// <summary>
-        /// A SMELT-RULES line when the smelt protection settings differ from the last ones logged (they can change after
+        /// A SMELT-RULES line when the smelt value limit differs from the last one logged (it can change after
         /// the CONFIG line). No-op when the proof log is off.
         /// </summary>
         public static void SmeltRules(SmeltGuardRules rules)
@@ -195,9 +195,6 @@ namespace SmithingSuite.Integration
                     configPairs.Insert(at, "ore_reserve");
                 }
 
-                int afterValueLimit = configPairs.IndexOf("max_smelt_value") + 2;
-                configPairs.InsertRange(afterValueLimit, SmeltRuleMemory.Pairs(new SmeltGuardRules(
-                    SmithingSuiteConfig.MaxSmeltValue, SmithingSuiteConfig.ProtectFromQuality, SmithingSuiteConfig.KeepCraftedWeapons)));
                 SmithingLog.Always(ProofFormat.Line(Now, "CONFIG", configPairs.ToArray()));
             }
             catch (Exception ex)

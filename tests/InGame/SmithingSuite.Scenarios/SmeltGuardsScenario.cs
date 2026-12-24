@@ -14,26 +14,21 @@ using TestRig.Harness.Logic;
 namespace SmithingSuite.Scenarios
 {
     /// <summary>
-    /// SM-5 (SPEC-SLICE7 AC11): a locked stack, a player-made weapon, a <c>Fine</c> stack and a
-    /// stack at the MCM value limit all survive a run in which an ordinary stack with enough
-    /// charcoal is smelted. Also checks, before the run, that the connector reports each protected
-    /// stack with the expected <see cref="SmeltBlockReason"/> and that
-    /// <see cref="SmithingConnector.ExecuteSmelt"/> itself refuses the locked, player-made and
-    /// <c>Fine</c> stacks (defense in depth; the value limit is a run option and is checked by the
-    /// planner only). The smelt protection settings are pinned to "from Fine, keep crafted weapons" for the
-    /// run; the other choices of those settings are covered by the unit tests.
+    /// SM-5: the smelt rule in game. A player-made weapon, a <c>Fine</c> stack and an ordinary stack at or below the MCM
+    /// value limit are all smelted by one run; a locked stack and a weapon above the limit survive it. Also checks, before
+    /// the run, that the connector reports each stack with the expected <see cref="SmeltBlockReason"/> and that
+    /// <see cref="SmithingConnector.ExecuteSmelt"/> itself refuses the locked stack and the one above the limit (defense
+    /// in depth).
     /// </summary>
     /// <remarks>
     /// Setup: every smeltable weapon and crafting material is stashed, only the main hero has
-    /// stamina (max), charcoal equals the ordinary stack's size, no wood. Four distinct ordinary
-    /// weapons (one charcoal per smelt, read from the vanilla model) are picked in object-manager
-    /// order: the cheapest is the ordinary stack, the most valuable gets the value limit (its own
-    /// value, set on the MCM instance and bridged with Apply), two others get the lock and the
-    /// player-made flag.
+    /// stamina (max), the smelt share is 100 %, charcoal equals the number of pieces to be smelted, no wood. Four distinct
+    /// ordinary weapons (one charcoal per smelt, read from the vanilla model) are picked: the cheapest is the ordinary
+    /// stack, the most valuable stays above the limit (its own value minus 1, set on the MCM instance and bridged with
+    /// Apply), two cheaper ones than that get the lock and the player-made flag.
     /// <list type="bullet">
     /// <item><b>Fine:</b> the SAME item as the ordinary stack with a vanilla <c>Fine</c>
-    /// ItemModifier, added before the plain stack - a smelt that picked the first stack of the item
-    /// (the pre-Slice-7 behaviour) would hit it.</item>
+    /// ItemModifier, added before the plain stack. Its base value is that of the ordinary item.</item>
     /// <item><b>Locked:</b> its lock key is added to the vanilla inventory lock list
     /// (IViewDataTracker.SetInventoryLocks), exactly what the inventory lock button stores.</item>
     /// <item><b>Player-made:</b> vanilla sets <c>ItemObject.IsCraftedByPlayer</c> only inside the
@@ -49,7 +44,9 @@ namespace SmithingSuite.Scenarios
     public sealed class SmeltGuardsScenario : IScenario
     {
         private const int OrdinaryCount = 3;
-        private const int SmeltSharePercent = 50;
+        private const int SmeltSharePercent = 100;
+        // The ordinary stack, the Fine piece and the player-made piece.
+        private const int ToSmeltCount = OrdinaryCount + 2;
 
         public string Id => "smithing.smelt-guards";
 
@@ -108,7 +105,7 @@ namespace SmithingSuite.Scenarios
 
             // FindOrdinaryWeapons skips items whose plain key is locked in the save; the Fine key of
             // the same item is a separate lock key, and a pre-existing lock on it would make the
-            // Fine stack report Locked instead of ProtectedQuality - so skip those too.
+            // Fine stack report Locked instead of None - so skip those too.
             HashSet<string> savedLocks = SmeltScenarioSupport.GetLockedKeys();
             List<ItemObject> weapons = SmeltScenarioSupport.FindOrdinaryWeapons(smithingModel,
                     (item, output) => !savedLocks.Contains(SmeltScenarioSupport.LockKey(item, fine)))
@@ -116,9 +113,9 @@ namespace SmithingSuite.Scenarios
                 .ToList();
             ItemObject ordinary = weapons.FirstOrDefault();
             ItemObject valuable = weapons.LastOrDefault();
-            List<ItemObject> middle = weapons.Skip(1).Take(System.Math.Max(0, weapons.Count - 2)).ToList();
-            bool picked = ordinary != null && valuable != null && ordinary.Value < valuable.Value && middle.Count >= 2;
-            ctx.Check("setup.weapons", picked, "4 distinct ordinary weapons, cheapest value < most valuable",
+            List<ItemObject> middle = weapons.Skip(1).Where(item => valuable != null && item != valuable && item.Value < valuable.Value).ToList();
+            bool picked = ordinary != null && valuable != null && ordinary.Value < valuable.Value && valuable.Value > 1 && middle.Count >= 2;
+            ctx.Check("setup.weapons", picked, "4 distinct ordinary weapons, three cheaper than the most valuable",
                 weapons.Count + " candidates" + (picked ? ", values " + ordinary.Value + " < " + valuable.Value : ""));
             if (!picked)
             {
@@ -129,7 +126,7 @@ namespace SmithingSuite.Scenarios
             ItemObject crafted = middle[1];
             ctx.Log("ordinary " + ordinary.StringId + " (value " + ordinary.Value + "), fine " + ordinary.StringId + "+" + fine.StringId
                 + ", locked " + lockedItem.StringId + ", player-made " + crafted.StringId
-                + ", value limit " + valuable.StringId + " (value " + valuable.Value + ")");
+                + ", above the value limit " + valuable.StringId + " (value " + valuable.Value + ")");
 
             ItemRoster roster = MobileParty.MainParty.ItemRoster;
             ItemObject charcoal = smithingModel.GetCraftingMaterialItem(CraftingMaterials.Charcoal);
@@ -142,7 +139,6 @@ namespace SmithingSuite.Scenarios
             int shareBefore = settings.SmeltStaminaSharePercent;
             int maxValueBefore = settings.MaxSmeltValue;
             var refinePin = new RefinePolicyPin(settings);
-            var smeltPin = new SmeltProtectionPin(settings);
             List<string> locksBefore = viewData.GetInventoryLocks()?.ToList() ?? new List<string>();
             bool craftedFlagSet = false;
             var stamina = new SoloSmithStamina(crafting, smiths);
@@ -162,14 +158,14 @@ namespace SmithingSuite.Scenarios
                 roster.AddToCounts(lockedItem, 1);
                 roster.AddToCounts(crafted, 1);
                 roster.AddToCounts(valuable, 1);
-                roster.AddToCounts(charcoal, OrdinaryCount);
+                roster.AddToCounts(charcoal, ToSmeltCount);
 
                 viewData.SetInventoryLocks(locksBefore.Concat(new[] { lockedKey }).ToList());
 
                 settings.SmeltStaminaSharePercent = SmeltSharePercent;
-                settings.MaxSmeltValue = valuable.Value;
+                int limit = valuable.Value - 1;
+                settings.MaxSmeltValue = limit;
                 refinePin.Pin();
-                smeltPin.Pin();
                 SmithingSuiteMcmSettings.Apply();
 
                 stamina.Apply(hero);
@@ -182,21 +178,21 @@ namespace SmithingSuite.Scenarios
 
                 // --- the connector reports each stack with the expected guard reason -----------
                 SmeltGuardRules rules = SmithingBehavior.CreateRunOptions().GuardRules;
-                ctx.Check("setup.value-limit", rules.MaxSmeltValue == valuable.Value, valuable.Value.ToString(), rules.MaxSmeltValue.ToString());
+                ctx.Check("setup.value-limit", rules.MaxSmeltValue == limit, limit.ToString(), rules.MaxSmeltValue.ToString());
                 IReadOnlyList<SmeltCandidate> candidates = new SmithingConnector().GetSmeltCandidates();
                 CheckReason(ctx, candidates, rules, ordinaryKey, SmeltBlockReason.None);
-                CheckReason(ctx, candidates, rules, fineKey, SmeltBlockReason.ProtectedQuality);
+                CheckReason(ctx, candidates, rules, fineKey, SmeltBlockReason.None);
                 CheckReason(ctx, candidates, rules, lockedKey, SmeltBlockReason.Locked);
-                CheckReason(ctx, candidates, rules, craftedKey, SmeltBlockReason.PlayerCrafted);
+                CheckReason(ctx, candidates, rules, craftedKey, SmeltBlockReason.None);
                 CheckReason(ctx, candidates, rules, valuableKey, SmeltBlockReason.AboveValueLimit);
 
-                // --- defense in depth: the engine boundary refuses the fixed guards itself -----
+                // --- defense in depth: the engine boundary applies the rule itself -------------
                 // Stamina is full and charcoal is in stock, so a refusal here can only be the guard.
                 SmithingLog.BeginRun("TestRig");
                 try
                 {
                     var direct = new SmithingConnector();
-                    foreach (string key in new[] { fineKey, lockedKey, craftedKey })
+                    foreach (string key in new[] { lockedKey, valuableKey })
                     {
                         bool refused = !direct.ExecuteSmelt(hero.StringId, key);
                         ctx.Check("boundary.refuses." + key, refused, "ExecuteSmelt returns false", (!refused).ToString());
@@ -218,18 +214,16 @@ namespace SmithingSuite.Scenarios
                     ctx.Log(entry.HeroName + ": smelted " + entry.Smelted + ", refined " + entry.Refined + ", stamina spent " + entry.StaminaSpent);
                 }
 
-                int ordinaryLeft = SmeltScenarioSupport.CountStack(roster, ordinary, null);
-                ctx.Check("ordinary.smelted", smelted >= 1 && OrdinaryCount - ordinaryLeft == smelted,
-                    ">= 1 and the ordinary stack dropped by smelted", "smelted " + smelted + ", ordinary " + OrdinaryCount + " -> " + ordinaryLeft);
-
-                CheckSurvived(ctx, "fine", SmeltScenarioSupport.CountStack(roster, ordinary, fine));
+                CheckSmelted(ctx, "ordinary", SmeltScenarioSupport.CountStack(roster, ordinary, null));
+                CheckSmelted(ctx, "fine", SmeltScenarioSupport.CountStack(roster, ordinary, fine));
+                CheckSmelted(ctx, "player-made", SmeltScenarioSupport.CountStack(roster, crafted, null));
                 CheckSurvived(ctx, "locked", SmeltScenarioSupport.CountStack(roster, lockedItem, null));
-                CheckSurvived(ctx, "player-made", SmeltScenarioSupport.CountStack(roster, crafted, null));
                 CheckSurvived(ctx, "value-limit", SmeltScenarioSupport.CountStack(roster, valuable, null));
 
                 int weaponsAfter = SmeltScenarioSupport.CountSmeltables(roster);
-                ctx.Check("weapons.drop", weaponsBefore - weaponsAfter == smelted, "only the ordinary stack was smelted (" + smelted + ")",
-                    weaponsBefore + " - " + weaponsAfter + " = " + (weaponsBefore - weaponsAfter));
+                ctx.Check("weapons.drop", smelted == ToSmeltCount && weaponsBefore - weaponsAfter == smelted,
+                    ToSmeltCount + " smelted, nothing else removed",
+                    "smelted " + smelted + ", " + weaponsBefore + " - " + weaponsAfter + " = " + (weaponsBefore - weaponsAfter));
             }
             finally
             {
@@ -246,7 +240,6 @@ namespace SmithingSuite.Scenarios
                     settings.SmeltStaminaSharePercent = shareBefore;
                     settings.MaxSmeltValue = maxValueBefore;
                     refinePin.Restore();
-                    smeltPin.Restore();
                     SmithingSuiteMcmSettings.Apply();
                 });
             }
@@ -260,6 +253,11 @@ namespace SmithingSuite.Scenarios
             SmeltCandidate candidate = candidates.FirstOrDefault(c => c.StackKey == stackKey);
             string actual = candidate == null ? "no candidate" : SmeltGuard.Evaluate(candidate, rules).ToString();
             ctx.Check("guard." + stackKey, candidate != null && actual == expected.ToString(), expected.ToString(), actual);
+        }
+
+        private static void CheckSmelted(IScenarioContext ctx, string name, int count)
+        {
+            ctx.Check("smelted." + name, count == 0, "0", count.ToString());
         }
 
         private static void CheckSurvived(IScenarioContext ctx, string name, int count)

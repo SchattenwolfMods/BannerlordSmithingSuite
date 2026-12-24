@@ -339,7 +339,7 @@ namespace SmithingSuite.Integration
         {
             return new SmithingRunOptions(
                 SmithingSuiteConfig.SmeltStaminaSharePercent,
-                CreateGuardRules(SmithingSuiteConfig.MaxSmeltValue),
+                CreateGuardRules(),
                 new RefinePolicy(
                     SmithingSuiteConfig.RefineBalanced ? RefineGoal.Balanced : RefineGoal.HighestTier,
                     SmithingSuiteConfig.TargetBarsPerTier,
@@ -350,13 +350,12 @@ namespace SmithingSuite.Integration
         }
 
         /// <summary>
-        /// The smelt guards as the player set them, for runs, bulk / hold Enter and the smelt boundary alike. The proof
-        /// log names the two protection settings whenever they differ from what it named last.
+        /// The smelt rule as the player set it, for runs, bulk / hold Enter and the smelt boundary alike. The proof
+        /// log names the value limit whenever it differs from what it named last.
         /// </summary>
-        public static SmeltGuardRules CreateGuardRules(int maxSmeltValue)
+        public static SmeltGuardRules CreateGuardRules()
         {
-            var rules = new SmeltGuardRules(maxSmeltValue,
-                SmithingSuiteConfig.ProtectFromQuality, SmithingSuiteConfig.KeepCraftedWeapons);
+            var rules = new SmeltGuardRules(SmithingSuiteConfig.MaxSmeltValue);
             ProofLog.SmeltRules(rules);
             return rules;
         }

@@ -26,7 +26,7 @@ namespace SmithingSuite.Scenarios
     /// action is called the way the screen calls it (<c>CraftingVM.ExecuteConfirm</c>) right after the simulated release.
     /// Parts: (1) a fresh session's smelt hold asks the Slice 16 question after the release and smelts nothing; (2) a short press
     /// is exactly one vanilla smelt; (3) a smelt hold repeats about 3 per second after the 400 ms threshold, stops on release,
-    /// and vanilla's release action adds nothing; a smelt hold with an unlocked Fine stack selected smelts nothing; (4) the same for refining; (5) the first craft hold asks once after the
+    /// and vanilla's release action adds nothing; a smelt hold with a stack left out in the overview selected smelts nothing; (4) the same for refining; (5) the first craft hold asks once after the
     /// release (the one screenshot, <c>hold-enter-craft-confirm</c>), then a hold crafts the same design again and again, every
     /// result popup confirmed automatically, and stops on materials without asking again. HOLD proof lines for every run.
     /// Setup: <see cref="OverviewFixture"/> (inputs stashed, main hero the only smith); crafted weapons, session flags, MCM value,
@@ -62,6 +62,7 @@ namespace SmithingSuite.Scenarios
             var key = new SimulatedConfirmKey();
             bool smeltConfirmedBefore = SmithingSession.BulkSmeltConfirmed;
             bool craftConfirmedBefore = SmithingSession.HoldCraftConfirmed;
+            var leftOutBefore = new HashSet<string>(SmithingSession.ExcludedStacks);
             bool holdSettingBefore = true;
             var cleanup = new CraftCleanup();
             var capture = new Capture();
@@ -185,7 +186,7 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                // 3c. An unlocked Fine stack selected: the hold smelts nothing, neither itself nor through vanilla's release action.
+                // 3c. An unlocked stack left out in the overview selected: the hold smelts nothing, neither itself nor through vanilla's release action.
                 foreach (ScenarioStep step in ProtectedPart(ctx, fixture, crafting, key, controller, logTail, capture, weapon))
                 {
                     yield return step;
@@ -259,6 +260,7 @@ namespace SmithingSuite.Scenarios
                 BulkScenarioSupport.PopCrafting();
                 SmithingSession.BulkSmeltConfirmed = smeltConfirmedBefore;
                 SmithingSession.HoldCraftConfirmed = craftConfirmedBefore;
+                SmithingSession.ExcludedStacks.IntersectWith(leftOutBefore);
                 if (fixture.Settings != null)
                 {
                     SmeltScenarioSupport.RestoreStep(ctx, "hold-setting", () =>
@@ -391,6 +393,9 @@ namespace SmithingSuite.Scenarios
                 yield break;
             }
 
+            // Quality protects nothing; this stack is kept because the player unticked it in the overview.
+            string leftOutKey = SmeltScenarioSupport.LockKey(weapon, fine);
+            SmithingSession.ExcludedStacks.Add(leftOutKey);
             fixture.Roster.AddToCounts(new EquipmentElement(weapon, fine), FineStock);
             fixture.RefillStamina();
             crafting.Vm.ExecuteSwitchToRefinement();
@@ -399,7 +404,7 @@ namespace SmithingSuite.Scenarios
             SmeltingItemVM stack = SelectSmelt(crafting, weapon, fine);
             yield return ScenarioStep.Ticks(3);
             ctx.Check("protected.setup", stack != null && !stack.IsLocked && crafting.Vm.Smelting.CurrentSelectedItem == stack && crafting.Vm.IsMainActionEnabled,
-                "the unlocked Fine stack is selected and the main action enabled",
+                "the left-out stack is selected and the main action enabled",
                 "stack " + (stack != null) + ", locked " + (stack != null && stack.IsLocked) + ", main action " + crafting.Vm.IsMainActionEnabled);
             if (stack != null)
             {
@@ -415,7 +420,7 @@ namespace SmithingSuite.Scenarios
                 yield return ScenarioStep.Ticks(SettleWaitTicks);
                 int fineLeft = SmeltScenarioSupport.CountStack(fixture.Roster, weapon, fine);
                 ctx.Check("protected.nothing-smelted", fineLeft == FineStock && Count(fixture, weapon) == plain && !release.isConfirmSuccessful,
-                    "holding Enter with the unlocked Fine stack selected smelts nothing, and vanilla's release action does nothing",
+                    "holding Enter with the left-out stack selected smelts nothing, and vanilla's release action does nothing",
                     "fine " + fineLeft + " of " + FineStock + ", plain " + Count(fixture, weapon) + " of " + plain + ", ExecuteConfirm " + release.isConfirmSuccessful);
                 ctx.Check("protected.message", capture.Count == 0 && capture.Messages.Any(m => m.Contains("Nothing to smelt")),
                     "the player is told there is nothing to smelt, with no question", capture.Count + " inquiries, " + string.Join(" | ", capture.Messages));
@@ -427,6 +432,7 @@ namespace SmithingSuite.Scenarios
             }
 
             fixture.Roster.AddToCounts(new EquipmentElement(weapon, fine), -SmeltScenarioSupport.CountStack(fixture.Roster, weapon, fine));
+            SmithingSession.ExcludedStacks.Remove(leftOutKey);
             crafting.Vm.Smelting.RefreshList();
         }
 

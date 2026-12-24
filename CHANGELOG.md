@@ -18,9 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
 - Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
   needs, instead of refusing.
-- Smelting protection is adjustable: new options **Protect from smelting by quality** (Fine / Masterwork / Legendary
-  / none) and **Keep my own crafted weapons** (on). The quality default is now **Masterwork** (before: Fine), so
-  Fine weapons are smelted unless you set it back. Smelting cannot be undone.
+- Simpler smelt rule: the mod keeps a weapon from smelting only if it is worth more than **Max Smelt Value** (base value;
+  weapons you smithed count like looted ones), if you locked it or left it out in the Smithy overview, or if merchants
+  never sell it. Everything else may be smelted, whatever its quality, including your own work (1.0.0 always kept that and
+  Fine or better); there is no option for this any more. **Max Smelt Value** now defaults to **10000** and protects
+  weapons worth more than the value (before: that much or more). A value you saved earlier stays: if yours is 0, there is
+  no value limit at all, so check the mod options. Smelting cannot be undone.
 - Crafting advisor: **Suggest Best** no longer prefers fast, weak weapons. Damage, speed, reach and handling are now each
   rated against strong weapons of the same class before your weights apply, so the combat score has a new scale (about
   100 = as strong as the best of the class).

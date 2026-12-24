@@ -7,11 +7,14 @@ using Xunit;
 namespace SmithingSuite.Tests
 {
     /// <summary>
-    /// Source-text guards for the parts of the smelt protection that live in the UI and Integration layers, which are
+    /// Source-text guards for the parts of the smelt rule that live in the UI, Integration and MCM layers, which are
     /// not compiled here.
     /// </summary>
     public sealed class SmeltProtectionGuardTests
     {
+        private const string English = "std_smithingsuite_strings.xml";
+        private const string German = "std_smithingsuite_strings_de.xml";
+
         [Fact]
         public void TheConnectorReadsTheNotMerchandiseFlagOfTheItem()
         {
@@ -40,14 +43,14 @@ namespace SmithingSuite.Tests
         }
 
         [Theory]
-        [InlineData("UI", "BulkActionMixin.cs", "SmithingBehavior.CreateGuardRules(SmithingSuiteConfig.MaxSmeltValue)")]
-        [InlineData("Integration", "SmithingBehavior.cs", "CreateGuardRules(SmithingSuiteConfig.MaxSmeltValue)")]
-        [InlineData("Integration", "SmithingConnector.cs", "SmithingBehavior.CreateGuardRules(0)")]
-        public void EveryPlaceThatDecidesUsesThePlayersSmeltSettings(string folder, string file, string call)
+        [InlineData("UI", "BulkActionMixin.cs")]
+        [InlineData("Integration", "SmithingBehavior.cs")]
+        [InlineData("Integration", "SmithingConnector.cs")]
+        public void EveryPlaceThatDecidesUsesThePlayersValueLimit(string folder, string file)
         {
             string source = Source(folder, file);
 
-            Assert.Contains(call, source);
+            Assert.Contains("SmithingBehavior.CreateGuardRules()", source.Replace("CreateGuardRules(),", "SmithingBehavior.CreateGuardRules(),"));
             Assert.DoesNotContain("SmeltGuardRules.Default", source);
         }
 
@@ -56,54 +59,94 @@ namespace SmithingSuite.Tests
         {
             Assert.DoesNotContain("new SmeltGuardRules(", Source("UI", "BulkActionMixin.cs"));
             Assert.DoesNotContain("new SmeltGuardRules(", Source("Integration", "SmithingConnector.cs"));
-
-            string factory = Source("Integration", "SmithingBehavior.cs");
-            Assert.Contains("SmithingSuiteConfig.ProtectFromQuality, SmithingSuiteConfig.KeepCraftedWeapons", factory);
-            Assert.Contains("ProofLog.SmeltRules(rules)", factory);
         }
 
         [Fact]
-        public void TheModOptionsCarryBothSettingsWithTheirDefaults()
+        public void TheValueLimitDefaultsTo10000EverywhereAndIsStillBridgedFromTheModOptions()
         {
-            string settings = Source("SmithingSuiteMcmSettings.cs");
+            const string initialiser = "MaxSmeltValue { get; set; } = SmeltGuardRules.DefaultMaxSmeltValue;";
 
-            Assert.Contains("(int)SmeltGuardRules.DefaultQualityProtection)", settings);
-            Assert.Contains("public bool KeepCraftedWeapons { get; set; } = true;", settings);
-            Assert.Contains("SmithingSuiteConfig.ProtectFromQuality = (SmeltQualityProtection)s.ProtectFromQuality.SelectedIndex;", settings);
-            Assert.Contains("SmithingSuiteConfig.KeepCraftedWeapons = s.KeepCraftedWeapons;", settings);
+            Assert.Equal(10000, SmeltGuardRules.Default.MaxSmeltValue);
+            Assert.Contains(initialiser, Source("SmithingSuiteMcmSettings.cs"));
+            Assert.Contains("MaxSmeltValue { get; set; } = Logic.SmeltGuardRules.DefaultMaxSmeltValue;",
+                Source("SmithingSuiteConfig.cs"));
+            Assert.Contains("SmithingSuiteConfig.MaxSmeltValue = s.MaxSmeltValue;", Source("SmithingSuiteMcmSettings.cs"));
+        }
 
-            // MCM stores only the position, so the entry order decides which level the player gets.
-            var ids = System.Text.RegularExpressions.Regex.Matches(settings, "SmithingSuite_Mcm_ProtectQuality_(Fine|Masterwork|Legendary|None)\\}");
-            Assert.Equal("Fine,Masterwork,Legendary,None", string.Join(",", System.Linq.Enumerable.Select(
-                System.Linq.Enumerable.Cast<System.Text.RegularExpressions.Match>(ids), m => m.Groups[1].Value)));
-            Assert.Contains("public static bool KeepCraftedWeapons { get; set; } = true;", Source("SmithingSuiteConfig.cs"));
+        [Theory]
+        [InlineData(English, "more than", "locked", "merchants", "0 = no value limit")]
+        [InlineData(German, "wertvoller als", "gesperrt", "Händler", "0 = keine Wertgrenze")]
+        public void TheValueLimitHintStatesTheWholeRuleAndTheMeaningOfZero(string language, params string[] phrases)
+        {
+            string hint = Text("SmithingSuite_Mcm_MaxSmeltValue_Hint", language);
+
+            Assert.All(phrases, phrase => Assert.Contains(phrase, hint));
         }
 
         [Fact]
-        public void TheConfigLineNamesTheEffectiveSettings()
+        public void TheInCodeFallbackOfTheHintIsTheEnglishText()
         {
-            Assert.Contains("SmeltRuleMemory.Pairs(", Source("Integration", "ProofLog.cs"));
+            string hint = Text("SmithingSuite_Mcm_MaxSmeltValue_Hint", English);
+            string text = hint.Split(new[] { "text=\"" }, StringSplitOptions.None)[1].Split('"')[0];
+
+            Assert.Contains("{=SmithingSuite_Mcm_MaxSmeltValue_Hint}" + text + "\"", Source("SmithingSuiteMcmSettings.cs"));
+        }
+
+        [Fact]
+        public void NoSettingOrTextAboutQualityOrOwnWeaponProtectionIsLeft()
+        {
+            string[] sources =
+            {
+                Source("SmithingSuiteMcmSettings.cs"),
+                Source("SmithingSuiteConfig.cs"),
+                Source("Integration", "SmithingBehavior.cs"),
+                Source("Integration", "SmithingLogTrace.cs"),
+                Source("Integration", "ProofLog.cs"),
+                Source("UI", "Overview", "OverviewTextRenderer.cs"),
+                Source("ModuleData", "Languages", English),
+                Source("ModuleData", "Languages", "DE", German),
+            };
+            string[] leftovers =
+            {
+                "ProtectQuality", "ProtectFromQuality", "KeepCrafted", "KeepPlayerCrafted", "BlockQuality", "BlockCrafted",
+                "protected quality", "Protected quality", "crafted weapons", "your own weapons",
+                "Geschützte Qualität", "geschützte Qualität", "selbst geschmiedet", "Selbst geschmiedet",
+                "eigene geschmiedete", "eigene Waffen",
+            };
+
+            foreach (string source in sources)
+            {
+                Assert.All(leftovers, leftover => Assert.DoesNotContain(leftover, source));
+            }
         }
 
         [Theory]
         [InlineData("SmithingSuite_Bulk_NothingToSmelt")]
         [InlineData("SmithingSuite_Mcm_MaxSmeltValue_Hint")]
-        [InlineData("SmithingSuite_Overview_BlockQuality")]
-        public void NoTextClaimsAFixedQualityRule(string id)
+        [InlineData("SmithingSuite_Overview_BlockedHint")]
+        [InlineData("SmithingSuite_Overview_BlockValue")]
+        public void NoSmeltTextClaimsAQualityOrOwnWeaponRule(string id)
         {
-            Assert.DoesNotContain("Fine", Text(id, "std_smithingsuite_strings.xml"));
-            Assert.DoesNotContain("Fein", Text(id, "DE", "std_smithingsuite_strings_de.xml"));
-            Assert.DoesNotContain("feine", Text(id, "DE", "std_smithingsuite_strings_de.xml"), StringComparison.OrdinalIgnoreCase);
+            string english = Text(id, English);
+            string german = Text(id, "DE", German);
+
+            foreach (string word in new[] { "quality", "Fine", "Masterwork", "you smithed", "or more", "at or above" })
+            {
+                Assert.DoesNotContain(word, english);
+            }
+
+            foreach (string word in new[] { "Qualität", "Fein", "Meisterwerk", "geschmiedet", "ab diesem", "Ab diesem", "ab dem" })
+            {
+                Assert.DoesNotContain(word, german);
+            }
         }
 
         private static string Text(string id, params string[] file)
         {
-            var parts = new string[file.Length + 2];
-            parts[0] = "ModuleData";
-            parts[1] = "Languages";
-            file.CopyTo(parts, 2);
-            string line = Source(parts).Split('\n').Single(l => l.Contains("id=\"" + id + "\""));
-            return line;
+            string[] parts = file.Length == 1 && file[0] == German
+                ? new[] { "ModuleData", "Languages", "DE", German }
+                : new[] { "ModuleData", "Languages" }.Concat(file).ToArray();
+            return Source(parts).Split('\n').Single(l => l.Contains("id=\"" + id + "\""));
         }
 
         private static string Source(params string[] parts)

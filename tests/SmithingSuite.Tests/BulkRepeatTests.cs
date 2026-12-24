@@ -169,18 +169,20 @@ namespace SmithingSuite.Tests
                 Guarded("master", "k", "Masterwork", 1, quality: ItemQualityLevel.Masterwork),
                 Guarded("legend", "k", "Legendary", 1, quality: ItemQualityLevel.Legendary),
                 Guarded("own", "k", "Crafted", 1, crafted: true),
-                Guarded("rich", "k", "Expensive", 1, value: 500, maxValue: 500),
+                Guarded("rich", "k", "Expensive", 1, value: 501, maxValue: 500),
                 Guarded("locked", "k", "Locked", 1, locked: true),
-                Guarded("plain", "k", "Plain", 2, value: 499, maxValue: 500),
+                Guarded("plain", "k", "Plain", 2, value: 500, maxValue: 500),
                 Guarded("poor", "k", "Rusty", 1, quality: ItemQualityLevel.Poor)
             };
 
             List<BulkSmeltStack> eligible = BulkSmeltSelection.Eligible(stacks, "k");
 
-            Assert.Equal(new[] { "plain", "poor" }, eligible.ConvertAll(s => s.Key).ToArray());
-            Assert.Equal(3, BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl));
-            Assert.True(stacks[0].IsProtected);
-            Assert.False(stacks[6].IsProtected);
+            // Quality and own work protect nothing: only the value limit and the lock do (value == limit is not above it).
+            Assert.Equal(new[] { "fine", "master", "legend", "own", "plain", "poor" }, eligible.ConvertAll(s => s.Key).ToArray());
+            Assert.Equal(7, BulkSmeltSelection.Planned(eligible, BulkModifier.Ctrl));
+            Assert.True(stacks[4].IsProtected);
+            Assert.True(stacks[5].IsProtected);
+            Assert.False(stacks[0].IsProtected);
         }
 
         [Fact]

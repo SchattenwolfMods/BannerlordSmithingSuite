@@ -1,20 +1,19 @@
 namespace SmithingSuite.Logic
 {
     /// <summary>
-    /// The two smelt protection settings as the logs name them, and which of them the proof log named last, so it names
-    /// them again only when they changed. Not thread safe (game thread only).
+    /// The smelt setting as the logs name it, and which value the proof log named last, so it names it again only when
+    /// it changed. Not thread safe (game thread only).
     /// </summary>
     public sealed class SmeltRuleMemory
     {
         private string _last;
 
-        /// <summary>Alternating keys and values: "protect_quality", "Masterwork", "keep_crafted", "on".</summary>
+        /// <summary>Alternating keys and values: "max_smelt_value", "10000" (0 = no value limit).</summary>
         public static string[] Pairs(SmeltGuardRules rules)
         {
             return new[]
             {
-                "protect_quality", rules.ProtectFromQuality.ToString(),
-                "keep_crafted", ProofFormat.OnOff(rules.KeepPlayerCrafted)
+                "max_smelt_value", rules.MaxSmeltValue.ToString(System.Globalization.CultureInfo.InvariantCulture)
             };
         }
 

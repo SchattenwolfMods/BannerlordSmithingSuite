@@ -270,13 +270,12 @@ namespace SmithingSuite.Integration
             string stackDescription = DescribeStack(matchedElement.EquipmentElement);
 
             // Defense in depth (SPEC-SLICE7 D): the planner already filters with SmeltGuard, but
-            // DoSmelting itself protects nothing, so the boundary re-checks lock, merchandise and the
-            // player's two protection settings against the live stack - no caller can smelt those,
-            // even one that bypasses the planner. The value limit is deliberately not re-checked here
-            // (limit 0): it stays the run option the caller planned with (SmithingRunOptions.GuardRules).
+            // DoSmelting itself protects nothing, so the boundary applies the whole smelt rule (lock,
+            // merchandise, value limit) to the live stack - no caller can smelt a protected one,
+            // even one that bypasses the planner.
             bool isLocked = GetLockedKeys().Contains(stackKey);
             SmeltBlockReason blockReason = SmeltGuard.Evaluate(
-                CreateCandidate(matchedElement, stackKey, isLocked, "", false), SmithingBehavior.CreateGuardRules(0));
+                CreateCandidate(matchedElement, stackKey, isLocked, "", false), SmithingBehavior.CreateGuardRules());
             if (blockReason != SmeltBlockReason.None)
             {
                 LogSmeltAttempt(heroId, stackDescription, false, "protected stack: " + blockReason);

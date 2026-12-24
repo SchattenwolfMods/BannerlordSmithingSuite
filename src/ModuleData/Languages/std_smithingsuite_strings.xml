@@ -181,6 +181,8 @@
     <string id="SmithingSuite_Cfg_Header" text="Smithing Suite - fine tuning. Changes apply after a restart of the game." />
     <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: the settings file cannot be read. Defaults apply and nothing is smelted automatically: " />
     <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: an old menu value was not taken over: " />
+    <string id="SmithingSuite_Cfg_SmeltValueRaised" text="Smithing Suite: Max Smelt Value was 0, the old default, and is now 10000, so weapons worth more are not smelted. For no limit set it to 0 again in the mod options." />
+    <string id="SmithingSuite_Cfg_SmeltValueFailed" text="Smithing Suite: the one-time check of Max Smelt Value failed, a settings file cannot be read or written. Nothing is smelted automatically until the next successful start." />
     <string id="SmithingSuite_Cfg_RefineBalanced" text="true: refine the iron you are shortest of first. false: always refine the highest tier." />
     <string id="SmithingSuite_Cfg_TargetBars" text="Ingots wanted per iron tier." />
     <string id="SmithingSuite_Cfg_TierCurve" text="Each higher tier keeps this percent of the tier below it (100 = all tiers the same)." />

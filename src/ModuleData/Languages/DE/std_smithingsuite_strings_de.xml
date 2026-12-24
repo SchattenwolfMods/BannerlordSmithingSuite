@@ -163,6 +163,8 @@
     <string id="SmithingSuite_Cfg_Header" text="Smithing Suite - Feineinstellungen. Änderungen gelten nach einem Neustart des Spiels." />
     <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: Die Einstellungsdatei ist nicht lesbar. Es gelten Standardwerte, und nichts wird automatisch eingeschmolzen: " />
     <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: Ein alter Menüwert wurde nicht übernommen: " />
+    <string id="SmithingSuite_Cfg_SmeltValueRaised" text="Smithing Suite: Der maximale Einschmelzwert stand auf 0, dem früheren Standard, und steht jetzt auf 10000. Wertvollere Waffen werden nicht eingeschmolzen. Für keine Grenze in den Mod-Optionen wieder 0 einstellen." />
+    <string id="SmithingSuite_Cfg_SmeltValueFailed" text="Smithing Suite: Die einmalige Prüfung des maximalen Einschmelzwerts ist gescheitert, eine Einstellungsdatei ist nicht lesbar oder nicht schreibbar. Bis zum nächsten erfolgreichen Start wird nichts automatisch eingeschmolzen." />
     <string id="SmithingSuite_Cfg_RefineBalanced" text="true: zuerst das Eisen veredeln, von dem am meisten fehlt. false: immer die höchste Stufe veredeln." />
     <string id="SmithingSuite_Cfg_TargetBars" text="Gewünschte Barren je Eisenstufe." />
     <string id="SmithingSuite_Cfg_TierCurve" text="Jede höhere Stufe behält diesen Prozentsatz der Stufe darunter (100 = alle Stufen gleich)." />

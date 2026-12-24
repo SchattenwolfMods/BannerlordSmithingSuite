@@ -1,5 +1,6 @@
 using System;
 using SmithingSuite.Config;
+using SmithingSuite.Logic;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -15,6 +16,7 @@ namespace SmithingSuite.Integration
     {
         private static UserConfigFile _file;
         private static bool _written;
+        private static SmeltValueStep _smeltValueStep;
 
         public static bool IsLoaded => _file != null;
 
@@ -26,6 +28,9 @@ namespace SmithingSuite.Integration
                 _file = UserConfigFile.Load(configs, SmithingSuiteUserSettings.ModuleId,
                     SmithingSuiteUserSettings.Keys(Text), SmithingSuiteUserSettings.OldMcmPath(configs));
                 SmithingSuiteUserSettings.Apply(_file);
+
+                // After the takeover has backed up the MCM file, before MCM reads it.
+                _smeltValueStep = SmeltValueOnce.Run(configs, line => SmithingLog.Always("SETTINGS " + line));
             }
             catch (Exception ex)
             {
@@ -44,6 +49,13 @@ namespace SmithingSuite.Integration
             }
 
             _written = true;
+            // In case MCM had read its file before the one-time step changed it: its next save must not bring the 0 back.
+            SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
+            if (_smeltValueStep == SmeltValueStep.Raised && mcm != null && mcm.MaxSmeltValue == 0)
+            {
+                mcm.MaxSmeltValue = SmeltGuardRules.DefaultMaxSmeltValue;
+            }
+
             try
             {
                 _file?.Write(Text("{=SmithingSuite_Cfg_Header}Smithing Suite - fine tuning. Changes apply after a restart of the game."));
@@ -71,6 +83,12 @@ namespace SmithingSuite.Integration
             foreach (string missed in _file.MissedOldValues)
             {
                 Chat(Text("{=SmithingSuite_Cfg_Missed}Smithing Suite: an old menu value was not taken over: ") + missed);
+            }
+
+            string smeltValueNotice = SmeltValueOnce.Notice(_smeltValueStep);
+            if (smeltValueNotice != null)
+            {
+                Chat(Text(smeltValueNotice));
             }
 
             foreach (string line in _file.DrainLog())

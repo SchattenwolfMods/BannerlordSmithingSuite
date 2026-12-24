@@ -33,8 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   weapons you smithed count like looted ones), if you locked it or left it out in the Smithy overview, or if merchants
   never sell it. Everything else may be smelted, whatever its quality, including your own work (1.0.0 always kept that and
   Fine or better); there is no option for this any more. **Max Smelt Value** now defaults to **10000** and protects
-  weapons worth more than the value (before: that much or more). A value you saved earlier stays: if yours is 0, there is
-  no value limit at all, so check the mod options. Smelting cannot be undone.
+  weapons worth more than the value (before: that much or more). A value above 0 you saved earlier stays. A stored 0,
+  the old default, is set to 10000 once, with a chat line; a 0 you set afterwards stays. Smelting cannot be undone.
 - Crafting advisor: **Suggest Best** no longer prefers fast, weak weapons. Damage, speed, reach and handling are now each
   rated against strong weapons of the same class before your weights apply, so the combat score has a new scale (about
   100 = as strong as the best of the class).

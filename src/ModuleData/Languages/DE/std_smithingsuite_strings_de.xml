@@ -44,8 +44,9 @@
     <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
     <string id="SmithingSuite_Advisor_Action" text="Setzt den besten gefundenen Entwurf aus freigeschalteten Teilen, wenn möglich innerhalb der Fertigkeit des Schmieds. Rückgängig stellt deinen Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_ActionOrder" text="Setzt den besten gefundenen Entwurf, der diesen Auftrag erfüllt (ohne Qualitätsstufe geprüft). Rückgängig stellt deinen Entwurf wieder her." />
-    <string id="SmithingSuite_Advisor_SearchOn" text="Die Suche hat ihr Limit erreicht. Klicke erneut, um von diesem Entwurf aus weiterzusuchen." />
-    <string id="SmithingSuite_Advisor_LimitReached" text="Die letzte Suche endete am Limit ohne besseren Entwurf. Das Limit steht in den Mod-Optionen." />
+    <string id="SmithingSuite_Advisor_Searching" text="Sucht in deinen freigeschalteten Teilen, höchste Stufe zuerst. Der beste Entwurf wird am Ende eingesetzt. Klick bricht ab." />
+    <string id="SmithingSuite_Advisor_Progress" text="Suche {PERCENT} %" />
+    <string id="SmithingSuite_Advisor_ProgressBest" text="Bestes: {SCORE}" />
     <string id="SmithingSuite_Advisor_NothingBetter" text="Es wurde nichts Besseres als dieser Entwurf gefunden." />
     <string id="SmithingSuite_Advisor_NoOrderMatch" text="Kein Entwurf gefunden, der diesen Schmiedeauftrag erfüllt (ohne Qualitätsstufe geprüft)." />
     <string id="SmithingSuite_Advisor_NoImprovement" text="Die Suche hat mit den freigeschalteten Teilen keinen baubaren Entwurf gefunden." />
@@ -73,7 +74,7 @@
     <string id="SmithingSuite_Advisor_Context_Mounted" text="beritten" />
     <string id="SmithingSuite_Advisor_Context_OnFoot" text="zu Fuß" />
     <string id="SmithingSuite_Advisor_Msg_NothingBetter" text="Schmiedeberater: nichts Besseres als dieser Entwurf gefunden." />
-    <string id="SmithingSuite_Advisor_Msg_LimitReached" text="Schmiedeberater: bis zum Suchlimit nichts Besseres gefunden (siehe Mod-Optionen)." />
+    <string id="SmithingSuite_Advisor_Msg_Cancelled" text="Schmiedeberater: Suche abgebrochen, Entwurf unverändert." />
     <string id="SmithingSuite_Advisor_Msg_AboveSkill" text="Schmiedeberater: Entwurf braucht Fertigkeit {DIFFICULTY}, dieser Schmied hat {SKILL}." />
     <string id="SmithingSuite_Advisor_Msg_NoOrderMatch" text="Schmiedeberater: kein Entwurf gefunden, der diesen Auftrag erfüllt." />
     <string id="SmithingSuite_Advisor_Msg_NoDesign" text="Schmiedeberater: kein Entwurf aus deinen freigeschalteten Teilen gefunden." />
@@ -131,10 +132,8 @@
     <string id="SmithingSuite_Mcm_TravelStaminaEnabled_Hint" text="Das ist eine Ergänzung dieser Mod: Das Grundspiel erholt Schmiedeausdauer nur innerhalb von Siedlungen. Wenn aktiv (Standard), erholen Helden in deiner eigenen Gruppe sie auch beim Reisen zwischen Siedlungen. Betrifft nie KI-gesteuerte Gruppen. Schalte es aus oder senke die Reise-Erholungsrate, damit Schmieden mehr tatsächliche Ausdauer kostet. In Testläufen kamen etwa 70 % der fürs Schmieden verbrauchten Ausdauer beim Reisen zurück." />
     <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Name" text="Erholungsrate beim Reisen" />
     <string id="SmithingSuite_Mcm_TravelStaminaMultiplier_Hint" text="Multiplikator auf die Erholungsrate beim Reisen, eine Ergänzung dieser Mod (das Grundspiel erholt nur in Siedlungen). 1,0 (Standard) bedeutet, dass Reisen Schmiedeausdauer genau so schnell erholt wie Rasten in einer Siedlung. Senke den Wert oder schalte die Reise-Erholung aus, damit Schmieden mehr tatsächliche Ausdauer kostet. In Testläufen kamen etwa 70 % der fürs Schmieden verbrauchten Ausdauer beim Reisen zurück." />
-    <string id="SmithingSuite_Mcm_AdvisorEvaluationBudget_Name" text="Bewertungsbudget" />
-    <string id="SmithingSuite_Mcm_AdvisorEvaluationBudget_Hint" text="Weiche Obergrenze, wie viele Waffenentwürfe der Berater pro Suche bewertet. Höhere Werte können einen etwas besseren Entwurf finden, kosten aber eine längere Suche." />
-    <string id="SmithingSuite_Mcm_AdvisorTimeBudget_Name" text="Zeitbudget der Suche" />
-    <string id="SmithingSuite_Mcm_AdvisorTimeBudget_Hint" text="Harte Obergrenze in Millisekunden für eine Suche mit &quot;Bestes vorschlagen&quot;. Läuft sie ab, stoppt die Suche sofort und liefert den bisher besten Entwurf." />
+    <string id="SmithingSuite_Mcm_AdvisorFrameBudget_Name" text="Suchzeit je Bild" />
+    <string id="SmithingSuite_Mcm_AdvisorFrameBudget_Hint" text="Millisekunden je Bild, die der Berater auf eine laufende Suche verwendet. Höhere Werte werden früher fertig, niedrigere halten die Oberfläche flüssiger. Das Ergebnis ist dasselbe." />
     <string id="SmithingSuite_Mcm_OnFootDamageWeight_Name" text="Schadensgewicht zu Fuß" />
     <string id="SmithingSuite_Mcm_OnFootDamageWeight_Hint" text="Wie stark der effektive Schaden eines Entwurfs in die Wertung zu Fuß eingeht. Ein Abstimmungswert, keine Spielregel." />
     <string id="SmithingSuite_Mcm_OnFootAttackSpeedWeight_Name" text="Angriffsgeschwindigkeitsgewicht zu Fuß" />

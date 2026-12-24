@@ -1,13 +1,9 @@
 namespace SmithingSuite.Advisor
 {
     /// <summary>
-    /// The search space the shipped advisor actually uses: the scale steps
-    /// <c>WeaponDesignAdvisorMixin.ExecuteSuggestBest</c> hands to <see cref="DesignOptimizer"/> via
-    /// its <see cref="PieceCatalogue"/>, and the default scale a freshly-catalogued piece (or a
-    /// piece with no current scale) starts at. Single source of truth for both the UI layer and
-    /// <see cref="DesignOptimizer"/>'s own internal default - previously these were two separate
-    /// literals (one in the mixin, one in the optimizer) that happened to agree by coincidence
-    /// rather than by construction.
+    /// The search space the shipped advisor uses: the scale steps <c>WeaponDesignAdvisorMixin</c> puts into its
+    /// <see cref="PieceCatalogue"/>, and the default scale a freshly-catalogued piece (or a piece with no current
+    /// scale) starts at. Single source of truth for the UI layer and <see cref="DesignSearch"/>.
     ///
     /// The engine exposes <c>WeaponDesignElement.ScalePercentage</c> as an arbitrary int with no
     /// clamp of its own (<c>TaleWorlds.Core.WeaponDesignElement.SetScale</c>), but vanilla's
@@ -17,7 +13,7 @@ namespace SmithingSuite.Advisor
     /// <c>ScaleThePiece(type, 100 + value)</c> - so the player can only ever reach 90..110 %.
     /// Suggesting anything outside that range would be a design the player could not reproduce by
     /// hand. <see cref="ScaleSteps"/> therefore spans exactly the slider range in coarser (5 %)
-    /// steps: coarse because every extra step costs an engine evaluation per slot, and the score
+    /// steps: coarse because every extra step multiplies the combinations, and the score
     /// moves smoothly enough with scale that finer steps would rarely change the winner (AC6, AC8
     /// of SPEC-SLICE8-UI.md). This type is deliberately engine-free (no <c>TaleWorlds.*</c>) so it stays part of the
     /// unit-tested Advisor layer, not the UI layer that only the game can compile.

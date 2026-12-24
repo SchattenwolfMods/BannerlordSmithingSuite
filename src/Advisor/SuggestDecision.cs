@@ -24,7 +24,10 @@ namespace SmithingSuite.Advisor
         NoUnlockedParts = 5,
 
         /// <summary>A slot has no unlocked part for the usage (<see cref="SuggestDecision.MissingSlots"/>).</summary>
-        NoPartsForUsage = 6
+        NoPartsForUsage = 6,
+
+        /// <summary>Every evaluation of the search threw: nothing is known, and the log says why.</summary>
+        SearchFailed = 7
     }
 
     /// <summary>
@@ -37,9 +40,6 @@ namespace SmithingSuite.Advisor
         public static readonly SuggestDecision Unknown = new SuggestDecision(SuggestOutcome.None);
 
         public SuggestOutcome Outcome { get; }
-
-        /// <summary>The search ended at its time or evaluation limit, so another click may still find something.</summary>
-        public bool StoppedEarly { get; }
 
         /// <summary>
         /// The steps that set the found design, by slot. Empty unless <see cref="Outcome"/> is
@@ -59,11 +59,10 @@ namespace SmithingSuite.Advisor
         /// <summary>The usage the missing slots belong to; null otherwise.</summary>
         public string UsageId { get; }
 
-        public SuggestDecision(SuggestOutcome outcome, bool stoppedEarly = false, IReadOnlyList<ApplyOperation> operations = null,
+        public SuggestDecision(SuggestOutcome outcome, IReadOnlyList<ApplyOperation> operations = null,
             int difficulty = 0, int skill = 0, IReadOnlyList<AdvisorPieceKind> missingSlots = null, string usageId = null)
         {
             Outcome = outcome;
-            StoppedEarly = stoppedEarly;
             Operations = operations ?? new ApplyOperation[0];
             Difficulty = difficulty;
             Skill = skill;
@@ -80,7 +79,7 @@ namespace SmithingSuite.Advisor
         /// <summary>Asking again for the same design cannot change the answer, so the button is off.</summary>
         public bool IsFinal
         {
-            get { return Outcome != SuggestOutcome.None && Outcome != SuggestOutcome.Found && !StoppedEarly; }
+            get { return Outcome != SuggestOutcome.None && Outcome != SuggestOutcome.Found && Outcome != SuggestOutcome.SearchFailed; }
         }
     }
 

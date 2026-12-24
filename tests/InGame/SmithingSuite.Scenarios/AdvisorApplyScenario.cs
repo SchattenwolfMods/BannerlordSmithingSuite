@@ -45,6 +45,13 @@ namespace SmithingSuite.Scenarios
         // Every click improves the design, so a few searches settle it.
         private const int MaxSuggestClicks = 8;
 
+        // The search runs a few milliseconds per tick; more ticks than this means it never ends.
+        private const int SearchWaitTicks = 20000;
+        private const string ProgressId = "SmithingSuiteAdvisorProgress";
+
+        // 1 ms per frame stretches the search over many ticks, so progress and cancel can be observed.
+        private const int SlowFrameBudgetMs = 1;
+
         public string Id => "smithing.advisor-apply";
 
         public IEnumerable<ScenarioStep> Run(IScenarioContext ctx)
@@ -70,6 +77,22 @@ namespace SmithingSuite.Scenarios
             // Proof log: only what this scenario writes counts (CheckProofLog at the end).
             ModLogTail logTail = ModLogTail.Begin();
             int clickStart = CraftingEntry.Clicks.Count;
+            SmithingSuiteMcmSettings settings = SmithingSuiteMcmSettings.Instance;
+            ctx.Check("setup.mcm", settings != null, "SmithingSuiteMcmSettings.Instance != null", settings != null ? "ok" : "null");
+            if (settings == null)
+            {
+                yield break;
+            }
+
+            int frameBudgetBefore = settings.AdvisorFrameBudgetMs;
+            float footReachBefore = settings.OnFootReachWeight;
+            float mountedReachBefore = settings.MountedReachWeight;
+            // The result cache outlives the process. A weight no earlier run used makes the first search a real one.
+            float nonce = (DateTime.UtcNow.Ticks % 9973 + 1) / 1000000f;
+            settings.OnFootReachWeight = footReachBefore + nonce;
+            settings.MountedReachWeight = mountedReachBefore + nonce;
+            settings.AdvisorFrameBudgetMs = SlowFrameBudgetMs;
+            SmithingSuiteMcmSettings.Apply();
             try
             {
                 // The crafting view model reads the current settlement's crafting orders, so vanilla
@@ -194,16 +217,63 @@ namespace SmithingSuite.Scenarios
                 mixin.AdvisorSuggestHint.ExecuteEndHint();
                 yield return ScenarioStep.Ticks(2);
 
-                // One click: search on the real engine, then set the found design.
+                // One click starts the search on the real engine; it runs over many ticks and then sets the found design.
                 string designBefore = DesignOf(crafting);
                 string spentBefore = Spent(hero, behavior);
                 string rowsBefore = RowsOf(mixin);
+                Widget progress = root.FindChild(ProgressId, true);
+                var started = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, started))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(2);
+                ctx.Check("search.progress-visible", started.Clicked && mixin.AdvisorIsSearching && progress != null && progress.IsRecursivelyVisible()
+                        && !string.IsNullOrEmpty(mixin.AdvisorProgressLine) && suggestButton.IsEnabled && DesignOf(crafting) == designBefore,
+                    "while searching: the progress lines are visible, the button stays on and the design is untouched",
+                    "searching " + mixin.AdvisorIsSearching + ", progress '" + mixin.AdvisorProgressLine + "', best '" + mixin.AdvisorBestLine
+                        + "', widget " + (progress != null && progress.IsRecursivelyVisible()) + "; " + started.Note);
+                foreach (ScenarioStep step in ctx.Screenshot("advisor-searching"))
+                {
+                    yield return step;
+                }
+
+                // A context change cancels the running search; nothing is set.
+                bool searchingBeforeToggle = mixin.AdvisorIsSearching;
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorContextId, true, new ClickResult()))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("search.cancelled-on-context-change", searchingBeforeToggle && !mixin.AdvisorIsSearching && DesignOf(crafting) == designBefore
+                        && progress != null && !progress.IsRecursivelyVisible(),
+                    "switching the context cancels the search: progress gone, design unchanged",
+                    "searching before " + searchingBeforeToggle + ", after " + mixin.AdvisorIsSearching + ", design " + DesignOf(crafting));
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorContextId, true, new ClickResult()))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(3);
+
+                // The full search.
                 var suggested = new ClickResult();
                 foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, suggested))
                 {
                     yield return step;
                 }
+                var progressLines = new HashSet<string>();
+                for (int tick = 0; tick < SearchWaitTicks && mixin.AdvisorIsSearching; tick++)
+                {
+                    progressLines.Add(mixin.AdvisorProgressLine);
+                    yield return ScenarioStep.Ticks(1);
+                }
                 yield return ScenarioStep.Ticks(3);
+                ctx.Check("search.progress-advances", progressLines.Count >= 2, "the progress line changes while searching",
+                    string.Join(" | ", progressLines.Take(8)));
+                ctx.Check("search.finished", !mixin.AdvisorIsSearching && mixin.LastDecision != null && progress != null && !progress.IsRecursivelyVisible(),
+                    "the search ends with a result and the progress lines disappear",
+                    "searching " + mixin.AdvisorIsSearching + ", " + Describe(mixin.LastDecision));
+                settings.AdvisorFrameBudgetMs = frameBudgetBefore;
                 ctx.Check("suggest.click", suggested.Clicked, "Suggest Best found, enabled and clicked", suggested.Note);
                 SuggestDecision decision = mixin.LastDecision;
                 ctx.Check("suggest.found", decision != null && decision.Outcome == SuggestOutcome.Found && decision.Operations.Count > 0,
@@ -227,11 +297,6 @@ namespace SmithingSuite.Scenarios
                 string spentAfter = Spent(hero, behavior);
                 ctx.Check("ac15.nothing-spent", spentAfter == spentBefore, "gold, materials and smith stamina unchanged",
                     spentAfter == spentBefore ? "identical" : "before " + spentBefore + " / after " + spentAfter);
-                foreach (ScenarioStep step in ctx.Screenshot("advisor-applied"))
-                {
-                    yield return step;
-                }
-
                 // AC15: one vanilla Undo restores the previous design.
                 design.ExecuteUndo();
                 yield return ScenarioStep.Ticks(3);
@@ -242,16 +307,27 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("ac15.undo-spent-nothing", spentUndone == spentBefore, "gold, materials and stamina still unchanged after the Undo",
                     spentUndone == spentBefore ? "identical" : "before " + spentBefore + " / after " + spentUndone);
 
+                // Same parts, skill and weights again: the answer comes from the cache file, without a search.
+                var cachedClick = new ClickResult();
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, cachedClick))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(1);
+                ctx.Check("cache.same-design-at-once", cachedClick.Clicked && !mixin.AdvisorIsSearching && DesignOf(crafting) == designAfter,
+                    "the second click for the same design sets the same result without searching",
+                    "searching " + mixin.AdvisorIsSearching + ", design " + DesignOf(crafting) + " / searched " + designAfter);
+                yield return ScenarioStep.Ticks(3);
+
                 // Click until nothing better is found: the design stays, the button turns off and still explains itself.
-                string settled = designUndone;
+                string settled = DesignOf(crafting);
                 for (int click = 0; click < MaxSuggestClicks && suggestButton.IsEnabled; click++)
                 {
                     settled = DesignOf(crafting);
-                    foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, new ClickResult()))
+                    foreach (ScenarioStep step in Search(root, mixin, new ClickResult()))
                     {
                         yield return step;
                     }
-                    yield return ScenarioStep.Ticks(3);
                 }
 
                 ctx.Check("suggest.off-when-nothing-better", mixin.LastDecision.Outcome == SuggestOutcome.NothingBetter && !suggestButton.IsEnabled
@@ -281,11 +357,10 @@ namespace SmithingSuite.Scenarios
                     design.SelectPrimaryWeaponClass(other);
                     yield return ScenarioStep.Ticks(3);
                     var classSuggested = new ClickResult();
-                    foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, classSuggested))
+                    foreach (ScenarioStep step in Search(root, mixin, classSuggested))
                     {
                         yield return step;
                     }
-                    yield return ScenarioStep.Ticks(3);
                     ctx.Check("class.suggest-click", classSuggested.Clicked, "Suggest Best clicked after the class change", classSuggested.Note);
                     if (mixin.LastDecision.Outcome == SuggestOutcome.Found)
                     {
@@ -354,10 +429,32 @@ namespace SmithingSuite.Scenarios
                 InformationManager.HideInquiry();
 
                 TownFixture.LeaveTownNow();
+                SmeltScenarioSupport.RestoreStep(ctx, "advisor-settings", () =>
+                {
+                    settings.AdvisorFrameBudgetMs = frameBudgetBefore;
+                    settings.OnFootReachWeight = footReachBefore;
+                    settings.MountedReachWeight = mountedReachBefore;
+                    SmithingSuiteMcmSettings.Apply();
+                });
                 SmeltScenarioSupport.RestoreStep(ctx, "unlocked-parts", () => RelockParts(behavior, unlockedParts, createdLists));
                 SmeltScenarioSupport.RestoreStep(ctx, "skill", () => RestoreSkill(hero, skillBefore, skillXpBefore));
                 SmeltScenarioSupport.RestoreStep(ctx, "active-smith", () => { if (activeBefore != null) { behavior.SetActiveCraftingHero(activeBefore); } });
             }
+        }
+
+        // One click and the ticks until its search is over (at once when the answer is cached).
+        private static IEnumerable<ScenarioStep> Search(Widget root, WeaponDesignAdvisorMixin mixin, ClickResult clicked)
+        {
+            foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, clicked))
+            {
+                yield return step;
+            }
+            yield return ScenarioStep.Ticks(1);
+            for (int tick = 0; tick < SearchWaitTicks && mixin.AdvisorIsSearching; tick++)
+            {
+                yield return ScenarioStep.Ticks(1);
+            }
+            yield return ScenarioStep.Ticks(3);
         }
 
         private const int ExtraPartsPerSlot = 3;
@@ -450,7 +547,7 @@ namespace SmithingSuite.Scenarios
 
         private static string Describe(SuggestDecision decision)
         {
-            return decision == null ? "no decision" : decision.Outcome + ", stopped early " + decision.StoppedEarly + ", " + decision.Operations.Count + " operations";
+            return decision == null ? "no decision" : decision.Outcome + ", " + decision.Operations.Count + " operations";
         }
 
         // The screen keeps its VM private (production code is not edited for the test).
@@ -483,9 +580,29 @@ namespace SmithingSuite.Scenarios
             float score;
             int evals;
             bool numbers = found != null && float.TryParse(found.Field("score"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out score)
-                && int.TryParse(found.Field("evals"), out evals) && evals > 0 && (found.Field("budget_exhausted") == "yes" || found.Field("budget_exhausted") == "no");
-            ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest outcome=Found with score, evals > 0 and budget_exhausted",
+                && int.TryParse(found.Field("evals"), out evals) && evals > 0 && found.Field("source") == "search";
+            ctx.Check("proof.advisor-suggest", numbers, "ADVISOR action=suggest outcome=Found with score, evals > 0 and source=search",
                 found == null ? "no outcome=Found line (" + suggests.Count + " suggest lines)" : found.Raw);
+            List<ProofLine> searches = advisor.Where(l => l.Has("action", "search")).ToList();
+            ProofLine start = searches.FirstOrDefault(l => l.Has("result", "start"));
+            long combinations;
+            ctx.Check("proof.search-start", start != null && long.TryParse(start.Field("combinations"), out combinations) && combinations > 0
+                    && !string.IsNullOrEmpty(start.Field("method")) && !string.IsNullOrEmpty(start.Field("cache")),
+                "ADVISOR action=search result=start with method, combinations > 0 and why it was not cached",
+                start == null ? "no such line" : start.Raw);
+            ProofLine finished = searches.FirstOrDefault(l => l.Has("result", "finished"));
+            int evaluated;
+            int frames;
+            ctx.Check("proof.search-finished", finished != null && int.TryParse(finished.Field("evaluated"), out evaluated) && evaluated > 0
+                    && int.TryParse(finished.Field("frames"), out frames) && frames > 1 && !string.IsNullOrEmpty(finished.Field("ms")),
+                "ADVISOR action=search result=finished with evaluated > 0, ms and more than one frame",
+                finished == null ? "no such line" : finished.Raw);
+            ProofLine hit = searches.FirstOrDefault(l => l.Has("result", "cache_hit"));
+            ctx.Check("proof.search-cache-hit", hit != null && suggests.Any(l => l.Has("source", "cache")),
+                "ADVISOR action=search result=cache_hit and a suggest line with source=cache", hit == null ? "no such line" : hit.Raw);
+            ProofLine cancelled = searches.FirstOrDefault(l => l.Has("result", "cancelled") && l.Has("reason", "context_changed"));
+            ctx.Check("proof.search-cancelled", cancelled != null, "ADVISOR action=search result=cancelled reason=context_changed",
+                cancelled == null ? "no such line" : cancelled.Raw);
             ProofLine settled = suggests.FirstOrDefault(l => l.Has("outcome", "NothingBetter"));
             ctx.Check("proof.advisor-nothing-better", settled != null, "ADVISOR action=suggest outcome=NothingBetter for the settled design",
                 settled == null ? "no such line" : settled.Raw);

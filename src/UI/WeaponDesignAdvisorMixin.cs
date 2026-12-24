@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Bannerlord.UIExtenderEx.Attributes;
@@ -26,14 +28,15 @@ namespace SmithingSuite.UI
     /// two buttons sit under vanilla's Undo/Redo (<c>Prefabs\AdvisorButtons.xml</c>), the numbers are in the tooltip
     /// and vanilla's own Undo takes a set design back.
     ///
-    /// Two very different cost budgets share this class, per the spec's performance constraint:
+    /// Two very different costs share this class:
     /// <list type="bullet">
     /// <item><see cref="OnRefresh"/> runs on every <c>WeaponDesignVM.RefreshItem()</c> call, which
     /// <c>GauntletCraftingScreen</c> may invoke every frame - it must stay cheap (read already
     /// engine-computed numbers, score them, short-circuit if nothing changed) and must never touch
-    /// <c>Crafting.GenerateItem</c> or <see cref="DesignOptimizer"/>.</item>
-    /// <item><see cref="ExecuteSuggestBest"/> runs only on the button click and is allowed to
-    /// be expensive - it is the only place in this class permitted to run the optimizer.</item>
+    /// <c>Crafting.GenerateItem</c> or <see cref="DesignSearch"/>.</item>
+    /// <item>The search (<see cref="ExecuteSuggestBest"/>, then <see cref="TickActive"/>) makes thousands of engine
+    /// calls, so it does a few milliseconds of them per frame on the main thread and is cancelled when the screen
+    /// closes or what it was started for changes. Its answers are kept in a <see cref="SearchCache"/> file.</item>
     /// </list>
     ///
     /// Fail-safe by construction (AC15): every public entry point is wrapped in try/catch and each distinct
@@ -90,6 +93,14 @@ namespace SmithingSuite.UI
         // The last answer Suggest Best gave and the design it stands for; drives the enabled state and the tooltip.
         private readonly SuggestMemory _memory = new SuggestMemory();
         private bool _isBusy;
+
+        // The search in progress, run a few milliseconds per frame from TickActive; null when none runs.
+        private PendingSearch _pending;
+        private static WeaponDesignAdvisorMixin _ticking;
+        private static SearchCache _cache;
+        private bool _advisorIsSearching;
+        private string _advisorProgressLine = string.Empty;
+        private string _advisorBestLine = string.Empty;
         private bool _hasLoggedHistoryUnreadable;
 
         private bool _advisorCanSuggest = true;
@@ -228,6 +239,48 @@ namespace SmithingSuite.UI
         /// (<c>CraftingVM.UpdateCraftingHero</c> only refreshes skill and difficulty), which is why
         /// the constructor subscribes to <c>CurrentHeroCraftingSkill</c> changes separately.
         /// </summary>
+        [DataSourceProperty]
+        public bool AdvisorIsSearching
+        {
+            get { return _advisorIsSearching; }
+            set
+            {
+                if (value != _advisorIsSearching)
+                {
+                    _advisorIsSearching = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorProgressLine
+        {
+            get { return _advisorProgressLine; }
+            set
+            {
+                if (value != _advisorProgressLine)
+                {
+                    _advisorProgressLine = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorBestLine
+        {
+            get { return _advisorBestLine; }
+            set
+            {
+                if (value != _advisorBestLine)
+                {
+                    _advisorBestLine = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public override void OnRefresh()
         {
             RefreshFromCurrentItem(force: false);
@@ -235,6 +288,7 @@ namespace SmithingSuite.UI
 
         public override void OnFinalize()
         {
+            CancelSearch("screen_closed");
             WeaponDesignVM vm = ViewModel;
             if (vm != null)
             {
@@ -279,13 +333,14 @@ namespace SmithingSuite.UI
             if (e.PropertyName == nameof(WeaponDesignVM.CurrentHeroCraftingSkill))
             {
                 // Forced re-score: this fires on a smith switch, where no piece changed. Cheap path
-                // only (never the optimizer), like the context toggle.
+                // only (never the search), like the context toggle.
                 RefreshFromCurrentItem(force: true);
             }
         }
 
         private void OnPartUnlocked(CraftingPiece piece)
         {
+            CancelSearch("part_unlocked");
             _memory.Clear();
             RefreshFromCurrentItem(force: true);
         }
@@ -298,7 +353,7 @@ namespace SmithingSuite.UI
                 AdvisorIsMounted = !AdvisorIsMounted;
                 ProofLog.Event("ADVISOR", "action", "context", "button", ContextButtonId, "context", ContextName(CurrentContext()));
                 // Context flips ScoreWeights.ForContext's axis weights - force a rescore even though
-                // the design itself has not changed. Still just the cheap read-and-score path, never the optimizer.
+                // the design itself has not changed. Still just the cheap read-and-score path, never the search.
                 RefreshFromCurrentItem(force: true);
             }
             catch (Exception ex)
@@ -308,24 +363,9 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// One click: search for the best design and set it. The one entry point allowed to run
-        /// <see cref="DesignOptimizer"/> - explicit user action
-        /// only, never from <see cref="OnRefresh"/> (SPEC-SLICE4-5.md TODO 11). Guards against re-entry
-        /// so a double-click cannot start a second search while one is already running.
-        ///
-        /// Runs synchronously on this button-click handler - deliberately NOT on a background
-        /// thread. <c>Crafting.GenerateItem</c> (what <see cref="DesignOptimizer"/> calls through
-        /// <see cref="IDesignEvaluator"/>) builds real <c>ItemObject</c>s and touches
-        /// <c>MBObjectManager</c>; Bannerlord's engine types are not documented as thread-safe, and
-        /// a concurrency fault there would be far worse than the stutter this is meant to prevent.
-        /// The bound against a freeze is instead <see cref="Stopwatch"/>-based wall-clock time
-        /// (<see cref="SmithingSuiteConfig.AdvisorTimeBudgetMs"/>), bridged into
-        /// <see cref="OptimizerOptions.ShouldAbort"/> - <see cref="DesignOptimizer"/> itself stays
-        /// engine-free and deterministic (AC8) and owns no clock of its own; this is the only place
-        /// in the mixin permitted to own one, because it is the UI-thread caller that actually needs
-        /// the wall-clock guarantee. <c>AdvisorEvaluationBudget</c> alone cannot provide that
-        /// guarantee: each evaluation's real cost is unknown and machine-dependent, so a count-only
-        /// budget can still block the render thread for a perceptible time on a slow machine.
+        /// Starts the search for the best design among the unlocked parts, or cancels the one that runs. The search
+        /// itself runs a few milliseconds per frame on the main thread (<see cref="TickActive"/>): the evaluations are
+        /// engine calls. An answer found before for the same parts, skill and weights comes from the cache file.
         /// </summary>
         [DataSourceMethod]
         public void ExecuteSuggestBest()
@@ -335,59 +375,308 @@ namespace SmithingSuite.UI
                 return;
             }
 
+            if (_pending != null)
+            {
+                CancelSearch("clicked");
+                Say(AdvisorTextRenderer.Cancelled);
+                return;
+            }
+
             _isBusy = true;
-            bool searching = true;
+            try
+            {
+                StartSearch();
+            }
+            catch (Exception ex)
+            {
+                LogFailureOnce(ex);
+                LogNoSearch("error: " + ex.Message);
+                Say(AdvisorTextRenderer.SearchFailed);
+            }
+            finally
+            {
+                _isBusy = false;
+            }
+        }
+
+        /// <summary>Called every application tick; does nothing unless a search runs.</summary>
+        internal static void TickActive()
+        {
+            _ticking?.Tick();
+        }
+
+        private void StartSearch()
+        {
+            // A value changed in MCM since the screen opened must count for this search, not the next one.
+            SmithingSuiteMcmSettings.Apply();
+
+            WeaponDesignVM vm = ViewModel;
+            if (vm == null)
+            {
+                return;
+            }
+
+            MountedContext context = CurrentContext();
+            ScoreWeights weights = ScoreWeights.ForContext(context);
+            if (weights.AllZero)
+            {
+                LogNoSearch("all weights zero", "context", ContextName(context));
+                Say(AdvisorTextRenderer.AllWeightsZero);
+                return;
+            }
+
+            // The template comes from the LIVE Crafting, not from vm.CurrentCraftedWeaponTemplateId (T-0612): vanilla
+            // updates that property only in RefreshValues, so after a direct class change it still names the OLD
+            // template. Without a live Crafting there is nothing to search for.
+            Crafting crafting = ResolveCrafting();
+            if (string.IsNullOrEmpty(crafting?.CurrentCraftingTemplate?.StringId))
+            {
+                LogNoSearch("no crafting");
+                Say(AdvisorTextRenderer.CraftingUnreadable);
+                return;
+            }
+
+            // The button is off then; never write a design that Undo could not take back.
+            if (!IsHistoryReadable)
+            {
+                LogNoSearch("undo history unreadable");
+                return;
+            }
+
+            DesignFingerprint live = ReadLiveDesign(crafting, vm.CurrentHeroCraftingSkill);
+            PieceCatalogue catalogue = BuildCatalogue(vm, live.TemplateId);
+            if (catalogue.AvailablePieces.Count == 0)
+            {
+                LogNoSearch("no unlocked pieces");
+                Conclude(new SuggestDecision(SuggestOutcome.NoUnlockedParts), live, context);
+                return;
+            }
+
+            // In order mode the order's own usage is searched and only designs passing it count.
+            CraftingOrder order = ActiveOrder(vm);
+            string usageId = order == null ? live.UsageId : order.GetStatWeapon()?.WeaponDescriptionId;
+            UsageCatalogueResult usage = UsageCatalogue.Restrict(catalogue,
+                UsagePieceIds(crafting.CurrentCraftingTemplate, usageId), UsedSlots(crafting.CurrentCraftingTemplate));
+            if (usage.MissingSlots.Count > 0)
+            {
+                LogNoSearch("no unlocked pieces for usage", "usage", usageId, "slots", string.Join(",", usage.MissingSlots));
+                Conclude(new SuggestDecision(SuggestOutcome.NoPartsForUsage, missingSlots: usage.MissingSlots, usageId: usageId),
+                    live, context);
+                return;
+            }
+
+            var clock = Stopwatch.StartNew();
+            ScoreReference reference = _references.For(usageId, crafting.GetCurrentCraftedItemObject());
+            var options = new SearchOptions(context, weights, reference, live.Skill);
+            var evaluator = new EngineDesignEvaluator(usageId, EngineDesignEvaluator.OrderCheck(order));
+            // The design on screen, at its real sizes, is rated too: nothing worse is ever set.
+            var run = new PendingSearch
+            {
+                Crafting = crafting,
+                Live = live,
+                Seed = live.ToCandidate(),
+                Context = context,
+                IsOrder = order != null,
+                UsageId = usageId,
+                CacheKey = SearchCache.Key(live.TemplateId, usageId, context, live.OrderKey),
+                Print = new SearchFingerprint(usage.Catalogue.AvailablePieces, live.Skill, weights, reference,
+                    usage.Catalogue.ScaleSteps),
+                Clock = clock,
+                Search = new DesignSearch(evaluator, live.ToCandidate(), usage.Catalogue, options),
+            };
+
+            if (Cache.TryGet(run.CacheKey, run.Print, out CachedDesign cached, out string reason))
+            {
+                OptimizationResult reused = DesignSearch.Reuse(cached, evaluator, run.Seed, usage.Catalogue, options);
+                if (reused != null)
+                {
+                    ProofLog.Event("ADVISOR", "action", "search", "result", "cache_hit", "template", live.TemplateId,
+                        "usage", usageId ?? "-", "context", ContextName(context), "order", live.OrderKey ?? "-",
+                        "combinations", Whole(run.Search.Combinations), "evaluated", Whole(reused.EvaluationsUsed),
+                        "searched_then", Whole(cached.Evaluations), "ms", Whole(clock.ElapsedMilliseconds));
+                    Complete(run, reused, "cache");
+                    return;
+                }
+
+                reason = "rating_changed";
+            }
+
+            ProofLog.Event("ADVISOR", "action", "search", "result", "start", "button", SuggestButtonId, "template", live.TemplateId,
+                "usage", usageId ?? "-", "context", ContextName(context), "order", live.OrderKey ?? "-",
+                "method", run.Search.Method.ToString(), "piece_combinations", Whole(run.Search.PieceCombinations),
+                "combinations", Whole(run.Search.Combinations), "cache", reason);
+            _pending = run;
+            _ticking = this;
+            AdvisorIsSearching = true;
+            AdvisorCanSuggest = true;
+            ShowProgress(run);
+        }
+
+        private void Tick()
+        {
+            PendingSearch run = _pending;
+            if (run == null || _isBusy)
+            {
+                return;
+            }
+
+            _isBusy = true;
+            try
+            {
+                string stale = StaleReason(run);
+                if (stale != null)
+                {
+                    CancelSearch(stale);
+                    return;
+                }
+
+                var slice = Stopwatch.StartNew();
+                int budget = Math.Max(1, SmithingSuiteConfig.AdvisorFrameBudgetMs);
+                run.Search.Advance(() => slice.ElapsedMilliseconds < budget);
+                run.BusyMs += slice.Elapsed.TotalMilliseconds;
+                run.Frames++;
+                if (!run.Search.IsFinished)
+                {
+                    ShowProgress(run);
+                    return;
+                }
+
+                EndSearch();
+                OptimizationResult result = run.Search.Result;
+                ProofLog.Event("ADVISOR", "action", "search", "result", "finished", "method", run.Search.Method.ToString(),
+                    "combinations", Whole(run.Search.Combinations), "evaluated", Whole(result.EvaluationsUsed),
+                    "ms", Whole(run.Clock.ElapsedMilliseconds), "busy_ms", Whole((long)run.BusyMs),
+                    "frames", Whole(run.Frames), "failed", result.Failed ? "yes" : "no");
+                if (!result.Failed)
+                {
+                    Store(run, result);
+                }
+
+                Complete(run, result, "search");
+            }
+            catch (Exception ex)
+            {
+                LogFailureOnce(ex);
+                CancelSearch("error: " + ex.Message);
+                Say(AdvisorTextRenderer.SearchFailed);
+            }
+            finally
+            {
+                _isBusy = false;
+            }
+        }
+
+        // What the running search was started for no longer holds: its answer must not be set.
+        private string StaleReason(PendingSearch run)
+        {
+            WeaponDesignVM vm = ViewModel;
+            // Closing the screen cancels through OnFinalize; this covers a view model that is already gone.
+            if (vm == null)
+            {
+                return "screen_closed";
+            }
+
+            Crafting crafting = ResolveCrafting();
+            if (!ReferenceEquals(crafting, run.Crafting))
+            {
+                return "template_changed";
+            }
+
+            if (CurrentContext() != run.Context)
+            {
+                return "context_changed";
+            }
+
+            DesignFingerprint live = ReadLiveDesign(crafting, vm.CurrentHeroCraftingSkill);
+            if (live.Equals(run.Live))
+            {
+                return null;
+            }
+
+            return live.TemplateId != run.Live.TemplateId ? "template_changed"
+                : live.OrderKey != run.Live.OrderKey ? "order_changed"
+                : live.UsageId != run.Live.UsageId ? "usage_changed"
+                : live.Skill != run.Live.Skill ? "skill_changed"
+                : "design_changed";
+        }
+
+        private void ShowProgress(PendingSearch run)
+        {
+            OptimizationResult best = run.Search.Result;
+            AdvisorProgressLine = AdvisorTextRenderer.ProgressLine((int)(run.Search.Progress * 100f));
+            AdvisorBestLine = best.HasLegalResult ? AdvisorTextRenderer.BestLine(best.Score.CombatTotal) : string.Empty;
+        }
+
+        private void CancelSearch(string reason)
+        {
+            PendingSearch run = _pending;
+            if (run == null)
+            {
+                return;
+            }
+
+            EndSearch();
+            var fields = new List<string>
+            {
+                "action", "search", "result", "cancelled", "reason", reason,
+                "evaluated", Whole(run.Search.Evaluations), "ms", Whole(run.Clock.ElapsedMilliseconds)
+            };
+            // A cancelling click is a click like any other: the line names its button.
+            if (reason == "clicked")
+            {
+                fields.Add("button");
+                fields.Add(SuggestButtonId);
+            }
+
+            ProofLog.Event("ADVISOR", fields.ToArray());
+        }
+
+        private void EndSearch()
+        {
+            _pending = null;
+            if (ReferenceEquals(_ticking, this))
+            {
+                _ticking = null;
+            }
+
+            AdvisorIsSearching = false;
+            AdvisorProgressLine = string.Empty;
+            AdvisorBestLine = string.Empty;
+        }
+
+        private void Complete(PendingSearch run, OptimizationResult result, string source)
+        {
+            SuggestDecision decision = AdvisorPresentation.Decide(result, run.Seed, run.Live.Skill, run.IsOrder);
+            bool legal = decision.Outcome == SuggestOutcome.Found || decision.Outcome == SuggestOutcome.NothingBetter;
+            ProofLog.Event("ADVISOR", "action", "suggest", "button", SuggestButtonId,
+                "best_found", legal ? "yes" : "no",
+                "outcome", decision.Outcome.ToString(),
+                "score", legal ? ProofFormat.Number(result.Score.CombatTotal) : "-",
+                "axes", legal ? AdvisorPresentation.ProofBreakdown(result.Score) : "-",
+                "difficulty", legal ? result.BestDifficulty.ToString() : "-",
+                "skill", run.Live.Skill.ToString(),
+                "evals", result.EvaluationsUsed.ToString(),
+                "source", source,
+                "ms", Whole(run.Clock.ElapsedMilliseconds),
+                "context", ContextName(run.Context),
+                "seed", run.Live.DescribePieces(),
+                "usage", run.UsageId ?? "-",
+                "order", run.Live.OrderKey ?? "-");
+            Conclude(decision, run.Live, run.Context);
+        }
+
+        // Sets the found design and tells the player; also for the answers that need no search.
+        private void Conclude(SuggestDecision decision, DesignFingerprint live, MountedContext context)
+        {
             bool applying = false;
             try
             {
-                // Bridged again at the start of the one entry point allowed to run the optimizer
-                // (code review Slice 6 finding A): a value the player changes in MCM between
-                // opening the crafting screen and clicking "Suggest best" - the evaluation budget
-                // or any axis weight - must take effect on this search, not the next one. Inside
-                // the try so a bridging exception is caught by this method's existing fail-safe
-                // (AC15) instead of escaping. Never in OnRefresh, which can run every frame.
-                SmithingSuiteMcmSettings.Apply();
-
-                WeaponDesignVM vm = ViewModel;
-                if (vm == null)
-                {
-                    return;
-                }
-
-                MountedContext context = CurrentContext();
-                ScoreWeights weights = ScoreWeights.ForContext(context);
-                if (weights.AllZero)
-                {
-                    LogNoSearch("all weights zero", "context", ContextName(context));
-                    Say(AdvisorTextRenderer.AllWeightsZero);
-                    return;
-                }
-
-                // The template comes from the LIVE Crafting, not from vm.CurrentCraftedWeaponTemplateId (T-0612): vanilla
-                // updates that property only in RefreshValues, so after a direct class change it still names the OLD
-                // template. Without a live Crafting there is nothing to optimize for.
-                Crafting crafting = ResolveCrafting();
-                if (string.IsNullOrEmpty(crafting?.CurrentCraftingTemplate?.StringId))
-                {
-                    LogNoSearch("no crafting");
-                    Say(AdvisorTextRenderer.CraftingUnreadable);
-                    return;
-                }
-
-                // The button is off then; never write a design that Undo could not take back.
-                if (!IsHistoryReadable)
-                {
-                    LogNoSearch("undo history unreadable");
-                    return;
-                }
-
-                DesignFingerprint live = ReadLiveDesign(crafting, vm.CurrentHeroCraftingSkill);
-                SuggestDecision decision = Search(vm, crafting, live, context, weights);
                 LastDecision = decision;
-                searching = false;
                 if (decision.Outcome == SuggestOutcome.Found)
                 {
-                    // In order mode the design was searched under the order's usage (see the search), so that one is selected.
+                    WeaponDesignVM vm = ViewModel;
+                    Crafting crafting = ResolveCrafting();
+                    // In order mode the design was searched under the order's usage, so that one is selected.
                     applying = true;
                     bool set = SetDesign(vm, crafting, decision, ActiveOrder(vm)?.GetStatWeapon()?.WeaponDescriptionId ?? SelectedUsageId(crafting));
                     applying = false;
@@ -405,89 +694,51 @@ namespace SmithingSuite.UI
             }
             catch (Exception ex)
             {
+                // Only a failure while applying may claim anything about the design: SetDesign reports its own.
                 LogFailureOnce(ex);
-                // Later failures must not claim an unchanged design: SetDesign reports its own.
-                if (searching)
+                if (applying)
                 {
-                    LogNoSearch("error: " + ex.Message);
-                    Say(AdvisorTextRenderer.SearchFailed);
-                }
-                else if (applying)
-                {
-                    // Thrown outside SetDesign's own guard, before the first change to the design.
                     FailSet("unexpected error while applying", ex);
                 }
             }
-            finally
-            {
-                _isBusy = false;
-            }
         }
 
-        /// <summary>
-        /// Searches the unlocked parts for the best design and decides what the click does. Changes nothing on screen.
-        /// Capped at the SELECTED smith's crafting skill, not vm.MaxDifficulty (a constant 300):
-        /// vanilla never blocks a harder design, but above skill it costs quality odds, so the
-        /// optimizer goes above it only when nothing within it exists, and the message says so.
-        /// </summary>
-        private SuggestDecision Search(WeaponDesignVM vm, Crafting crafting, DesignFingerprint live, MountedContext context, ScoreWeights weights)
+        private static string CachePath => Path.Combine(SmithingLog.LogDirectory, "advisor-cache.txt");
+
+        private static SearchCache Cache => _cache ?? (_cache = SearchCache.Load(CachePath, LogCacheProblem));
+
+        private static void Store(PendingSearch run, OptimizationResult result)
         {
-            PieceCatalogue catalogue = BuildCatalogue(vm, live.TemplateId);
-            if (catalogue.AvailablePieces.Count == 0)
-            {
-                LogNoSearch("no unlocked pieces");
-                return new SuggestDecision(SuggestOutcome.NoUnlockedParts);
-            }
+            Cache.Put(run.CacheKey, run.Print, new CachedDesign(result.Best, result.HasLegalResult, result.BestDifficulty,
+                result.ExceededDifficultyCap, result.Score?.CombatTotal ?? 0f, result.EvaluationsUsed));
+            Cache.Save(CachePath, LogCacheProblem);
+        }
 
-            // In order mode the order's own usage is searched and only designs passing it count.
-            CraftingOrder order = ActiveOrder(vm);
-            string usageId = order == null ? live.UsageId : order.GetStatWeapon()?.WeaponDescriptionId;
-            UsageCatalogueResult usage = UsageCatalogue.Restrict(catalogue,
-                UsagePieceIds(crafting.CurrentCraftingTemplate, usageId), UsedSlots(crafting.CurrentCraftingTemplate));
-            if (usage.MissingSlots.Count > 0)
-            {
-                LogNoSearch("no unlocked pieces for usage", "usage", usageId, "slots", string.Join(",", usage.MissingSlots));
-                return new SuggestDecision(SuggestOutcome.NoPartsForUsage, missingSlots: usage.MissingSlots, usageId: usageId);
-            }
+        private static void LogCacheProblem(string problem)
+        {
+            SmithingLog.Line("WeaponDesignAdvisorMixin: advisor cache file - " + problem);
+            SmithingLog.Flush();
+        }
 
-            // Before the clock starts: measuring a weapon class the first time is not part of the search.
-            ScoreReference reference = _references.For(usageId, crafting.GetCurrentCraftedItemObject());
+        private static string Whole(long number)
+        {
+            return number.ToString(CultureInfo.InvariantCulture);
+        }
 
-            // The wall-clock guard (see ExecuteSuggestBest): owned here, not by
-            // DesignOptimizer, so the optimizer stays a deterministic, engine-free, unit-tested
-            // pure search and this UI-thread caller alone carries the timing dependency. Clamped
-            // to >= 0 at this read site, mirroring SmithingSuiteConfig.SmeltStaminaSharePercent's
-            // own clamp-at-the-read-site pattern - a corrupted or future bad config/save value
-            // must not go negative, which would make ElapsedMilliseconds > timeBudgetMs trivially
-            // true forever and silently disable the search on every call.
-            var searchClock = Stopwatch.StartNew();
-            int timeBudgetMs = Math.Max(0, SmithingSuiteConfig.AdvisorTimeBudgetMs);
-            int evaluationBudget = SmithingSuiteConfig.AdvisorEvaluationBudget;
-            var options = new OptimizerOptions(evaluationBudget, context, weights, reference, live.Skill,
-                shouldAbort: () => searchClock.ElapsedMilliseconds > timeBudgetMs);
-            var optimizer = new DesignOptimizer(new EngineDesignEvaluator(usageId, EngineDesignEvaluator.OrderCheck(order)));
-            // The search starts from the design on screen, at its real sizes.
-            DesignCandidate seed = live.ToCandidate();
-            OptimizationResult result = optimizer.Optimize(seed, usage.Catalogue, options);
-
-            LogIfAbortedOnTime(result, searchClock.ElapsedMilliseconds, timeBudgetMs, evaluationBudget);
-
-            SuggestDecision decision = AdvisorPresentation.Decide(result, seed, live.Skill, forOrder: order != null);
-            bool legal = decision.Outcome == SuggestOutcome.Found || decision.Outcome == SuggestOutcome.NothingBetter;
-            ProofLog.Event("ADVISOR", "action", "suggest", "button", SuggestButtonId,
-                "best_found", legal ? "yes" : "no",
-                "outcome", decision.Outcome.ToString(),
-                "score", legal ? ProofFormat.Number(result.Score.CombatTotal) : "-",
-                "axes", legal ? AdvisorPresentation.ProofBreakdown(result.Score) : "-",
-                "difficulty", legal ? result.BestDifficulty.ToString() : "-",
-                "skill", live.Skill.ToString(),
-                "evals", result.EvaluationsUsed.ToString(),
-                "budget_exhausted", result.BudgetExhausted ? "yes" : "no",
-                "context", ContextName(context),
-                "seed", live.DescribePieces(),
-                "usage", usageId ?? "-",
-                "order", live.OrderKey ?? "-");
-            return decision;
+        private sealed class PendingSearch
+        {
+            public DesignSearch Search;
+            public Crafting Crafting;
+            public DesignFingerprint Live;
+            public DesignCandidate Seed;
+            public MountedContext Context;
+            public bool IsOrder;
+            public string UsageId;
+            public string CacheKey;
+            public SearchFingerprint Print;
+            public Stopwatch Clock;
+            public double BusyMs;
+            public int Frames;
         }
 
         /// <summary>The proof-log line of a click that ends without a search result.</summary>
@@ -767,7 +1018,8 @@ namespace SmithingSuite.UI
                     + "because one Undo could not be guaranteed to restore the previous design");
             }
 
-            AdvisorCanSuggest = readable && !_memory.Recall(live, CurrentContext()).IsFinal;
+            // While a search runs the button stays on: a click cancels it.
+            AdvisorCanSuggest = _pending != null || (readable && !_memory.Recall(live, CurrentContext()).IsFinal);
         }
 
         /// <summary>
@@ -854,38 +1106,11 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// One-line diagnostic for the case a player is most likely to report as "the suggestion
-        /// looks poor": the search aborted on the wall-clock guard rather than exhausting the count
-        /// budget or converging. Distinguishes "aborted on time" from "aborted on count" by
-        /// comparing <see cref="OptimizationResult.EvaluationsUsed"/> against the configured count
-        /// budget rather than adding a second bool to <see cref="OptimizationResult"/> for it: if
-        /// the search stopped early (<see cref="OptimizationResult.BudgetExhausted"/>) but used
-        /// fewer evaluations than the count budget allowed, the count budget cannot be what stopped
-        /// it - only <see cref="OptimizerOptions.ShouldAbort"/> could have. Logged via
-        /// <see cref="SmithingLog"/> exactly like every other call site in this class - <c>Line</c>
-        /// already no-ops when <see cref="SmithingSuiteConfig.VerboseLogging"/> is off, and
-        /// <c>Flush</c> is called unconditionally because this call site has no town-menu run around
-        /// it to batch into (see <see cref="SmithingLog.Flush"/>).
-        /// </summary>
-        private static void LogIfAbortedOnTime(OptimizationResult result, long elapsedMs, int timeBudgetMs, int evaluationBudget)
-        {
-            if (!result.BudgetExhausted || result.EvaluationsUsed >= evaluationBudget)
-            {
-                return;
-            }
-
-            SmithingLog.Line("WeaponDesignAdvisorMixin: suggest-best search aborted on time budget ("
-                + timeBudgetMs + "ms) after " + elapsedMs + "ms elapsed, " + result.EvaluationsUsed
-                + " evaluations used - returning best design found so far");
-            SmithingLog.Flush();
-        }
-
-        /// <summary>
         /// The shared cheap path behind both <see cref="OnRefresh"/> (every incidental tick) and
         /// <see cref="ExecuteToggleMountedContext"/> (an explicit but still-cheap re-score): reads
         /// the engine's already-computed stats for the live design and scores them via
         /// <see cref="WeaponScorer"/>. Never calls <c>Crafting.GenerateItem</c> or
-        /// <see cref="DesignOptimizer"/> - those are reserved for <see cref="ExecuteSuggestBest"/>.
+        /// <see cref="DesignSearch"/> - those are reserved for the search.
         ///
         /// <paramref name="force"/> = false is the per-frame path: if the live design (template, four
         /// pieces with their sizes, skill) equals the last scored one, this returns immediately without
@@ -1039,7 +1264,7 @@ namespace SmithingSuite.UI
         }
 
         /// <summary>
-        /// The unlocked universe the optimizer is allowed to search: every piece across
+        /// The unlocked universe the search is allowed to go through: every piece across
         /// <see cref="WeaponDesignVM.PieceLists"/> whose <c>PlayerHasPiece</c> flag is already true -
         /// that flag was set from <c>ICraftingCampaignBehavior.IsOpened</c> when the VM built the
         /// list, so reading it here is "using what the VM already exposes" rather than re-querying
@@ -1161,7 +1386,9 @@ namespace SmithingSuite.UI
             WeaponDesignVM vm = ViewModel;
             DesignFingerprint live = ReadLiveDesign(ResolveCrafting(), vm == null ? 0 : vm.CurrentHeroCraftingSkill);
             SuggestDecision known = _memory.Recall(live, context);
-            tooltip.Add(TextRow(AdvisorTextRenderer.ActionText(known, IsHistoryReadable, live.OrderKey != null, UsageName(known.UsageId))));
+            tooltip.Add(TextRow(_pending != null
+                ? AdvisorTextRenderer.Searching
+                : AdvisorTextRenderer.ActionText(known, IsHistoryReadable, live.OrderKey != null, UsageName(known.UsageId))));
         }
 
         private void LogFailureOnce(Exception ex)

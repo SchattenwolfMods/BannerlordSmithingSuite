@@ -212,7 +212,8 @@
     <Compile Include="Advisor\DesignCandidate.cs" />
     <Compile Include="Advisor\DesignEvaluation.cs" />
     <Compile Include="Advisor\DesignFingerprint.cs" />
-    <Compile Include="Advisor\DesignOptimizer.cs" />
+    <Compile Include="Advisor\DesignSearch.cs" />
+    <Compile Include="Advisor\SearchCache.cs" />
     <Compile Include="Advisor\IDesignEvaluator.cs" />
     <Compile Include="Advisor\MountedContext.cs" />
     <Compile Include="Advisor\ScoreReference.cs" />

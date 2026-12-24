@@ -46,15 +46,6 @@ namespace SmithingSuite.UI
                         + "read, so your design could not be restored.");
             }
 
-            if (known.StoppedEarly)
-            {
-                return known.Outcome == SuggestOutcome.Found
-                    ? Localized("{=SmithingSuite_Advisor_SearchOn}The search reached its limit. Click again to "
-                        + "search on from this design.")
-                    : Localized("{=SmithingSuite_Advisor_LimitReached}The last search ended at its limit without a "
-                        + "better design. The limit is in the mod options.");
-            }
-
             switch (known.Outcome)
             {
                 case SuggestOutcome.NothingBetter:
@@ -168,10 +159,7 @@ namespace SmithingSuite.UI
                     text.SetTextVariable("SKILL", decision.Skill.ToString());
                     return text.ToString();
                 case SuggestOutcome.NothingBetter:
-                    return decision.StoppedEarly
-                        ? Localized("{=SmithingSuite_Advisor_Msg_LimitReached}Crafting advisor: nothing better found "
-                        + "before the search limit (see mod options).")
-                        : Localized("{=SmithingSuite_Advisor_Msg_NothingBetter}Crafting advisor: nothing better found "
+                    return Localized("{=SmithingSuite_Advisor_Msg_NothingBetter}Crafting advisor: nothing better found "
                         + "than this design.");
                 case SuggestOutcome.NoOrderMatch:
                     return Localized("{=SmithingSuite_Advisor_Msg_NoOrderMatch}Crafting advisor: no design found that "
@@ -185,6 +173,8 @@ namespace SmithingSuite.UI
                         + "missing for {USAGE}.", null);
                     text.SetTextVariable("USAGE", usageName);
                     return text.ToString();
+                case SuggestOutcome.SearchFailed:
+                    return SearchFailed;
                 default:
                     return null;
             }
@@ -200,6 +190,34 @@ namespace SmithingSuite.UI
         {
             get { return Localized("{=SmithingSuite_Advisor_Msg_SearchFailed}Crafting advisor: search failed, design "
                         + "unchanged. See smithingsuite.log."); }
+        }
+
+        public static string Cancelled
+        {
+            get { return Localized("{=SmithingSuite_Advisor_Msg_Cancelled}Crafting advisor: search cancelled, design "
+                        + "unchanged."); }
+        }
+
+        // ---- Running search: tooltip and the two lines under the buttons --------------------
+
+        public static string Searching
+        {
+            get { return Localized("{=SmithingSuite_Advisor_Searching}Searching your unlocked parts, highest tier first. "
+                        + "The best design is set at the end. Click to cancel."); }
+        }
+
+        public static string ProgressLine(int percent)
+        {
+            var text = new TextObject("{=SmithingSuite_Advisor_Progress}Searching {PERCENT}%", null);
+            text.SetTextVariable("PERCENT", percent.ToString());
+            return text.ToString();
+        }
+
+        public static string BestLine(float score)
+        {
+            var text = new TextObject("{=SmithingSuite_Advisor_ProgressBest}Best: {SCORE}", null);
+            text.SetTextVariable("SCORE", Whole(score));
+            return text.ToString();
         }
 
         public static string CraftingUnreadable

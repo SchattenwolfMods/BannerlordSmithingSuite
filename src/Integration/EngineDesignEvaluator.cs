@@ -16,14 +16,12 @@ namespace SmithingSuite.Integration
     /// <see cref="WeaponStats"/> the Advisor scores. This is the ONLY class that lets the search seam
     /// (<see cref="IDesignEvaluator"/>) touch a TaleWorlds API; <c>Advisor/*.cs</c> stays engine-free.
     ///
-    /// CONTRACT (this runs inside a live campaign, inside <see cref="DesignOptimizer"/>'s search
-    /// loop): <see cref="Evaluate"/> must never throw. Any resolution failure - missing template,
-    /// unknown piece id, an incomplete design the engine could not fill in, or any unexpected
-    /// exception - degrades to <see cref="UnusableEvaluation"/>: zeroed stats with
-    /// <see cref="int.MaxValue"/> difficulty, which every legality check in
-    /// <see cref="DesignOptimizer"/> rejects. Failures are logged at most once per run (not once per
-    /// call - the optimizer may retry the same bad candidate many times in one search) via
-    /// <see cref="SmithingLog"/>, so a broken search does not spam the log.
+    /// CONTRACT (this runs inside a live campaign, inside <see cref="DesignSearch"/>): a design that cannot be
+    /// built - missing template, unknown piece id, an incomplete design the engine could not fill in - is
+    /// <see cref="UnusableEvaluation"/>: zeroed stats with <see cref="int.MaxValue"/> difficulty, never a
+    /// legal answer. An unexpected exception is logged and passed on: the search counts it, so a search in
+    /// which every evaluation throws reports a failure instead of "nothing found". Failures are logged at
+    /// most once per search, so a broken search does not spam the log.
     /// </summary>
     public sealed class EngineDesignEvaluator : IDesignEvaluator
     {
@@ -35,15 +33,14 @@ namespace SmithingSuite.Integration
         private static readonly WeaponStats ZeroStats = new WeaponStats(
             0f, 0f, DamageKind.Cut, 0f, 0f, DamageKind.Cut, 0f, 0f, 0f, 0, 0);
 
-        // A design the optimizer can never select (every AC4 / SearchState.IsLegal check compares
-        // Difficulty against a finite smithing skill) - the defensive return value for every
-        // resolution failure below.
+        // A design the search can never select (its difficulty is above any smithing skill) - the
+        // defensive return value for every resolution failure below.
         private static readonly DesignEvaluation UnusableEvaluation = new DesignEvaluation(ZeroStats, int.MaxValue);
 
-        // Logged once per RUN (not once per call, see class doc) - the optimizer's search loop can
+        // Logged once per search (not once per call, see class doc) - the search can
         // hit the same failure on every remaining evaluation once something is wrong. Deliberately
         // an INSTANCE field, not static (FINDING 2): a fresh EngineDesignEvaluator is constructed
-        // per "Suggest Best" click, and a static flag would stay tripped for the rest of the game
+        // per search, and a static flag would stay tripped for the rest of the game
         // session, silently swallowing a genuinely different failure an hour later.
         private bool _hasLoggedFailure;
 
@@ -100,47 +97,69 @@ namespace SmithingSuite.Integration
             catch (Exception ex)
             {
                 LogFailureOnce("unexpected exception - " + ex.Message, isException: true);
-                return UnusableEvaluation;
+                throw;
             }
         }
 
-        private DesignEvaluation EvaluateCore(DesignCandidate candidate)
+        public int Difficulty(DesignCandidate candidate)
+        {
+            try
+            {
+                WeaponDesign design = BuildDesign(candidate);
+                return design == null
+                    ? int.MaxValue
+                    : Campaign.Current.Models.SmithingModel.CalculateWeaponDesignDifficulty(design);
+            }
+            catch (Exception ex)
+            {
+                LogFailureOnce("unexpected exception - " + ex.Message, isException: true);
+                throw;
+            }
+        }
+
+        // The engine's design object for a candidate, or null (logged once) when it cannot be built.
+        private WeaponDesign BuildDesign(DesignCandidate candidate)
         {
             if (candidate == null)
             {
                 LogFailureOnce("candidate was null");
-                return UnusableEvaluation;
+                return null;
             }
 
-            // Live campaign only - the whole point of the fake-evaluator seam (see IDesignEvaluator)
-            // is that DesignOptimizer's own tests never reach this class, but a defensive guard costs
-            // nothing and protects any caller that constructs this evaluator too early (e.g. from
-            // SubModule initialization before a campaign exists).
+            // Live campaign only - the search's own tests use a fake evaluator and never reach this class.
             if (Campaign.Current == null)
             {
                 LogFailureOnce("Campaign.Current is null");
-                return UnusableEvaluation;
+                return null;
             }
 
             CraftingTemplate template = CraftingTemplate.GetTemplateFromId(candidate.TemplateId);
             if (template == null)
             {
                 LogFailureOnce("unknown template id '" + candidate.TemplateId + "'");
-                return UnusableEvaluation;
+                return null;
             }
 
             WeaponDesignElement[] elements;
             if (!TryBuildElements(candidate, out elements))
             {
                 LogFailureOnce("could not resolve one or more piece ids for template '" + candidate.TemplateId + "'");
+                return null;
+            }
+
+            return new WeaponDesign(template, new TextObject(string.Empty), elements);
+        }
+
+        private DesignEvaluation EvaluateCore(DesignCandidate candidate)
+        {
+            WeaponDesign design = BuildDesign(candidate);
+            if (design == null)
+            {
                 return UnusableEvaluation;
             }
 
-            var name = new TextObject(string.Empty);
-            var design = new WeaponDesign(template, name, elements);
-
             ItemObject item = null;
-            Crafting.GenerateItem(design, name, null, null, ref item);
+            Crafting.GenerateItem(design, design.WeaponName, null, null, ref item);
 
             // GenerateItem degrades quietly on an incomplete design (e.g. a slot the template
             // requires was left invalid): it returns an item with no WeaponComponent rather than
@@ -285,7 +304,7 @@ namespace SmithingSuite.Integration
             string message = "EngineDesignEvaluator: " + reason;
             if (isException)
             {
-                // Evaluate() runs inside DesignOptimizer's "Suggest best" search, entirely outside
+                // Evaluate() runs inside the "Suggest best" search, entirely outside
                 // any SmithingBehavior run; Error() flushes immediately so this one-shot diagnosis
                 // reaches disk.
                 SmithingLog.Error(message);

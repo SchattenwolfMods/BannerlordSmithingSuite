@@ -125,9 +125,11 @@ namespace SmithingSuite.Tests
                 new DesignPiece("handle-a", Handle, 1, 100),
                 new DesignPiece("handle-b", Handle, 1, 100),
             }, new[] { 100 });
-            var options = new OptimizerOptions(200, MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, 100);
+            var options = new SearchOptions(MountedContext.OnFoot, ScoreWeights.ForContext(MountedContext.OnFoot), ScoreReference.Typical, 100);
 
-            return new DesignOptimizer(new FakeDesignEvaluator(evaluate)).Optimize(seed, catalogue, options);
+            var search = new DesignSearch(new FakeDesignEvaluator(evaluate), seed, catalogue, options);
+            search.Run();
+            return search.Result;
         }
 
         private sealed class FakeDesignEvaluator : IDesignEvaluator
@@ -135,6 +137,8 @@ namespace SmithingSuite.Tests
             private readonly System.Func<DesignCandidate, DesignEvaluation> _evaluate;
 
             public FakeDesignEvaluator(System.Func<DesignCandidate, DesignEvaluation> evaluate) => _evaluate = evaluate;
+
+            public int Difficulty(DesignCandidate candidate) => _evaluate(candidate).Difficulty;
 
             public DesignEvaluation Evaluate(DesignCandidate candidate) => _evaluate(candidate);
         }

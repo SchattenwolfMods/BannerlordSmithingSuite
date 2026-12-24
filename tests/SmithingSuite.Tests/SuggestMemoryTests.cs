@@ -85,10 +85,10 @@ namespace SmithingSuite.Tests
         [InlineData(SuggestOutcome.NothingBuildable, true)]
         [InlineData(SuggestOutcome.NoUnlockedParts, true)]
         [InlineData(SuggestOutcome.NoPartsForUsage, true)]
+        [InlineData(SuggestOutcome.SearchFailed, false)]
         public void Only_a_completed_search_without_a_better_design_turns_the_button_off(SuggestOutcome outcome, bool final)
         {
             Assert.Equal(final, new SuggestDecision(outcome).IsFinal);
-            Assert.False(new SuggestDecision(outcome, stoppedEarly: true).IsFinal);
         }
     }
 }

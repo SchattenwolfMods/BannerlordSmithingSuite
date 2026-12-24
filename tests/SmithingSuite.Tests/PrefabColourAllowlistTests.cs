@@ -23,7 +23,8 @@ namespace SmithingSuite.Tests
             { "SmithingSuiteOverview.xml|Color=\"#5A4033FF\"", Entry(3, "Scrollbar track (alpha 0.5), copied from vanilla MultiSelectionQueryPopup.xml:90 - vanilla draws its track the same way.") },
             { "SmithingSuiteOverview.xml|FontColor=\"#61BF55FF\"", Entry(1, "Material gain in the overview table: the positive status colour of PRINZIPIEN section 6 (RundownTooltip.ExpectedChange.Text, state PositiveChange); a vanilla brush state cannot be selected from a prefab, so the exact value is set. The sign (+n) is always shown too.") },
             { "SmithingSuiteOverview.xml|FontColor=\"#F44242FF\"", Entry(1, "Material loss in the overview table: the negative status colour of PRINZIPIEN section 6 (Clan.Stat.Value.Text, state Warning); set as the exact value, the sign (-n) is always shown too.") },
-            { "AdvisorButtons.xml|Color=\"#E1AB69FF\"", Entry(4, "White icon sprites (star shield bright and dimmed, on foot, mounted) tinted like the icons beside them: the exact colour of vanilla brush Crafting.History.Icon (SandBox Brushes/Crafting.xml).") }
+            { "AdvisorButtons.xml|Color=\"#E1AB69FF\"", Entry(4, "White icon sprites (star shield bright and dimmed, on foot, mounted) tinted like the icons beside them: the exact colour of vanilla brush Crafting.History.Icon (SandBox Brushes/Crafting.xml).") },
+            { "AdvisorButtons.xml|Brush.FontSize=\"14\"", Entry(2, "Search progress and best score, two lines in the 33 px between the buttons and the panel edge: the font size of brush Refinement.Amount.Text is reduced so both fit.") }
         };
 
         private static KeyValuePair<int, string> Entry(int count, string reason)

@@ -45,9 +45,9 @@ namespace SmithingSuite.Tests
             Assert.DoesNotContain("\n", line);
         }
 
-        private static OptimizationResult Result(DesignCandidate best, bool legal = true, bool scored = true, bool stoppedEarly = false, int difficulty = 10)
+        private static OptimizationResult Result(DesignCandidate best, bool legal = true, bool scored = true, bool failed = false, int difficulty = 10)
         {
-            return new OptimizationResult(best, legal, scored ? Score() : null, 5, stoppedEarly, difficulty);
+            return new OptimizationResult(best, legal, scored ? Score() : null, 5, difficulty, false, failed);
         }
 
         [Theory]
@@ -116,12 +116,16 @@ namespace SmithingSuite.Tests
             Assert.Equal(skill, decision.Skill);
         }
 
-        [Fact]
-        public void A_search_that_stopped_early_is_never_final()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_search_in_which_every_evaluation_threw_is_a_failure_not_an_empty_result(bool forOrder)
         {
-            Assert.False(AdvisorPresentation.Decide(Result(Current, stoppedEarly: true), Current, 100, false).IsFinal);
-            Assert.False(AdvisorPresentation.Decide(Result(Current, legal: false, stoppedEarly: true), Current, 100, true).IsFinal);
-            Assert.True(AdvisorPresentation.Decide(Result(Current, legal: false), Current, 100, true).IsFinal);
+            SuggestDecision decision = AdvisorPresentation.Decide(Result(Current, legal: false, failed: true), Current, 100, forOrder);
+
+            Assert.Equal(SuggestOutcome.SearchFailed, decision.Outcome);
+            Assert.Empty(decision.Operations);
+            Assert.False(decision.IsFinal);
         }
 
         [Fact]

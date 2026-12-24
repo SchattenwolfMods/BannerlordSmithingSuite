@@ -80,16 +80,20 @@ namespace SmithingSuite.Advisor
         {
             // HasLegalResult is the ONLY thing that makes result.Best trustworthy (FINDING 1): without it Best is
             // the unverified seed, whatever its score.
+            if (result != null && result.Failed)
+            {
+                return new SuggestDecision(SuggestOutcome.SearchFailed);
+            }
+
             if (result == null || !result.HasLegalResult || result.Score == null)
             {
-                return new SuggestDecision(forOrder ? SuggestOutcome.NoOrderMatch : SuggestOutcome.NothingBuildable,
-                    result != null && result.BudgetExhausted);
+                return new SuggestDecision(forOrder ? SuggestOutcome.NoOrderMatch : SuggestOutcome.NothingBuildable);
             }
 
             ApplyPlan plan = AdvisorApplyPlanner.Plan(result.Best, current);
             return new SuggestDecision(
                 plan.Availability == ApplyAvailability.AlreadyCurrent ? SuggestOutcome.NothingBetter : SuggestOutcome.Found,
-                result.BudgetExhausted, plan.Operations, result.BestDifficulty, skill);
+                plan.Operations, result.BestDifficulty, skill);
         }
 
         /// <summary>

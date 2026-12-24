@@ -2,7 +2,7 @@ namespace SmithingSuite.Advisor
 {
     /// <summary>
     /// Which slot of a weapon design a piece fills. Mirrors <c>TaleWorlds.Core.CraftingPiece.PieceTypes</c>
-    /// (Blade = 0, Guard = 1, Handle = 2, Pommel = 3) - the same ordinals <see cref="DesignOptimizer"/>
+    /// (Blade = 0, Guard = 1, Handle = 2, Pommel = 3) - the same ordinals <see cref="DesignSearch"/>
     /// and <c>EngineDesignEvaluator</c> already assume - as an engine-free enum, so the Advisor layer
     /// can name a slot without owning the English word for it.
     /// </summary>

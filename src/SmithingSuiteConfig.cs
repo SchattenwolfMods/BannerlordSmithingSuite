@@ -119,31 +119,11 @@ namespace SmithingSuite
         public static float TravelStaminaMultiplier { get; set; } = 1.0f;
 
         /// <summary>
-        /// Hard cap on <see cref="Advisor.IDesignEvaluator.Evaluate"/> calls per
-        /// <see cref="Advisor.DesignOptimizer.Optimize"/> search - see
-        /// <see cref="Advisor.OptimizerOptions.EvaluationBudget"/>. Not yet read by any caller
-        /// (the advisor's inline UI is Slice 5 TODOs 10-12, out of scope here); Slice 6 only
-        /// exposes it in MCM ahead of that UI so the value is already user-configurable and the
-        /// two land in the same change. Default 500 is a middle ground against the search sizes
-        /// exercised by <c>DesignOptimizerTests</c> (100-200 for typical cases).
+        /// How long the advisor's search may work within one frame, in milliseconds. The search runs over as many
+        /// frames as it needs (<see cref="Advisor.DesignSearch.Advance"/>), each rating being an engine call on the
+        /// main thread; a higher value finishes sooner and costs frame rate while it runs. One rating is always done,
+        /// so a frame can overrun by the cost of one. Default 8 keeps the crafting screen responsive.
         /// </summary>
-        public static int AdvisorEvaluationBudget { get; set; } = 500;
-
-        /// <summary>
-        /// Hard wall-clock cap, in milliseconds, on one <see cref="Advisor.DesignOptimizer.Optimize"/>
-        /// search - bridged into <see cref="Advisor.OptimizerOptions.ShouldAbort"/> by
-        /// <c>WeaponDesignAdvisorMixin.ExecuteSuggestBest</c>, the only caller allowed to own the
-        /// <see cref="System.Diagnostics.Stopwatch"/> that measures it.
-        ///
-        /// Exists because <see cref="AdvisorEvaluationBudget"/> alone cannot bound wall time: each
-        /// evaluation is a real <c>Crafting.GenerateItem</c> engine call, "orders of magnitude
-        /// slower than comparing scores" (SPEC-SLICE4-5.md), and its per-call cost is unknown and
-        /// machine-dependent - several hundred synchronous engine calls on the render thread is a
-        /// visible freeze no count budget alone can prevent. Default 50ms is roughly three frames
-        /// at 60fps - a hitch, not a freeze. When the search aborts on this clock rather than
-        /// converging or exhausting the count budget, it returns the best design found so far,
-        /// labelled as such via <see cref="Advisor.OptimizationResult.BudgetExhausted"/>.
-        /// </summary>
-        public static int AdvisorTimeBudgetMs { get; set; } = 50;
+        public static int AdvisorFrameBudgetMs { get; set; } = 8;
     }
 }

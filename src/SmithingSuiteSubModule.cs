@@ -40,6 +40,7 @@ namespace SmithingSuite
         {
             base.OnApplicationTick(dt);
             HoldEnterController.TickActive(dt);
+            WeaponDesignAdvisorMixin.TickActive();
         }
 
         protected override void InitializeGameStarter(Game game, IGameStarter gameStarterObject)

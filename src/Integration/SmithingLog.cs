@@ -27,7 +27,7 @@ namespace SmithingSuite.Integration
         // unbounded across a whole play session - flush automatically once it reaches this size.
         private const int MaxBufferedLinesOutsideRun = 500;
 
-        private static readonly string LogDirectory = Path.Combine(
+        internal static readonly string LogDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             "Mount and Blade II Bannerlord", "SmithingSuite");
 

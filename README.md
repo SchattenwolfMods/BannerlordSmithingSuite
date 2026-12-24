@@ -59,7 +59,15 @@ reserve charcoal*), and the first such click per session asks once. Needs UIExte
 **A crafting advisor.** Two buttons under Undo and Redo on the forging tab. The star shield searches your unlocked parts
 for the best design of the weapon you chose, within the smith's skill if possible, and sets it in one click; Undo brings
 your design back and nothing is spent. With a crafting order active it only sets designs that fill the order. It turns grey
-once nothing better is found. Its tooltip shows the combat score, the best attack, the damage against light, medium and
+once nothing better is found.
+
+The search runs a few milliseconds per frame, highest part tier first; the progress and the best score so far stand
+under the buttons, and a second click, closing the screen or changing the weapon, order or rating cancels it. How
+thorough it is depends on how many parts you have unlocked: up to 100,000 combinations of parts and sizes are all
+tried; up to 100,000 combinations of parts are all tried at normal size, and sizes are then tuned for the best 24;
+above that (a sword with most parts unlocked) it searches only the most promising combinations and can miss the best
+one. Results are kept in `advisor-cache.txt` next to the proof log (not in the save) and searched again only when
+your unlocked parts, the smith's skill or the weights change. Its tooltip shows the combat score, the best attack, the damage against light, medium and
 heavy armour and the sale value of the design on screen. The second button switches the rating between fighting on foot and
 mounted.
 
@@ -122,8 +130,8 @@ controls how a smith's crafting stamina is split between smelting and refining, 
 value limit above which weapons are never smelted (0 = off), and how refining is balanced
 (see the table below). **Travel** toggles
 optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
-exposes the axis weights (damage, speed, reach and handling, on foot and mounted) and the search budget the optimizer
-uses — these weights are a labelled opinion, not engine truth. **Smithing while waiting** (off by default, see below) lets
+exposes the axis weights (damage, speed, reach and handling, on foot and mounted) and how many milliseconds per frame
+a running search may use — these weights are a labelled opinion, not engine truth. **Smithing while waiting** (off by default, see below) lets
 your smiths work during "Wait here for some time".
 
 | Production setting | Default | Range | Effect |
@@ -183,7 +191,8 @@ also part of `CONFIG`; written again when one of them changes), `RUN` (start of 
 `REFINE` (per smith and item or recipe, `x=N`, stamina before->after, and `why=` the planner chose it), `RUN-END` (counts, stamina spent,
 changed materials, a stable `reason=` code - `stale`, `nothing`, `left-out`, `refused`, `failed`, `aborted` - and
 the text the player saw; a run that threw says `aborted=yes` with the actions done before the failure and the
-measured material change), `UI`, `SLIDER`, `ADVISOR` (clicks, search result and the design set; a button line says `result=clicked`,
+measured material change), `UI`, `SLIDER`, `ADVISOR` (clicks; per search its start with combination count, method and why nothing was cached, then `finished` with
+ratings and time, `cancelled` with the reason, or `cache_hit`; the search result and the design set; a button line says `result=clicked`,
 the window's own `opened` line proves it opened) and `DAY` (once per in-game day with activity: the campaign
 date it closes as `day=Y<year>-S<season>-D<day>`, runs, smelts, refines, stamina, travel recovery, material
 change). A build with uncommitted edits shows `commit=<hash>-dirty` in the session header. Only game

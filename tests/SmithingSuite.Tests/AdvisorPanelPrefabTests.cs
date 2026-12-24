@@ -169,7 +169,7 @@ namespace SmithingSuite.Tests
         [Fact]
         public void The_buttons_carry_icons_and_no_text()
         {
-            Assert.Empty(Root().DescendantsAndSelf().Where(e => e.Attribute("Text") != null));
+            Assert.DoesNotContain(Root().DescendantsAndSelf(), e => Value(e, "Text") != null && !Value(e, "Text").StartsWith("@"));
 
             Dictionary<string, string[]> toggles = Root().Descendants("Widget")
                 .Where(e => e.Attribute("IsVisible") != null || e.Attribute("IsHidden") != null)
@@ -178,6 +178,21 @@ namespace SmithingSuite.Tests
             // One of each pair always shows: foot or horse, bright or dimmed star.
             Assert.Equal(new[] { "hidden", "visible" }, toggles["@AdvisorIsMounted"]);
             Assert.Equal(new[] { "hidden", "visible" }, toggles["@AdvisorCanSuggest"]);
+        }
+
+        [Fact]
+        public void The_search_progress_sits_under_the_buttons_only_while_searching()
+        {
+            XElement progress = ById("SmithingSuiteAdvisorProgress");
+
+            Assert.Equal("@AdvisorIsSearching", Value(progress, "IsVisible"));
+            Assert.All(progress.DescendantsAndSelf().Where(e => e.Name != "Children"), e => Assert.Equal("true", Value(e, "DoNotAcceptEvents")));
+            Assert.Equal(new[] { "@AdvisorProgressLine", "@AdvisorBestLine" },
+                progress.Descendants("TextWidget").Select(e => Value(e, "Text")));
+            // Below the button row, inside the plate.
+            Assert.Equal("Bottom", Value(progress, "VerticalAlignment"));
+            Assert.True(Number(progress, "MarginBottom") + Number(progress, "SuggestedHeight")
+                <= Number(ById("SmithingSuiteAdvisorContextButton"), "MarginBottom"));
         }
 
         [Fact]

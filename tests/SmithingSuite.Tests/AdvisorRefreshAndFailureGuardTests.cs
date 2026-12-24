@@ -40,7 +40,7 @@ namespace SmithingSuite.Tests
             string source = MixinSource();
 
             Assert.Matches(@"applying\s*=\s*true;\s*bool\s+set\s*=\s*SetDesign\([^;]*\);\s*applying\s*=\s*false;", source);
-            Assert.Matches(@"else if \(applying\)\s*\{" + Gap + @"FailSet\(", source);
+            Assert.Matches(@"if \(applying\)\s*\{" + Gap + @"FailSet\(", source);
         }
 
         [Fact]

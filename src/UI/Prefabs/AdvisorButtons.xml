@@ -16,7 +16,8 @@
   MarginBottom 35, 10 px under the Undo row.
 
   DataSource="{WeaponDesign}" is required and not inherited: the plate sits under CraftingScreenWidget (CraftingVM), the
-  advisor's properties are merged into WeaponDesignVM. No literal text: icons only, the words are in the tooltips.
+  advisor's properties are merged into WeaponDesignVM. No literal text: the buttons carry icons, the words are in the
+  tooltips; the only text is the bound progress of a running search, in the 35 px below the buttons.
 -->
 <Widget Id="SmithingSuiteAdvisorPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="80" HorizontalAlignment="Right" VerticalAlignment="Center" PositionXOffset="-660" PositionYOffset="98" IsVisible="@IsInCraftingMode" DoNotUseCustomScaleAndChildren="true">
   <Children>
@@ -55,6 +56,14 @@
           </Children>
         </ButtonWidget>
 
+      </Children>
+    </Widget>
+
+    <!--Progress of a running search.-->
+    <Widget Id="SmithingSuiteAdvisorProgress" DataSource="{WeaponDesign}" IsVisible="@AdvisorIsSearching" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="33" VerticalAlignment="Bottom" MarginBottom="2">
+      <Children>
+        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="16" VerticalAlignment="Top" Brush="Refinement.Amount.Text" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@AdvisorProgressLine" />
+        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="16" VerticalAlignment="Bottom" Brush="Refinement.Amount.Text" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@AdvisorBestLine" />
       </Children>
     </Widget>
 

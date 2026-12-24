@@ -158,17 +158,11 @@ namespace SmithingSuite
 
         // --- Advisor -------------------------------------------------------
 
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_AdvisorEvaluationBudget_Name}Evaluation Budget", 100, 2000, "0", Order = 0, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_AdvisorEvaluationBudget_Hint}Soft cap on how many candidate weapon designs the advisor evaluates per search. Higher " +
-                "values can find a marginally better design at the cost of a longer search.")]
+        [SettingPropertyInteger("{=SmithingSuite_Mcm_AdvisorFrameBudget_Name}Search Time Per Frame", 2, 30, "0", Order = 0, RequireRestart = false,
+            HintText = "{=SmithingSuite_Mcm_AdvisorFrameBudget_Hint}Milliseconds per frame the advisor spends on a running search. Higher values finish " +
+                "sooner, lower values keep the screen smoother. The result is the same either way.")]
         [SettingPropertyGroup(AdvisorGroup, GroupOrder = 3)]
-        public int AdvisorEvaluationBudget { get; set; } = 500;
-
-        [SettingPropertyInteger("{=SmithingSuite_Mcm_AdvisorTimeBudget_Name}Search Time Budget", 10, 500, "0", Order = 1, RequireRestart = false,
-            HintText = "{=SmithingSuite_Mcm_AdvisorTimeBudget_Hint}Hard wall-clock cap, in milliseconds, on one 'Suggest best' search. When it trips, the " +
-                "search stops immediately and returns the best design found so far.")]
-        [SettingPropertyGroup(AdvisorGroup, GroupOrder = 3)]
-        public int AdvisorTimeBudgetMs { get; set; } = 50;
+        public int AdvisorFrameBudgetMs { get; set; } = 8;
 
         [SettingPropertyFloatingInteger("{=SmithingSuite_Mcm_OnFootDamageWeight_Name}On Foot Damage Weight", 0.0f, 3.0f, "0.00", Order = 2, RequireRestart = false,
             HintText = "{=SmithingSuite_Mcm_OnFootDamageWeight_Hint}How much a design's effective damage counts towards its on-foot score." + WeightOpinionNote)]
@@ -266,8 +260,7 @@ namespace SmithingSuite
             SmithingSuiteConfig.TravelStaminaEnabled = s.TravelStaminaEnabled;
             SmithingSuiteConfig.TravelStaminaMultiplier = s.TravelStaminaMultiplier;
 
-            SmithingSuiteConfig.AdvisorEvaluationBudget = s.AdvisorEvaluationBudget;
-            SmithingSuiteConfig.AdvisorTimeBudgetMs = s.AdvisorTimeBudgetMs;
+            SmithingSuiteConfig.AdvisorFrameBudgetMs = s.AdvisorFrameBudgetMs;
 
             ScoreWeights.OnFootEffectiveDamageWeight = s.OnFootEffectiveDamageWeight;
             ScoreWeights.OnFootAttackSpeedWeight = s.OnFootAttackSpeedWeight;

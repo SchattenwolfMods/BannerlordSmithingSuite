@@ -236,7 +236,7 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
 
-                    foreach (ScenarioStep step in OverviewWindowScenario.CloseByClick(ctx, "balanced.close", holder.Screen, false))
+                    foreach (ScenarioStep step in OverviewWindowScenario.CloseByClick(ctx, "balanced.close", holder.Screen))
                     {
                         yield return step;
                     }

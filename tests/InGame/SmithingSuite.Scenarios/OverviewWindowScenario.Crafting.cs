@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using SmithingSuite.Config;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using SmithingSuite.UI;
@@ -19,6 +21,7 @@ using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
 using TestRig.Harness.Fixtures;
 using TestRig.Harness.Logic;
+using Path = System.IO.Path;
 
 namespace SmithingSuite.Scenarios
 {
@@ -46,10 +49,10 @@ namespace SmithingSuite.Scenarios
             ctx.Check(checkName, result.Clicked, "a real click on " + id, result.Note);
         }
 
-        // The footer Close button (or, when cornerClose, the corner one); executes nothing.
-        internal static IEnumerable<ScenarioStep> CloseByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen, bool cornerClose)
+        // The footer Close button; executes nothing.
+        internal static IEnumerable<ScenarioStep> CloseByClick(IScenarioContext ctx, string prefix, SmithyOverviewScreen screen)
         {
-            return PressOverview(ctx, prefix + ".click-close", screen, cornerClose ? "CornerCloseButton" : "CloseButton", true);
+            return PressOverview(ctx, prefix + ".click-close", screen, "CloseButton", true);
         }
 
         // Clicks the StackToggle of the given action row. The widget belonging to a row: the overview's ActionList is bound to
@@ -101,9 +104,7 @@ namespace SmithingSuite.Scenarios
 
             ctx.Check(prefix + ".inquiry-shown", shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
                 "clicking ExecuteButton shows the confirmation inquiry with a Yes action", shown == null ? "no inquiry shown" : "'" + shown.TitleText + "'");
-            // No IsAnyInquiryActive() check and no screenshot of the confirmation: the TestRig harness closes every active inquiry
-            // itself (HarnessSubModule.CloseInquiry, log "HideInquiry: closing the active inquiry"; backlog T-0643), so the dialog is
-            // gone before a screenshot. The captured InquiryData is the proof that it was shown.
+            // The harness closes the dialog on its own here; DeclineByClick keeps it open for the screenshots.
             if (shown == null || shown.AffirmativeAction == null)
             {
                 yield break;
@@ -123,6 +124,82 @@ namespace SmithingSuite.Scenarios
             // That the Yes delegate really ran the plan is proven by the callers' effect checks (stock, stamina, run count, status).
             ctx.Check(prefix + ".yes-delegate-ran", failure == null, "the inquiry's Yes delegate ran without an exception (the Yes button is not clicked)", failure ?? "ok");
             yield return ScenarioStep.Ticks(2);
+        }
+
+        // The confirmation before a run (smelting cannot be undone): its question and counts, the open dialog at 16:9 and 32:9,
+        // then "No" - which must leave roster, stamina and run count as they were. The window itself is shot at 32:9 afterwards.
+        // As in RunByClick the button of the dialog is not clicked: the inquiry's NegativeAction runs after HideInquiry.
+        private static IEnumerable<ScenarioStep> DeclineByClick(IScenarioContext ctx, OverviewFixture fixture, SmithyOverviewScreen screen, SmithyOverviewVM vm)
+        {
+            string before = fixture.Snapshot();
+            int runsBefore = vm.RunCount;
+            int smelts;
+            int refines;
+            ModLogTail.ExpectedCounts(PreviewOf(vm), out smelts, out refines);
+            string question = "Smelt " + smelts + (smelts > 1 ? " items" : " item") + " and refine " + refines + (refines > 1 ? " times" : " time") + "? Smelting cannot be undone.";
+
+            InquiryData shown = null;
+            Action<InquiryData, bool, bool> capture = (data, pause, prioritize) => shown = data;
+            ModLogTail log = ModLogTail.Begin();
+            using (DisplaySession display = ctx.Display())
+            {
+                InformationManager.OnShowInquiry += capture;
+                ctx.HoldInquiries = true;
+                try
+                {
+                    foreach (ScenarioStep step in PressOverview(ctx, "confirm.click-execute", screen, "ExecuteButton", true))
+                    {
+                        yield return step;
+                    }
+
+                    yield return ScenarioStep.Ticks(5);
+                    ctx.Check("confirm.asks", shown != null && shown.IsAffirmativeOptionShown && shown.IsNegativeOptionShown && shown.Text == question,
+                        "a yes/no question '" + question + "'", shown == null ? "no inquiry shown" : "'" + shown.Text + "'");
+                    ctx.Check("confirm.open", InformationManager.IsAnyInquiryActive() && fixture.Snapshot() == before && vm.RunCount == runsBefore,
+                        "the dialog is open and nothing has run yet", "open " + InformationManager.IsAnyInquiryActive() + ", runs " + runsBefore + " -> " + vm.RunCount);
+                    foreach (ScenarioStep step in ctx.Screenshot("overview-confirm"))
+                    {
+                        yield return step;
+                    }
+
+                    foreach (ScenarioStep step in display.Switch(2560, 720))
+                    {
+                        yield return step;
+                    }
+
+                    yield return ScenarioStep.Ticks(10);
+                    foreach (ScenarioStep step in ctx.Screenshot("overview-confirm-32x9"))
+                    {
+                        yield return step;
+                    }
+
+                    ctx.HoldInquiries = false;
+                    InformationManager.HideInquiry();
+                    shown?.NegativeAction?.Invoke();
+                    yield return ScenarioStep.Ticks(5);
+                    CheckLayout(ctx, "32x9.layout", FindLayer(screen).UIContext.Root);
+                    foreach (ScenarioStep step in ctx.Screenshot("overview-32x9"))
+                    {
+                        yield return step;
+                    }
+
+                    foreach (ScenarioStep step in display.Restore())
+                    {
+                        yield return step;
+                    }
+                }
+                finally
+                {
+                    ctx.HoldInquiries = false;
+                    InformationManager.OnShowInquiry -= capture;
+                }
+            }
+
+            List<ProofLine> lines = log.ProofLines();
+            bool declined = lines.Any(l => l.Has("button", "ExecuteButton") && l.Has("result", "confirmation answered no"));
+            ctx.Check("confirm.no-changes-nothing", declined && fixture.Snapshot() == before && vm.RunCount == runsBefore && !lines.Any(l => l.Tag == "RUN"),
+                "'No' is logged, roster, stamina and run count are unchanged and no RUN line was written",
+                "answered-no logged " + declined + ", runs " + runsBefore + " -> " + vm.RunCount + ", " + (fixture.Snapshot() == before ? "unchanged" : "changed"));
         }
 
         /// <summary>
@@ -293,9 +370,9 @@ namespace SmithingSuite.Scenarios
         private const string GermanLanguageId = "Deutsch";
 
         // PRINZIPIEN 7: the window in German, one screenshot. The window's static texts (title, headers, buttons) are resolved when
-        // its view model is built, so the window is opened fresh after the language switch (the opening click is the real one);
-        // the Refresh button is clicked once so the plan lines are built in German too. The language is put back in the finally.
-        private static IEnumerable<ScenarioStep> GermanPart(IScenarioContext ctx)
+        // its view model is built, so the window is opened fresh after the language switch (the opening click is the real one).
+        // The language is put back in the finally. The slider is left moved at this close, so the saved value is checked too.
+        private static IEnumerable<ScenarioStep> GermanPart(IScenarioContext ctx, OverviewFixture fixture)
         {
             string original = MBTextManager.ActiveTextLanguage;
             try
@@ -322,12 +399,6 @@ namespace SmithingSuite.Scenarios
 
                 SmithyOverviewVM vm = DataSource(holder.Screen);
                 yield return ScenarioStep.Ticks(2);
-                foreach (ScenarioStep step in PressOverview(ctx, "de.click-refresh", holder.Screen, "ReplanButton", true))
-                {
-                    yield return step;
-                }
-
-                yield return ScenarioStep.Ticks(5);
                 ctx.Check("de.texts-german", vm.ExecuteText != "Smelt and refine now" && vm.TitleText != "Smithy overview", "the window's texts are not the English ones",
                     "title '" + vm.TitleText + "', execute '" + vm.ExecuteText + "'");
                 CheckLayout(ctx, "de.layout", FindLayer(holder.Screen).UIContext.Root);
@@ -336,17 +407,26 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                foreach (ScenarioStep step in SliderPositionsPart(ctx, "de.slider", "-de", FindLayer(holder.Screen).UIContext.Root, vm))
+                foreach (ScenarioStep step in SliderPositionsPart(ctx, "de.slider", null, FindLayer(holder.Screen).UIContext.Root, vm))
                 {
                     yield return step;
                 }
 
-                foreach (ScenarioStep step in CloseByClick(ctx, "de.close", holder.Screen, false))
+                // A moved slider is stored on close, in the sandbox's .ingame.json.
+                int shareBefore = vm.SmeltSharePercent;
+                int share = shareBefore == 35 ? 45 : 35;
+                vm.SetSmeltShare(share);
+                foreach (ScenarioStep step in CloseByClick(ctx, "de.close", holder.Screen))
                 {
                     yield return step;
                 }
 
                 yield return ScenarioStep.Ticks(2);
+                string path = fixture.Sandbox.InGamePath;
+                string json = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+                ctx.Check("slider.saved", Regex.IsMatch(json, "\"SmeltStaminaSharePercent\"\\s*:\\s*" + share + "\\b"),
+                    "the closed window stored the share " + share + " in .ingame.json", json.Length == 0 ? "no file" : json);
+                SmithingSuiteConfig.SmeltStaminaSharePercent = shareBefore;
             }
             finally
             {
@@ -441,7 +521,7 @@ namespace SmithingSuite.Scenarios
             ctx.Check("refresh.can-execute", overview.CanExecute, "the window can run its plan", "CanExecute " + overview.CanExecute);
             if (!overview.CanExecute)
             {
-                foreach (ScenarioStep step in CloseByClick(ctx, "refresh.cannot-run", holder.Screen, false))
+                foreach (ScenarioStep step in CloseByClick(ctx, "refresh.cannot-run", holder.Screen))
                 {
                     yield return step;
                 }
@@ -457,7 +537,7 @@ namespace SmithingSuite.Scenarios
             int rosterAfter = fixture.Roster.GetItemNumber(fixture.Weapon);
             ctx.Check("refresh.ran", rosterAfter < rosterBefore, "the run smelted from the selected stack in the party roster", rosterBefore + " -> " + rosterAfter);
 
-            foreach (ScenarioStep step in CloseByClick(ctx, "refresh.close", holder.Screen, false))
+            foreach (ScenarioStep step in CloseByClick(ctx, "refresh.close", holder.Screen))
             {
                 yield return step;
             }

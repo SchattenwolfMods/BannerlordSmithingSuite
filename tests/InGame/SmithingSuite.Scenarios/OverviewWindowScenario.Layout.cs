@@ -11,10 +11,11 @@ namespace SmithingSuite.Scenarios
     {
         private const float MinRowHeight = 36f;
         private const float MinToggleHeight = 40f;
+        private const string ToggleId = "StackToggle";
 
-        private static readonly string[] DataRowIds = { "SmithRow", "PhaseRow", "ActionRow", "MaterialHeaderRow", "MaterialRow", "BlockedRow" };
-        private static readonly string[] UpperPanelIds = { "HeaderPanel", "SmithSection", "ActionSection", "MaterialPanel", "BlockedPanel" };
-        private static readonly string[] LowerIds = { "StatusPanel", "ReplanButton", "CloseButton", "ExecuteWrapper" };
+        private static readonly string[] DataRowIds = { "SmithRow", "PhaseRow", "ActionRow", "MaterialHeaderRow", "MaterialRow" };
+        private static readonly string[] UpperPanelIds = { "HeaderPanel", "SmithSection", "ActionSection", "MaterialPanel", "ProtectedPanel" };
+        private static readonly string[] LowerIds = { "StatusPanel", "CloseButton", "ExecuteWrapper" };
 
         // The explanation is a hint on the title; no paragraph in the header any more.
         private static void CheckExplainHint(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
@@ -36,7 +37,7 @@ namespace SmithingSuite.Scenarios
             foreach (Widget row in rows)
             {
                 float height = row.Size.Y / row.Context.CustomScale;
-                float required = row.Id == "BlockedToggle" ? MinToggleHeight : MinRowHeight;
+                float required = row.Id == ToggleId ? MinToggleHeight : MinRowHeight;
                 float known;
                 if (!measured.TryGetValue(row.Id, out known) || height < known)
                 {
@@ -50,7 +51,7 @@ namespace SmithingSuite.Scenarios
             }
 
             ctx.Check(prefix + ".row-heights", low.Count == 0 && measured.ContainsKey("MaterialRow") && measured.ContainsKey("SmithRow"),
-                "visible data rows are at least " + MinRowHeight + " and the blocked toggle at least " + MinToggleHeight + " reference units",
+                "visible data rows are at least " + MinRowHeight + " and the stack toggles at least " + MinToggleHeight + " reference units",
                 (low.Count == 0 ? "ok" : "too low: " + string.Join(", ", low.Take(5))) + "; smallest "
                 + string.Join(", ", measured.Select(m => m.Key + " " + m.Value.ToString("0.0"))));
 
@@ -67,9 +68,9 @@ namespace SmithingSuite.Scenarios
                 "panels, status block and footer buttons do not overlap", overlaps.Count == 0 ? upper.Count + "+" + lower.Count + " widgets" : string.Join(", ", overlaps));
 
             CheckPortraits(ctx, prefix, root);
-            GeometryChecks.CheckWithin(ctx, prefix + ".close-inside-window", root.FindChild("CornerCloseButton", true), root.FindChild("OverviewContainer", true));
+            GeometryChecks.CheckWithin(ctx, prefix + ".close-inside-window", root.FindChild("CloseButton", true), root.FindChild("OverviewContainer", true));
             GeometryChecks.CheckInside(ctx, prefix + ".materials-inside", root.FindChild("MaterialPanel", true));
-            GeometryChecks.CheckInside(ctx, prefix + ".blocked-inside", root.FindChild("BlockedPanel", true));
+            GeometryChecks.CheckInside(ctx, prefix + ".protected-inside", root.FindChild("ProtectedPanel", true));
             Widget status = root.FindChild("StatusPanel", true);
             if (status != null && status.IsVisible)
             {
@@ -115,7 +116,7 @@ namespace SmithingSuite.Scenarios
                 return;
             }
 
-            if (widget.Id == "BlockedToggle" || DataRowIds.Contains(widget.Id))
+            if (widget.Id == ToggleId || DataRowIds.Contains(widget.Id))
             {
                 found.Add(widget);
             }

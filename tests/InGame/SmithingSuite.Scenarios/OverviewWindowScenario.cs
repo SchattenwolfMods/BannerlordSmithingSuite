@@ -28,13 +28,14 @@ namespace SmithingSuite.Scenarios
     /// before the hero popup in draw order, covering no vanilla widget; screenshots crafting-smelting/-forge/-refine)
     /// and opens the overview window like a player: a real widget click (ButtonWidget.HandleClick) on the button, with the
     /// real connector and trace. Then walks the live Gauntlet
-    /// widget tree and checks the sections, the 9 material rows, the smith list and the Execute
-    /// button state and takes screenshots; closing through the VM's close command must execute nothing (roster and
-    /// stamina snapshot identical). With an empty plan the Execute button must be disabled. After each
+    /// widget tree and checks the sections, the 9 material rows, the smith list, the protected-weapons count, that the removed
+    /// elements are gone and the Execute button state and takes screenshots; closing through the Close button must execute
+    /// nothing (roster and stamina snapshot identical). The run button asks first: "No" changes nothing, "Yes" runs the shown
+    /// plan; the dialog and the window are also shot at 32:9. With an empty plan the Execute button must be disabled. After each
     /// close the O3 checks of SPEC-SLICE8-UI run (the town menu, the time mode, the date and the
     /// focused layer are as before opening) and the E4 checks (the crafting screen is on top again, the game state is still
-    /// CraftingState, the focused layer is one of its layers). One opening closes through the VM's close command (the Close
-    /// button), one through the screen's Close() as the Esc branch of its frame tick calls it (the key itself is not injected).
+    /// CraftingState, the focused layer is one of its layers). One opening closes through the Close
+    /// button, one through the screen's Close() as the Esc branch of its frame tick calls it (the key itself is not injected).
     /// A smelting part (AC-E5) selects the stack in the crafting screen, smelts it in the window and checks the crafting
     /// view model shows the new stock and stamina after the close. The crafting state is popped and the party leaves the town in the finally block.
     /// </summary>
@@ -48,9 +49,12 @@ namespace SmithingSuite.Scenarios
         private static readonly string[] WidgetIds =
         {
             "SmithyOverviewRoot", "OverviewTitle", "OverviewTitleHint", "OverviewFrame", "OverviewHeader", "SmithSection", "SmithList", "ActionSection", "ActionList",
-            "OverviewSlider", "SmeltShareSlider", "MaterialPanel", "MaterialRows", "BlockedPanel", "BlockedHeader", "BlockedToggle", "BlockedField", "BlockedList",
-            "StatusLine", "ReplanButton", "ExecuteButton", "CloseButton"
+            "OverviewSlider", "SmeltShareSlider", "MaterialPanel", "MaterialRows", "ProtectedPanel", "ProtectedText",
+            "StatusPanel", "StatusText", "ExecuteButton", "CloseButton"
         };
+
+        // Elements the window no longer has.
+        private static readonly string[] RemovedWidgetIds = { "BlockedPanel", "BlockedList", "BlockedToggle", "ReasonList", "StatusLine", "PlanStamina", "ReplanButton", "CornerCloseButton" };
 
         public string Id => "smithing.overview-window";
 
@@ -174,22 +178,18 @@ namespace SmithingSuite.Scenarios
                 CheckTexts(ctx, vm);
                 CheckExplainHint(ctx, root, vm);
                 CheckLayout(ctx, "layout", root);
-                ctx.Check("window.reasons-filled", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "every reason line is non-empty", vm.Reasons.Count + " lines");
-
-                CheckBlockedPanel(ctx, root, vm);
+                string[] present = RemovedWidgetIds.Where(id => root.FindChild(id, true) != null).ToArray();
+                ctx.Check("window.removed-gone", present.Length == 0, "no protected-stack list, reason list, status line, stamina line, refresh button or corner close button",
+                    present.Length == 0 ? "none of " + RemovedWidgetIds.Length : "still there: " + string.Join(", ", present));
+                CheckProtectedPanel(ctx, root, vm);
                 CheckPreparationRow(ctx, root, vm);
-                foreach (ScenarioStep step in BlockedToggleCheck(ctx, root, vm, screen))
-                {
-                    yield return step;
-                }
-
 
                 foreach (ScenarioStep step in ctx.Screenshot("overview-filled"))
                 {
                     yield return step;
                 }
 
-                // AC-S1: the smelting-share slider re-plans and writes the MCM setting; the original value is restored.
+                // AC-S1: the smelting-share slider re-plans; the original value is restored.
                 foreach (ScenarioStep step in SliderPart(ctx, root, vm))
                 {
                     yield return step;
@@ -201,7 +201,7 @@ namespace SmithingSuite.Scenarios
                 }
 
                 // Close via the footer Close button: executes nothing.
-                foreach (ScenarioStep step in CloseByClick(ctx, "close", screen, false))
+                foreach (ScenarioStep step in CloseByClick(ctx, "close", screen))
                 {
                     yield return step;
                 }
@@ -216,7 +216,7 @@ namespace SmithingSuite.Scenarios
                     afterClose == before ? "identical" : "before " + before + " / after " + afterClose);
 
                 // PRINZIPIEN 7: the same window in German, once.
-                foreach (ScenarioStep step in GermanPart(ctx))
+                foreach (ScenarioStep step in GermanPart(ctx, fixture))
                 {
                     yield return step;
                 }
@@ -258,17 +258,16 @@ namespace SmithingSuite.Scenarios
                         "CanExecute " + emptyVm.CanExecute + ", widget " + (emptyExecute == null ? "missing" : emptyExecute.IsEnabled.ToString()));
                     CheckTexts(ctx, emptyVm);
                     CheckLayout(ctx, "empty.layout", FindLayer(emptyScreen).UIContext.Root);
-                    ctx.Check("empty.status", emptyVm.StatusText == "Nothing to do right now.", "status line reads 'Nothing to do right now.'", emptyVm.StatusText);
-                    ctx.Check("empty.reasons", emptyVm.Reasons.Count >= 1, ">= 1 reason line below the status line", emptyVm.Reasons.Count.ToString());
-                    ctx.Check("empty.no-stamina-reason", !emptyVm.Reasons.Any(r => MentionsStamina(r.Text)), "no reason line mentions stamina (the smith has full stamina)",
-                        string.Join(" | ", emptyVm.Reasons.Select(r => r.Text)));
+                    ctx.Check("empty.status", emptyVm.HasStatus && emptyVm.StatusText.StartsWith("Nothing to smelt:", StringComparison.Ordinal),
+                        "the status line says why there is nothing to do", emptyVm.StatusText);
+                    ctx.Check("empty.no-stamina-reason", !MentionsStamina(emptyVm.StatusText), "the reason does not mention stamina (the smith has full stamina)", emptyVm.StatusText);
                     foreach (ScenarioStep step in ctx.Screenshot("overview-empty"))
                     {
                         yield return step;
                     }
 
                     // The corner close (X) button, once per scenario; the footer one is used everywhere else.
-                    foreach (ScenarioStep step in CloseByClick(ctx, "empty.close", emptyScreen, true))
+                    foreach (ScenarioStep step in CloseByClick(ctx, "empty.close", emptyScreen))
                     {
                         yield return step;
                     }
@@ -449,6 +448,14 @@ namespace SmithingSuite.Scenarios
             }
         }
 
+        // The renderer is internal to the mod.
+        private static string GapReasonText(PlanGapReason reason)
+        {
+            MethodInfo method = typeof(SmithyOverviewVM).Assembly.GetType("SmithingSuite.UI.Overview.OverviewTextRenderer")
+                ?.GetMethod("GapReason", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            return method?.Invoke(null, new object[] { reason }) as string;
+        }
+
         private static bool MentionsStamina(string text)
         {
             return text.IndexOf("stamina", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -457,8 +464,7 @@ namespace SmithingSuite.Scenarios
         // Slice 9: the renamed buttons (the rig runs in English).
         private static void CheckTexts(IScenarioContext ctx, SmithyOverviewVM vm)
         {
-            ctx.Check("texts.buttons", vm.ReplanText == "Refresh" && vm.ExecuteText == "Smelt and refine now",
-                "buttons read 'Refresh' and 'Smelt and refine now'", vm.ReplanText + " / " + vm.ExecuteText);
+            ctx.Check("texts.buttons", vm.ExecuteText == "Smelt and refine now", "the run button reads 'Smelt and refine now'", vm.ExecuteText);
         }
 
         // The window keeps the plan it shows in a private field; Execute replays exactly that.
@@ -515,7 +521,7 @@ namespace SmithingSuite.Scenarios
                 "maul " + (row == null ? "none" : row.ActionText) + ", hammer key " + (otherKey ?? "none"));
             if (row == null || otherKey == null)
             {
-                foreach (ScenarioStep step in CloseByClick(ctx, "leftout.abort", holder.Screen, false))
+                foreach (ScenarioStep step in CloseByClick(ctx, "leftout.abort", holder.Screen))
                 {
                     yield return step;
                 }
@@ -537,7 +543,7 @@ namespace SmithingSuite.Scenarios
             ctx.Check("leftout.preview", preview != null && !ReferenceEquals(preview, first), "the toggle re-planned (a new preview)", preview == null ? "null" : "ok");
             if (preview == null)
             {
-                foreach (ScenarioStep step in CloseByClick(ctx, "leftout.abort2", holder.Screen, false))
+                foreach (ScenarioStep step in CloseByClick(ctx, "leftout.abort2", holder.Screen))
                 {
                     yield return step;
                 }
@@ -560,7 +566,6 @@ namespace SmithingSuite.Scenarios
             int refineIndex = vm.Actions.ToList().FindIndex(r => r.IsHeader && r.ActionText.EndsWith(". Refining", StringComparison.Ordinal));
             ctx.Check("leftout.position", headerIndex >= 0 && (refineIndex < 0 || headerIndex < refineIndex),
                 "'Left out' comes before the Refining phase", "left out at " + headerIndex + ", refining at " + refineIndex);
-            ctx.Check("leftout.reasons-block", vm.Reasons.All(r => !string.IsNullOrEmpty(r.Text)), "reason lines are well-formed", vm.Reasons.Count + " lines");
 
             var connector = new RecordingConnector(fixture.Roster, fixture.SmithingModel);
             RunPreview unfiltered = OverviewStaleScenario.Preview(connector);
@@ -568,6 +573,12 @@ namespace SmithingSuite.Scenarios
                 preview.Fingerprint == unfiltered.Fingerprint ? "equal" : "differs");
 
             foreach (ScenarioStep step in ctx.Screenshot("overview-left-out"))
+            {
+                yield return step;
+            }
+
+            // The confirmation first: "No" changes nothing.
+            foreach (ScenarioStep step in DeclineByClick(ctx, fixture, holder.Screen, vm))
             {
                 yield return step;
             }
@@ -596,7 +607,7 @@ namespace SmithingSuite.Scenarios
                     replanned == null ? "no preview" : "new preview " + !ReferenceEquals(replanned, preview) + ", excluded " + replanned.ExcludedStacks.Contains(key));
             }
 
-            foreach (ScenarioStep step in CloseByClick(ctx, "leftout.close", holder.Screen, false))
+            foreach (ScenarioStep step in CloseByClick(ctx, "leftout.close", holder.Screen))
             {
                 yield return step;
             }
@@ -656,18 +667,19 @@ namespace SmithingSuite.Scenarios
 
             SmithyOverviewVM vm = DataSource(holder.Screen);
             yield return ScenarioStep.Ticks(2);
-            List<string> lines = vm.Reasons.Select(r => r.Text).ToList();
-            ctx.Check("hardwood.status", vm.StatusText == "Nothing to do right now." && !vm.CanExecute, "status 'Nothing to do right now.', Execute disabled", vm.StatusText + ", CanExecute " + vm.CanExecute);
-            ctx.Check("hardwood.window-no-weapon", lines.Any(l => l.StartsWith("Nothing to smelt: no weapon", StringComparison.Ordinal)), "a reason line says no weapon can be smelted", string.Join(" | ", lines));
-            ctx.Check("hardwood.window-refine-counts", expectedInputs != null && lines.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal) && l.Contains(expectedInputs)),
-                "a refine reason line names the recipe with the live formula's inputs '" + expectedInputs + "'", string.Join(" | ", lines));
-            ctx.Check("hardwood.window-no-stamina", !lines.Any(MentionsStamina), "no reason line mentions stamina", string.Join(" | ", lines));
+            ctx.Check("hardwood.status", vm.StatusText.StartsWith("Nothing to smelt: no weapon", StringComparison.Ordinal) && !vm.CanExecute,
+                "the status line says no weapon can be smelted, Execute disabled", vm.StatusText + ", CanExecute " + vm.CanExecute);
+            // The window shows the first reason only; the refine reason is what it would say without the smelt one.
+            string refineText = refine == null ? null : GapReasonText(refine);
+            ctx.Check("hardwood.refine-reason-text", expectedInputs != null && refineText != null && refineText.StartsWith("Nothing to refine:", StringComparison.Ordinal) && refineText.Contains(expectedInputs),
+                "the refine reason names the recipe with the live formula's inputs '" + expectedInputs + "'", refineText ?? "no refine reason");
+            ctx.Check("hardwood.window-no-stamina", !MentionsStamina(vm.StatusText), "the status line does not mention stamina", vm.StatusText);
             foreach (ScenarioStep step in ctx.Screenshot("overview-empty-hardwood"))
             {
                 yield return step;
             }
 
-            foreach (ScenarioStep step in CloseByClick(ctx, "hardwood.close", holder.Screen, false))
+            foreach (ScenarioStep step in CloseByClick(ctx, "hardwood.close", holder.Screen))
             {
                 yield return step;
             }
@@ -703,9 +715,8 @@ namespace SmithingSuite.Scenarios
 
             SmithyOverviewVM vm2 = DataSource(holder2.Screen);
             yield return ScenarioStep.Ticks(2);
-            List<string> lines2 = vm2.Reasons.Select(r => r.Text).ToList();
-            ctx.Check("hardwood2.window-refine", lines2.Any(l => l.StartsWith("Nothing to refine:", StringComparison.Ordinal)) && !lines2.Any(l => l.StartsWith("No single reason found", StringComparison.Ordinal)),
-                "a refine reason line is shown and no 'No single reason found' line", string.Join(" | ", lines2));
+            ctx.Check("hardwood2.window-reason", vm2.StatusText.StartsWith("Nothing to smelt:", StringComparison.Ordinal),
+                "the status line names a reason, not the 'No single reason found' fallback", vm2.StatusText);
             // The Esc path: the key is not injected, so this calls the screen's Close() exactly as the Exit-hotkey branch of
             // its OnFrameTick does (the other openings close through the VM's close command, the Close button).
             CloseLikeEsc(holder2.Screen);
@@ -737,55 +748,14 @@ namespace SmithingSuite.Scenarios
             return count;
         }
 
-        // AC-L2: "Protected stacks" is its own panel, collapsed by default (list hidden, count visible), the Show/Hide button sits in its header.
-        private static void CheckBlockedPanel(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
+        // The protected weapons are a count only: no list, no toggle.
+        private static void CheckProtectedPanel(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
         {
-            Widget panel = root.FindChild("BlockedPanel", true);
-            Widget header = root.FindChild("BlockedHeader", true);
-            Widget field = root.FindChild("BlockedField", true);
-            Widget title = root.FindChild("BlockedTitle", true);
-            Widget toggle = root.FindChild("BlockedToggle", true);
-            bool found = panel != null && header != null && field != null && title != null && toggle != null;
-            ctx.Check("blocked.parts", found, "BlockedPanel, BlockedHeader, BlockedField, BlockedTitle and BlockedToggle exist", found ? "ok" : "missing");
-            if (!found)
-            {
-                return;
-            }
-
-            ctx.Check("blocked.collapsed-default", !vm.BlockedExpanded && !field.IsVisible && vm.BlockedToggleText == "Show",
-                "BlockedExpanded false, the list container not visible, the button reads 'Show'",
-                "expanded " + vm.BlockedExpanded + ", field visible " + field.IsVisible + ", button '" + vm.BlockedToggleText + "'");
-            bool count = title.IsVisible && System.Text.RegularExpressions.Regex.IsMatch(vm.BlockedHeaderText, @"\(\d+\)");
-            ctx.Check("blocked.count-visible", count, "the header title is visible and carries the count '(N)'", "visible " + title.IsVisible + ", text '" + vm.BlockedHeaderText + "'");
-            ctx.Check("blocked.toggle-in-header", IsInside(toggle, header) && IsInside(header, panel) && toggle.IsVisible && !IsInside(toggle, field),
-                "BlockedToggle is a visible descendant of BlockedHeader inside BlockedPanel, not of the list", "toggle visible " + toggle.IsVisible);
-        }
-
-        // The toggle shows the list and flips its label; it is collapsed again afterwards.
-        private static IEnumerable<ScenarioStep> BlockedToggleCheck(IScenarioContext ctx, Widget root, SmithyOverviewVM vm, SmithyOverviewScreen screen)
-        {
-            Widget field = root.FindChild("BlockedField", true);
-            if (field == null)
-            {
-                yield break;
-            }
-
-            foreach (ScenarioStep step in PressOverview(ctx, "blocked.click-show", screen, "BlockedToggle", true))
-            {
-                yield return step;
-            }
-
-            yield return ScenarioStep.Ticks(2);
-            ctx.Check("blocked.expands", vm.BlockedExpanded && field.IsVisible && vm.BlockedToggleText == "Hide", "after the toggle the list is visible and the button reads 'Hide'",
-                "expanded " + vm.BlockedExpanded + ", field visible " + field.IsVisible + ", button '" + vm.BlockedToggleText + "'");
-            CheckLayout(ctx, "blocked.layout", root);
-            foreach (ScenarioStep step in PressOverview(ctx, "blocked.click-hide", screen, "BlockedToggle", true))
-            {
-                yield return step;
-            }
-
-            yield return ScenarioStep.Ticks(2);
-            ctx.Check("blocked.collapses", !vm.BlockedExpanded && !field.IsVisible, "toggled again the list is hidden", "expanded " + vm.BlockedExpanded + ", field visible " + field.IsVisible);
+            Widget panel = root.FindChild("ProtectedPanel", true);
+            Widget text = root.FindChild("ProtectedText", true);
+            ctx.Check("protected.count", panel != null && text != null && text.IsRecursivelyVisible() && IsInside(text, panel)
+                    && System.Text.RegularExpressions.Regex.IsMatch(vm.ProtectedText, @"^Protected weapons: \d+$"),
+                "a visible line 'Protected weapons: N' in its own panel", "'" + vm.ProtectedText + "'");
         }
 
         // AC-L3: when the plan makes charcoal for its own smelts, that refine sits inside the Smelting group, flagged, indented and labelled.
@@ -804,10 +774,10 @@ namespace SmithingSuite.Scenarios
             int smeltHeader = rows.FindIndex(r => r.IsHeader && r.ActionText.StartsWith("1.", StringComparison.Ordinal));
             int refineHeader = rows.FindIndex(r => r.IsHeader && r.ActionText.EndsWith(". Refining", StringComparison.Ordinal));
             bool inGroup = prep >= 0 && smeltHeader >= 0 && prep > smeltHeader && (refineHeader < 0 || prep < refineHeader);
-            ctx.Check("prep.flagged", inGroup && rows[prep].ReasonText == "Prepares charcoal for smelting",
-                "a flagged charcoal row inside the Smelting group, labelled 'Prepares charcoal for smelting'",
+            ctx.Check("prep.flagged", inGroup && rows[prep].IsAction,
+                "a flagged charcoal row inside the Smelting group",
                 "planned charcoal refines " + planned + ", row " + prep + ", smelting header " + smeltHeader + ", refining header " + refineHeader
-                + (prep >= 0 ? ", reason '" + rows[prep].ReasonText + "'" : ""));
+                + (prep >= 0 ? ", text '" + rows[prep].ActionText + "'" : ""));
             int indents = CountVisible(root, "PreparationIndent");
             ctx.Check("prep.indented", indents == rows.Count(r => r.IsPreparation) && indents > 0, "one visible indent widget per flagged row", indents + " visible, " + rows.Count(r => r.IsPreparation) + " flagged");
         }
@@ -815,7 +785,7 @@ namespace SmithingSuite.Scenarios
         // The overview's button ids (prefab widget ids): each real click must have left a UI line with button=<id>.
         private static readonly string[] ProofButtonIds =
         {
-            CraftingEntry.ButtonId, "ExecuteButton", "CloseButton", "CornerCloseButton", "ReplanButton", "BlockedToggle", "StackToggle", "SmithRow"
+            CraftingEntry.ButtonId, "ExecuteButton", "CloseButton", "StackToggle", "SmithRow"
         };
 
         // Proof log (SPEC-SLICE11 AC2/AC3), read from the log this process wrote since the scenario started.
@@ -831,37 +801,35 @@ namespace SmithingSuite.Scenarios
             int yes = all.Count(l => l.Tag == "UI" && l.Has("button", "ExecuteButton") && l.Has("result", "confirmation answered yes"));
             int runEnds = all.Count(l => l.Tag == "RUN-END");
             int shown = all.Count(l => l.Tag == "UI" && l.Has("button", "ExecuteButton") && l.Has("result", "confirm shown"));
-            ctx.Check("proof.window-run", windowRuns.Count >= 1 && windowRuns.Count == yes && runEnds == windowRuns.Count && shown >= yes,
-                "each confirmed run in the window wrote RUN source=window and a RUN-END (and the click 'confirm shown' before it)",
-                windowRuns.Count + " RUN source=window, " + yes + " 'answered yes', " + runEnds + " RUN-END, " + shown + " 'confirm shown'");
+            int no = all.Count(l => l.Tag == "UI" && l.Has("button", "ExecuteButton") && l.Has("result", "confirmation answered no"));
+            ctx.Check("proof.window-run", windowRuns.Count >= 1 && windowRuns.Count == yes && runEnds == windowRuns.Count && shown >= yes + no && no == 1,
+                "each confirmed run in the window wrote RUN source=window and a RUN-END; every click wrote 'confirm shown', the one 'No' no RUN",
+                windowRuns.Count + " RUN source=window, " + yes + " 'answered yes', " + no + " 'answered no', " + runEnds + " RUN-END, " + shown + " 'confirm shown'");
 
             int opened = all.Count(l => l.Tag == "UI" && l.Has("window", "overview") && l.Has("result", "opened") && l.Has("from", "crafting-button"));
             int esc = all.Count(l => l.Tag == "UI" && l.Has("window", "overview") && l.Has("result", "closed") && l.Has("via", "esc"));
             ctx.Check("proof.window-open-esc", opened >= 1 && esc >= 1, "the window logged 'opened from=crafting-button' and the Esc-path close 'via=esc'",
                 opened + " opened lines, " + esc + " esc closes");
 
-            // The slider parts move the share and put it back before every close, so the share is unchanged at each close:
-            // the window must NOT write a SLIDER line (a line would claim a change that did not happen). The positive case
-            // (old->new, saved) is not exercised here because the close would persist a test value to the player's MCM file.
+            // Every close but one leaves the share unchanged (the slider parts put it back), so only that one writes a SLIDER line.
             List<ProofLine> sliders = all.Where(l => l.Tag == "SLIDER").ToList();
-            ctx.Check("proof.slider-none-when-unchanged", sliders.Count == 0, "no SLIDER line: the slider was restored before every close",
-                sliders.Count == 0 ? "none" : string.Join(" | ", sliders.Select(l => l.Raw)));
+            ctx.Check("proof.slider-one-saved", sliders.Count == 1 && sliders[0].Field("saved") == "yes",
+                "one SLIDER line, saved=yes: the close after the share was moved", sliders.Count == 0 ? "none" : string.Join(" | ", sliders.Select(l => l.Raw)));
         }
 
         // The signature of what the window shows for the selected smith: stamina now -> after, counts, number of rows.
         private static string PlanSignature(SmithyOverviewVM vm)
         {
             SmithRowVM row = vm.Smiths.FirstOrDefault(r => r.IsSelected);
-            return (row == null ? "no smith" : row.StaminaText + " | " + row.CountsText) + " | " + vm.Actions.Count + " rows | " + vm.PlanStaminaText;
+            return (row == null ? "no smith" : row.StaminaText + " | " + row.CountsText) + " | " + vm.Actions.Count + " rows";
         }
 
-        // AC-S1: the slider stays a VM setter (SetSmeltShare, what a drag sets): a drag cannot be simulated. Setting the bound property changes the plan and the MCM instance's value (the slider-* shots of SliderPositionsPart show it); then it is put back.
+        // AC-S1: the slider stays a VM setter (SetSmeltShare, what a drag sets): a drag cannot be simulated. Setting the bound property changes the plan and the config value (the slider-* shots of SliderPositionsPart show it); then it is put back.
         private static IEnumerable<ScenarioStep> SliderPart(IScenarioContext ctx, Widget root, SmithyOverviewVM vm)
         {
-            SmithingSuiteMcmSettings mcm = SmithingSuiteMcmSettings.Instance;
             SliderWidget slider = root.FindChild("SmeltShareSlider", true) as SliderWidget;
-            ctx.Check("slider.exists", slider != null && mcm != null, "SmeltShareSlider is a SliderWidget and the MCM instance exists", slider == null ? "no slider" : mcm == null ? "no MCM" : "ok");
-            if (slider == null || mcm == null)
+            ctx.Check("slider.exists", slider != null, "SmeltShareSlider is a SliderWidget", slider == null ? "no slider" : "ok");
+            if (slider == null)
             {
                 yield break;
             }
@@ -871,8 +839,8 @@ namespace SmithingSuite.Scenarios
             {
                 string before = PlanSignature(vm);
                 int target = original >= 50 ? 0 : 100;
-                ctx.Check("slider.initial", original == SmithingSuiteConfig.SmeltStaminaSharePercent && original == mcm.SmeltStaminaSharePercent && slider.ValueInt == original,
-                    "the slider starts at the effective setting", "vm " + original + ", config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", mcm " + mcm.SmeltStaminaSharePercent + ", widget " + slider.ValueInt);
+                ctx.Check("slider.initial", original == SmithingSuiteConfig.SmeltStaminaSharePercent && slider.ValueInt == original,
+                    "the slider starts at the effective setting", "vm " + original + ", config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", widget " + slider.ValueInt);
 
                 vm.SetSmeltShare(target);
                 yield return ScenarioStep.Ticks(2);
@@ -880,18 +848,17 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("slider.plan-changed", after != before, "(VM setter, no drag) the plan shown for the selected smith differs after the slider moved " + original + " -> " + target,
                     "before [" + before + "], after [" + after + "]");
                 ctx.Check("slider.config", SmithingSuiteConfig.SmeltStaminaSharePercent == target, "SmithingSuiteConfig.SmeltStaminaSharePercent == " + target, SmithingSuiteConfig.SmeltStaminaSharePercent.ToString());
-                ctx.Check("slider.mcm", mcm.SmeltStaminaSharePercent == target, "the MCM instance's Smelt Stamina Share == " + target, mcm.SmeltStaminaSharePercent.ToString());
                 ctx.Check("slider.widget-follows", slider.ValueInt == target && vm.SmeltShareText.Contains(target + "%"), "the widget value and the label follow the VM",
                     "widget " + slider.ValueInt + ", label '" + vm.SmeltShareText + "'");
 
                 vm.SetSmeltShare(original);
                 yield return ScenarioStep.Ticks(2);
-                ctx.Check("slider.restored", PlanSignature(vm) == before && SmithingSuiteConfig.SmeltStaminaSharePercent == original && mcm.SmeltStaminaSharePercent == original,
-                    "the original value and plan are back", "plan [" + PlanSignature(vm) + "], config " + SmithingSuiteConfig.SmeltStaminaSharePercent + ", mcm " + mcm.SmeltStaminaSharePercent);
+                ctx.Check("slider.restored", PlanSignature(vm) == before && SmithingSuiteConfig.SmeltStaminaSharePercent == original,
+                    "the original value and plan are back", "plan [" + PlanSignature(vm) + "], config " + SmithingSuiteConfig.SmeltStaminaSharePercent);
             }
             finally
             {
-                // The slider writes the live MCM instance: always put the starting value back, whatever failed above.
+                // Always put the starting value back, whatever failed above.
                 vm.SetSmeltShare(original);
             }
         }
@@ -900,8 +867,8 @@ namespace SmithingSuite.Scenarios
         // SliderWidget was wider (400) than the centred track art (362). SliderWidget places the handle at (width - handle) x
         // ratio and the fill at width x ratio, both from its own left edge, so it must sit inside the track like vanilla's
         // 338. At 0, 50 and 100 % this checks that the slider is centred on the track, the handle stays inside the track and
-        // the fill ends at the handle; one screenshot per value. The OverviewSlider rectangle is logged in the detail so the
-        // screenshots can be cropped to the slider. The starting value is always put back.
+        // the fill ends at the handle; one screenshot per value unless shotSuffix is null. The OverviewSlider rectangle is logged
+        // in the detail so the screenshots can be cropped to the slider. The starting value is always put back.
         private static IEnumerable<ScenarioStep> SliderPositionsPart(IScenarioContext ctx, string prefix, string shotSuffix, Widget root, SmithyOverviewVM vm)
         {
             SliderWidget slider = root.FindChild("SmeltShareSlider", true) as SliderWidget;
@@ -947,9 +914,12 @@ namespace SmithingSuite.Scenarios
                         + ", handle " + (int)handleLeft + ".." + (int)handleRight + ", fill " + (int)fillLeft + ".." + (int)fillRight
                         + ", centred " + centred + ", inside " + handleInside + ", at-value " + handleAtValue + ", fill-meets " + fillMeetsHandle
                         + "; crop OverviewSlider " + (int)area.GlobalPosition.X + "," + (int)area.GlobalPosition.Y + "," + (int)area.Size.X + "," + (int)area.Size.Y);
-                    foreach (ScenarioStep step in ctx.Screenshot("slider-" + position.Key + shotSuffix))
+                    if (shotSuffix != null)
                     {
-                        yield return step;
+                        foreach (ScenarioStep step in ctx.Screenshot("slider-" + position.Key + shotSuffix))
+                        {
+                            yield return step;
+                        }
                     }
                 }
 
@@ -958,7 +928,7 @@ namespace SmithingSuite.Scenarios
             }
             finally
             {
-                // The slider writes the live MCM instance: always put the starting value back.
+                // Always put the starting value back.
                 vm.SetSmeltShare(original);
             }
         }

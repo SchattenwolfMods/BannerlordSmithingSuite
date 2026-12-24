@@ -6,15 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Only two settings are left in the mod options: **Max Smelt Value** and **Recover Stamina While Travelling**. All other
+  values are keys of `Configs\SchattenwolfMods\SmithingSuite.json` (same names, comments in the game's language, applied
+  after a restart); the smelting share and the waiting switches are set by the overview slider and the town wait menu.
+  Values you had saved are taken over once. A file that cannot be read is never overwritten and stops automatic smelting.
+  **Log to Screen** is gone.
+- Holding Enter now repeats forging only. Smelting and refining no longer repeat on a held Enter; Shift and Ctrl still do.
+- Smithy overview: fewer elements. The list of blocked stacks is now one line (**Protected weapons**), the reason per
+  action and the *Refresh* and corner close buttons are gone, and only the first reason why the plan is limited is shown.
+  *Smelt and refine now* asks before it runs only when the plan smelts something.
+- One chat line per run instead of one per smith. The town option runs without asking.
+- Advisor buttons: the tooltip is one sentence on what a click does (no score and damage numbers), and the line under the
+  buttons shows the search progress only.
 - Crafting advisor: **Suggest Best** now searches thoroughly instead of changing one part at a time. It combines parts
   and sizes, highest tier first, over several frames with the progress under the buttons; a second click or leaving the forging tab cancels. Small
   part collections are searched completely, very large ones only in their most promising combinations. Results are
-  remembered in a file next to the proof log until your parts, skill or weights change. The mod option **Search Time
-  Per Frame** replaces **Evaluation Budget** and **Search Time Budget**. If the game cannot rate any design, the advisor
+  remembered in a file next to the proof log until your parts, skill or weights change. The setting
+  `AdvisorFrameBudgetMs` replaces **Evaluation Budget** and **Search Time Budget**. If the game cannot rate any design, the advisor
   now says the search failed.
 - Crafting advisor without a window: two buttons under Undo and Redo on the forging tab. **Suggest Best** now finds and sets
-  the design in one click (Undo brings yours back) and turns grey once nothing better is found; its tooltip shows the combat
-  score, the best attack, the damage against light, medium and heavy armour and the sale value. The second button switches
+  the design in one click (Undo brings yours back) and turns grey once nothing better is found. The second button switches
   between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
 - Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
   needs, instead of refusing.
@@ -33,8 +44,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Switching smithing on from that menu always starts with smelting off.
 - Smithy overview: framed section panels and row plates, hero portraits on the smith cards, one
   size for all overview buttons with the footer centred, and the close button inside the window frame.
-- Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and status messages sit
-  in their own block under the plan.
+- Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and the status message
+  is one line under the plan.
 - Fewer messages: a run the game refused or interrupted shows one line (details are in smithingsuite.log), the summary
   after waiting no longer lists bars per iron tier, and the advisor reports every empty result as **No better design**
   with its reason. Cancelling a search and setting all weights to 0 no longer post a message.

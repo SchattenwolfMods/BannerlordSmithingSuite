@@ -6,7 +6,7 @@ Less clicking at the anvil. Your smiths smelt and refine in one go, for the same
 - A smithy overview previews the whole run
 - Locked, not-for-sale and expensive weapons (above your value limit) are never smelted automatically; everything else may be smelted
 - Refine exactly what your current design is missing
-- A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
+- A crafting advisor suggests parts; Shift or Ctrl repeat smelting and refining, held Enter repeats forging
 
 **Needs:** Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx, Mod Configuration Menu v5.
 
@@ -31,22 +31,20 @@ swords) or a weapon worth more than **Max Smelt Value** (default 10000, base val
 Every other weapon may be smelted, whatever its quality, and smelting cannot be undone.
 
 **One click.** The town menu has one Smithing Suite entry, *Smelt and refine automatically*, directly after
-*Enter smithy*. It runs the same plan the overview shows, with the weapon stacks you left out there kept,
-and reports one line per smith.
+*Enter smithy*. It runs the same plan the overview shows, with the weapon stacks you left out there kept, without
+asking first, and reports the whole run in one chat line.
 
-**A smithy overview.** The crafting screen (*Enter smithy*) has a *Smithy overview* button. It opens a window that shows the whole run before anything happens, and says what it does:
-the plan is made automatically from your party's inventory and each smith's stamina. It lists every
-smith's stamina now and after, each planned smelt and refine with the reason it was chosen, the nine
-materials before and after, and the stacks that are protected and why. When a phase has nothing to
-do, up to three lines say why with the real numbers (for example the Hardwood a missing charcoal
-would take). Untick a weapon stack to keep it: the plan is rebuilt without it, the freed stamina goes
-to other work, and the stack is listed under *Left out* until you tick it again. This lasts until you
-load or start a campaign and also applies to *Smelt and refine automatically*; lock a stack in the
-inventory to protect it permanently. A slider sets the share of stamina spent on smelting first (the
-same setting as in the mod options). *Refresh* reads the
-inventory and stamina again; *Smelt and refine now* asks once (smelting cannot be undone) and then
-runs exactly that plan. If the inventory changed in the meantime, nothing runs and the window shows
-the new plan.
+**A smithy overview.** The crafting screen (*Enter smithy*) has a *Smithy overview* button. It opens a window that shows
+the whole run before anything happens, and says what it does: the plan is made automatically from your party's inventory
+and each smith's stamina. It lists every smith's stamina now and after, the planned smelts and refines of the selected
+smith, the nine materials before and after, and how many of your weapons are protected. When something limits the plan,
+one line says why with the real numbers (for example the Hardwood a missing charcoal would take). Untick a weapon stack
+to keep it: the plan is rebuilt without it, the freed stamina goes to other work, and the stack is listed under
+*Left out* until you tick it again. This lasts until you load or start a campaign and also applies to *Smelt and refine
+automatically*; lock a stack in the inventory to protect it permanently. A slider sets the share of stamina spent on
+smelting first; it is saved when you close the window. *Smelt and refine now* runs exactly the shown plan. When the plan
+smelts something it first asks yes or no (smelting cannot be undone); a plan that only refines runs at once. If the
+inventory changed in the meantime, nothing runs and the window shows the new plan.
 
 **What this design is missing.** On the forging tab, when the current design needs more of a material than
 the party holds, one line above the material bar says so (*Missing for this design: 2 Wrought Iron, 1 Charcoal*),
@@ -61,15 +59,15 @@ for the best design of the weapon you chose, within the smith's skill if possibl
 your design back and nothing is spent. With a crafting order active it only sets designs that fill the order. It turns grey
 once nothing better is found.
 
-The search runs a few milliseconds per frame, highest part tier first; the progress and the best score so far stand
+The search runs a few milliseconds per frame, highest part tier first; the progress stands
 under the buttons, and a second click, closing the screen, switching to smelting or refining, crafting, or changing the
 weapon, order or rating cancels it. How thorough it is depends on how many parts you have unlocked: up to 100,000 combinations of parts and sizes are all
 tried; up to 100,000 combinations of parts are all tried at normal size, and sizes are then tuned for the best 24;
 above that (a sword with most parts unlocked) it searches only the most promising combinations and can miss the best
 one. Results are kept in `advisor-cache.txt` next to the proof log (not in the save) and searched again only when
-your unlocked parts, the smith's skill, the weights or what the order asks for change. Its tooltip shows the combat score, the best attack, the damage against light, medium and
-heavy armour and the sale value of the design on screen. The second button switches the rating between fighting on foot and
-mounted.
+your unlocked parts, the smith's skill, the weights or what the order asks for change. A button's tooltip says in one
+sentence what a click does, or why the button is off. The second button switches the rating between fighting on foot
+and mounted.
 
 **Shift / Ctrl on the smelt and refine button.** On the vanilla *Smelt* and *Refine* tabs, hold **Shift** while clicking the
 main button to repeat it up to 5 times, or **Ctrl** to repeat it as long as it is possible (stamina, materials, items left). A plain
@@ -77,14 +75,14 @@ click stays exactly vanilla, and the forging tab is untouched. Bulk smelting tak
 follows the protection rules of automatic smithing: it never takes locked weapons, weapons unticked in the Smithy overview,
 weapons merchants do not sell, or ones worth more than Max Smelt Value (with such a weapon selected it does nothing; a
 plain click still smelts it). It asks once per game session before the first bulk smelt; refining asks
-nothing. Bulk steps keep the charcoal reserve from the mod options (a plain click does not). Hover the button for the hint.
+nothing. Bulk steps keep the charcoal reserve from the settings file (a plain click does not). Hover the button for the hint.
 
-**Hold Enter to repeat.** On the smithing screen, hold **Enter** to keep smelting, refining or crafting: after about 0.4
-seconds the current action repeats about 3 times per second until you let go or the next step is no longer possible
-(materials, stamina, items left, charcoal reserve for smelting and refining, a completed order). A short press stays exactly
-one vanilla action. Crafting repeats the current design, confirms each result automatically (the weapon keeps its generated
-name) and asks once per game session; smelting uses the same once-per-session question and the same protection rules as Shift/Ctrl. The main button looks
-disabled while Enter is held. Switch it off with the mod option "Hold Enter to repeat" (General).
+**Hold Enter to keep forging.** On the forging tab, hold **Enter**: after about 0.4 seconds crafting repeats about
+3 times per second until you let go or the next step is no longer possible (materials, stamina, a completed order). A
+short press stays exactly one vanilla action. Crafting repeats the current design, confirms each result automatically
+(the weapon keeps its generated name) and asks once per game session. The main button looks disabled while Enter is
+held. Smelting and refining do not repeat on Enter; use Shift or Ctrl there. Switch it off with `HoldEnterRepeat` in the
+settings file.
 
 The overview button, the advisor, Shift/Ctrl bulk actions and hold Enter need UIExtenderEx; without it the mod says so
 once in the chat and the town option keeps working.
@@ -103,7 +101,7 @@ while travelling, not only while parked in a settlement. It is off with a single
 
 The advisor's effective-damage numbers are the engine's own — the armour formula is taken verbatim
 from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weighting between* axes
-(speed vs reach vs damage) is opinion, and it is exposed as tunable settings that say so.
+(speed vs reach vs damage) is opinion, and it is exposed as tunable weights in the settings file.
 
 The combat score makes the axes comparable first: damage, speed, reach and handling each count as a
 share of a strong value for that weapon class (the 95th percentile of the game's weapons of the class,
@@ -125,51 +123,60 @@ store texts and images are in [docs/release/](docs/release/).
 
 ## Settings
 
-Configured via MCM, in five groups: **General** switches the proof log (off by default in released builds, on in builds from source) and the verbose developer log on or off. **Production**
-controls how a smith's crafting stamina is split between smelting and refining, an optional
-value limit above which weapons are never smelted (0 = off), and how refining is balanced
-(see the table below). **Travel** toggles
-optional stamina recovery while the party travels, and its rate relative to resting. **Advisor**
-exposes the axis weights (damage, speed, reach and handling, on foot and mounted) and how many milliseconds per frame
-a running search may use — these weights are a labelled opinion, not engine truth. **Smithing while waiting** (off by default, see below) lets
-your smiths work during "Wait here for some time".
+The mod options page (MCM) holds the two settings you may want to change during a campaign:
 
-| Production setting | Default | Range | Effect |
+| Mod option | Default | Range | Effect |
 | --- | --- | --- | --- |
-| Smelt Stamina Share | 50 | 0-100 | Share of each smith's stamina spent on smelting first; 0 turns smelting off. |
 | Max Smelt Value | 10000 | 0-100000 | Weapons worth more than this (base value; your own work counts like loot) are never smelted by the mod (a plain vanilla click is unaffected). Everything else may be smelted, which cannot be undone. 0 = no value limit. |
-| Balanced Refining | on | on / off | On: raise the lowest iron tier below its target first, then give the surplus to the tier with the fewest bars (relative to its target). Off: highest tier first. |
-| Target Bars per Tier | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) Balanced Refining aims for; no step takes a tier below it. |
-| Charcoal Reserve | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |
-| Tier Curve (% of lower tier) | 100 | 10-100 | With Balanced Refining: each tier's target is this percent of the tier below it (target of tier t = round(Target Bars x (p/100)^(t-1))). 100 = every tier at the same target; 10 target bars at 70 give 10 / 7 / 5 / 3 / 2 / 2. |
-| Hardwood Reserve | 0 | 0-200 | Hardwood that automatic smelting and refining and bulk refining (Shift, Ctrl, hold Enter) never turn into charcoal. It wins over the Charcoal Reserve. "Refine missing" and a plain click ignore it. 0 = off. |
-| Ore Reserve | 0 | 0-200 | Iron ore that automatic smithing (Auto key, smithing while waiting) and bulk refining never turn into bars, so you keep it for crafting. 0 = off. |
+| Recover Stamina While Travelling | on | on / off | Heroes in your party recover crafting stamina between settlements too. |
 
 **Travel recovery is a mod addition.** Vanilla only recovers crafting stamina inside settlements; this mod also recovers it while the
-party travels (on by default, rate 1.0 = the settlement rate). Turn **Recover Stamina While Travelling** off, or lower **Travel Recovery
-Rate**, to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling.
+party travels (rate 1.0 = the settlement rate). Turn **Recover Stamina While Travelling** off, or lower `TravelStaminaMultiplier`,
+to make smithing cost more effective stamina. In test runs about 70 % of the stamina spent on smithing came back while travelling.
+
+### Settings file
+
+Fine tuning lives in `Documents\Mount and Blade II Bannerlord\Configs\SchattenwolfMods\SmithingSuite.json`. The mod creates it
+at the first start, with every key and a comment in the game's language, and never changes it afterwards; changes apply after a
+restart of the game. Values you saved in the mod options of an earlier version are taken over once. If the file cannot be read,
+the defaults apply, the chat names the file and nothing is smelted automatically. What you set with the overview slider or in the
+town wait menu is stored separately in `SmithingSuite.ingame.json`.
+
+| Key | Default | Range | Effect |
+| --- | --- | --- | --- |
+| `RefineBalanced` | true | true / false | true: raise the lowest iron tier below its target first, then give the surplus to the tier with the fewest bars (relative to its target). false: highest tier first. |
+| `TargetBarsPerTier` | 10 | 0-100 | Bars of each iron tier (Iron1 to Iron6) balanced refining aims for; no step takes a tier below it. |
+| `TierCurvePercent` | 100 | 10-100 | With balanced refining: each tier's target is this percent of the tier below it (target of tier t = round(TargetBarsPerTier x (p/100)^(t-1))). 100 = every tier at the same target; 10 target bars at 70 give 10 / 7 / 5 / 3 / 2 / 2. |
+| `CharcoalReserve` | 5 | 0-50 | Charcoal automatic smelting and refining always leave in stock (both refine modes); Hardwood is refined up to it first. 0 = make charcoal only when needed. |
+| `HardwoodReserve` | 0 | 0-200 | Hardwood that automatic smelting and refining and bulk refining (Shift, Ctrl) never turn into charcoal. It wins over the charcoal reserve. "Refine missing" and a plain click ignore it. 0 = off. |
+| `OreReserve` | 0 | 0-200 | Iron ore that automatic smithing (town option, smithing while waiting) and bulk refining never turn into bars, so you keep it for crafting. 0 = off. |
+| `TravelStaminaMultiplier` | 1.0 | 0-2 | Stamina recovered while travelling, compared with resting in a town. |
+| `WaitSmithingKeepStamina` | 0 | 0-100 | Crafting stamina each smith keeps back while smithing during a wait, so you can still smith by hand afterwards. |
+| `HoldEnterRepeat` | true | true / false | Holding Enter repeats forging. |
+| `AdvisorFrameBudgetMs` | 8 | 2-30 | Milliseconds per frame the design search may use. |
+| `OnFootEffectiveDamageWeight`, `OnFootAttackSpeedWeight`, `OnFootReachWeight`, `OnFootHandlingWeight` | 1.0, 1.0, 0.2, 0.5 | 0-3 | How much damage, speed, reach and handling count in the on-foot rating. A labelled opinion, not engine truth. |
+| `MountedEffectiveDamageWeight`, `MountedAttackSpeedWeight`, `MountedReachWeight`, `MountedHandlingWeight` | 1.0, 0.4, 1.2, 0.3 | 0-3 | The same for the mounted rating. |
+| `VerboseLogging` | false | true / false | Detailed developer log. |
+| `ProofLog` | false in released builds, true in builds from source | true / false | The short result lines in the log. |
 
 ### Smithing while waiting
 
 Off by default. Switch it on in the game: the "Wait here for some time" menu of a town has the entry **Smithing while
-waiting: on/off** and, while it is on, **Also smelt weapons: on/off**. Both change the same settings as the MCM page, are
-saved, and count from the next hourly tick. Switching smithing on there always starts with smelting off, even if it
-was on before: smelting cannot be undone, so it needs its own click. With **Smith While Waiting** on, every in-game hour of "Wait here for some time" in a **town** the smiths in your
-party run the same plan as the Auto key with the stamina they have at that moment, so you no longer have to stop waiting to
+waiting: on/off** and, while it is on, **Also smelt weapons: on/off**. Both are saved and count from the next hourly tick.
+Switching smithing on there always starts with smelting off, even if it was on before: smelting cannot be undone, so it needs
+its own click. With smithing while waiting on, every in-game hour of "Wait here for some time" in a **town** the smiths in your
+party run the same plan as the town option with the stamina they have at that moment, so you no longer have to stop waiting to
 spend it. Castles and villages are out, and so are besieged towns and any hour while an inventory or crafting screen is open.
 The run is silent: no message per hour, no per-action proof lines; when the wait ends you get one green line with the totals
 (refining steps, weapons smelted, stamina spent), and the proof log gets one `WAIT` line per working hour plus one `WAIT-END` line.
 
-| Waiting setting | Default | Range | Effect |
-| --- | --- | --- | --- |
-| Smith While Waiting | off | on / off | Turns the wait run on. |
-| Also Smelt While Waiting | off | on / off | Off: refine only. On: the wait run also smelts weapons with the Auto key's rules. **Smelting is irreversible** (the weapon is destroyed for its materials) and the weapons you left out in the Smithy overview are forgotten after every load, so unattended smelting needs care. |
-| Keep Stamina for Manual Smithing | 0 | 0-100 | Crafting stamina each smith keeps back during the wait run, so you can still smith by hand afterwards. |
+With **Also smelt weapons** off, the wait run only refines. With it on, it also smelts weapons by the same rules as the town
+option. **Smelting is irreversible** (the weapon is destroyed for its materials) and the weapons you left out in the Smithy
+overview are forgotten after every load, so unattended smelting needs care. Refining over many unattended hours consumes ore,
+Hardwood and charcoal; `HardwoodReserve`, `CharcoalReserve` and `OreReserve` keep material back for crafting. If the wait run
+fails three hours in a row it switches itself off until the next load.
 
-Refining over many unattended hours consumes ore, Hardwood and charcoal; the **Hardwood Reserve**, **Charcoal Reserve** and **Ore Reserve**
-(default 0 = off) keep material back for crafting. If the wait run fails three hours in a row it switches itself off until the next load.
-
-By design, Balanced Refining does not raise a tier whose input tier sits exactly at its target when there is no ore (or other
+By design, balanced refining does not raise a tier whose input tier sits exactly at its target when there is no ore (or other
 raw material) to raise that input tier from: taking the input below its target would just move the shortage.
 
 ## Logs
@@ -183,7 +190,7 @@ rotated to `.old`). Errors (`[ERROR]`) and a session header are always written, 
 [08:00:00.001] [PROOF] CONFIG proof=on verbose=off smelt_share=50 ...
 ```
 
-With **Proof log** on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
+With `ProofLog` on, one short `[PROOF] TAG key=value` line is added per decision or result, so a log shows
 what worked: `SMELT-RULES` (the smelt value limit in effect, `max_smelt_value=`, which `CONFIG` carries too;
 written again when it changes), `RUN` (start of a run: source - `menu-auto`, `window` or `design-missing` -, settlement, share, smiths with stamina, left-out stacks, refine goal, target and reserve), `SMELT` /
 `REFINE` (per smith and item or recipe, `x=N`, stamina before->after, and `why=` the planner chose it), `RUN-END` (counts, stamina spent,
@@ -194,7 +201,7 @@ ratings and time, `cancelled` with the reason, or `cache_hit`; the search result
 the window's own `opened` line proves it opened) and `DAY` (once per in-game day with activity: the campaign
 date it closes as `day=Y<year>-S<season>-D<day>`, runs, smelts, refines, stamina, travel recovery, material
 change). A build with uncommitted edits shows `commit=<hash>-dirty` in the session header. Only game
-data appears in it - no file paths and no user or machine names. **Verbose Logging** adds the developer trace.
+data appears in it - no file paths and no user or machine names. `VerboseLogging` adds the developer trace.
 Please attach the log to a bug report.
 
 ## Save safety

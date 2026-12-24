@@ -255,6 +255,36 @@ namespace SmithingSuite.Scenarios
                 }
                 yield return ScenarioStep.Ticks(3);
 
+                // Leaving the forging tab cancels too: a result set there would put the weapon over the smelting screen.
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, new ClickResult()))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(2);
+                bool searchingBeforeSmelting = mixin.AdvisorIsSearching;
+                craftingVm.ExecuteSwitchToSmelting();
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("search.cancelled-on-tab-switch", searchingBeforeSmelting && !mixin.AdvisorIsSearching && DesignOf(crafting) == designBefore,
+                    "switching to smelting cancels the search, the design unchanged",
+                    "searching before " + searchingBeforeSmelting + ", after " + mixin.AdvisorIsSearching + ", design " + DesignOf(crafting));
+                craftingVm.ExecuteSwitchToCrafting();
+                yield return ScenarioStep.Ticks(3);
+
+                // The craft result popup. Only its flag is raised here: a real craft would spend materials.
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, new ClickResult()))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(2);
+                bool searchingBeforeResult = mixin.AdvisorIsSearching;
+                design.IsInFinalCraftingStage = true;
+                yield return ScenarioStep.Ticks(1);
+                design.IsInFinalCraftingStage = false;
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("search.cancelled-at-crafting-result", searchingBeforeResult && !mixin.AdvisorIsSearching && DesignOf(crafting) == designBefore,
+                    "the final crafting stage cancels the search, the design unchanged",
+                    "searching before " + searchingBeforeResult + ", after " + mixin.AdvisorIsSearching + ", design " + DesignOf(crafting));
+
                 // The full search.
                 var suggested = new ClickResult();
                 foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, suggested))
@@ -342,9 +372,33 @@ namespace SmithingSuite.Scenarios
                 ctx.Check("suggest.on-after-change", suggestButton.IsEnabled && mixin.AdvisorCanSuggest, "a size change turns Suggest Best on again",
                     "button " + suggestButton.IsEnabled);
 
+                // A weapon class change during a running search cancels it; the new class keeps the design vanilla gave it.
+                // Another weight: the cache answers for the one above, and a cached answer needs no search.
+                settings.OnFootReachWeight = footReachBefore + 2 * nonce;
+                settings.MountedReachWeight = mountedReachBefore + 2 * nonce;
+                settings.AdvisorFrameBudgetMs = SlowFrameBudgetMs;
+                string forgeDesign = DesignOf(crafting);
+                foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, new ClickResult()))
+                {
+                    yield return step;
+                }
+                yield return ScenarioStep.Ticks(1);
+                bool searchingBeforeClass = mixin.AdvisorIsSearching;
+                design.SelectPrimaryWeaponClass(CraftingTemplate.All.First(t => t.StringId != TemplateId));
+                string classFresh = DesignOf(state.CraftingLogic);
+                yield return ScenarioStep.Ticks(3);
+                ctx.Check("search.cancelled-on-class-change", searchingBeforeClass && !mixin.AdvisorIsSearching
+                        && DesignOf(state.CraftingLogic) == classFresh && DesignOf(crafting) == forgeDesign,
+                    "a weapon class change cancels the search, neither the new nor the old design is written",
+                    "searching before " + searchingBeforeClass + ", after " + mixin.AdvisorIsSearching + ", new " + DesignOf(state.CraftingLogic)
+                        + " / " + classFresh + ", old " + DesignOf(crafting) + " / " + forgeDesign);
+                settings.AdvisorFrameBudgetMs = frameBudgetBefore;
+                design.SelectPrimaryWeaponClass(template);
+                yield return ScenarioStep.Ticks(3);
+
                 // K1: a weapon class change makes vanilla build a NEW Crafting object; the click must write
                 // into that one, not into the one the advisor saw earlier.
-                Crafting oldCrafting = crafting;
+                Crafting oldCrafting = state.CraftingLogic;
                 string oldDesign = DesignOf(oldCrafting);
                 Crafting newCrafting = null;
                 var tried = new List<string>();
@@ -600,9 +654,12 @@ namespace SmithingSuite.Scenarios
             ProofLine hit = searches.FirstOrDefault(l => l.Has("result", "cache_hit"));
             ctx.Check("proof.search-cache-hit", hit != null && suggests.Any(l => l.Has("source", "cache")),
                 "ADVISOR action=search result=cache_hit and a suggest line with source=cache", hit == null ? "no such line" : hit.Raw);
-            ProofLine cancelled = searches.FirstOrDefault(l => l.Has("result", "cancelled") && l.Has("reason", "context_changed"));
-            ctx.Check("proof.search-cancelled", cancelled != null, "ADVISOR action=search result=cancelled reason=context_changed",
-                cancelled == null ? "no such line" : cancelled.Raw);
+            List<ProofLine> cancels = searches.Where(l => l.Has("result", "cancelled")).ToList();
+            string missing = string.Join(",", new[] { "context_changed", "left_forge", "crafting_result", "template_changed" }
+                .Where(reason => !cancels.Any(l => l.Has("reason", reason))));
+            ctx.Check("proof.search-cancelled", missing.Length == 0,
+                "ADVISOR action=search result=cancelled for context_changed, left_forge, crafting_result and template_changed",
+                missing.Length == 0 ? cancels.Count + " cancel lines" : "missing " + missing);
             ProofLine settled = suggests.FirstOrDefault(l => l.Has("outcome", "NothingBetter"));
             ctx.Check("proof.advisor-nothing-better", settled != null, "ADVISOR action=suggest outcome=NothingBetter for the settled design",
                 settled == null ? "no such line" : settled.Raw);

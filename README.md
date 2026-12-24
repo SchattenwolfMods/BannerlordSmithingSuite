@@ -62,12 +62,12 @@ your design back and nothing is spent. With a crafting order active it only sets
 once nothing better is found.
 
 The search runs a few milliseconds per frame, highest part tier first; the progress and the best score so far stand
-under the buttons, and a second click, closing the screen or changing the weapon, order or rating cancels it. How
-thorough it is depends on how many parts you have unlocked: up to 100,000 combinations of parts and sizes are all
+under the buttons, and a second click, closing the screen, switching to smelting or refining, crafting, or changing the
+weapon, order or rating cancels it. How thorough it is depends on how many parts you have unlocked: up to 100,000 combinations of parts and sizes are all
 tried; up to 100,000 combinations of parts are all tried at normal size, and sizes are then tuned for the best 24;
 above that (a sword with most parts unlocked) it searches only the most promising combinations and can miss the best
 one. Results are kept in `advisor-cache.txt` next to the proof log (not in the save) and searched again only when
-your unlocked parts, the smith's skill or the weights change. Its tooltip shows the combat score, the best attack, the damage against light, medium and
+your unlocked parts, the smith's skill, the weights or what the order asks for change. Its tooltip shows the combat score, the best attack, the damage against light, medium and
 heavy armour and the sale value of the design on screen. The second button switches the rating between fighting on foot and
 mounted.
 

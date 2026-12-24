@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 - Crafting advisor: **Suggest Best** now searches thoroughly instead of changing one part at a time. It combines parts
-  and sizes, highest tier first, over several frames with the progress under the buttons; a second click cancels. Small
+  and sizes, highest tier first, over several frames with the progress under the buttons; a second click or leaving the forging tab cancels. Small
   part collections are searched completely, very large ones only in their most promising combinations. Results are
   remembered in a file next to the proof log until your parts, skill or weights change. The mod option **Search Time
   Per Frame** replaces **Evaluation Budget** and **Search Time Budget**. If the game cannot rate any design, the advisor

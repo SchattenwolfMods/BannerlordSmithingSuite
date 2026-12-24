@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using SmithingSuite.Advisor;
 using TaleWorlds.CampaignSystem;
@@ -73,6 +75,23 @@ namespace SmithingSuite.Integration
                     out bool thrust, out bool swing);
                 return OrderRule.Shortfall(crafted, required, thrust, swing);
             };
+        }
+
+        /// <summary>
+        /// Everything <see cref="OrderCheck"/> holds a design against, as text: the damage types and stat values of the
+        /// order's weapon. Null without an order.
+        /// </summary>
+        internal static string OrderRequirements(CraftingOrder order)
+        {
+            if (order == null)
+            {
+                return null;
+            }
+
+            List<CraftingStatData> stats = order.GetStatDataForItem(order.PreCraftedWeaponDesignItem, out WeaponComponentData weapon);
+            return "swing=" + weapon.SwingDamageType + ";thrust=" + weapon.ThrustDamageType + ";" + string.Join(";", stats
+                .Where(s => s.IsValid)
+                .Select(s => s.Type + "=" + s.CurValue.ToString("R", CultureInfo.InvariantCulture)));
         }
 
         /// <summary>The item's usage ids in weapon order; null without a weapon.</summary>

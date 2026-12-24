@@ -413,6 +413,40 @@ namespace SmithingSuite.Tests
             Assert.Null(DesignSearch.Reuse(cached, new Fake(c => Value(45f)), seed, Grid(3, 2), options));
         }
 
+        // "Nothing" from a search that did not try everything says nothing about a design built by hand since.
+        [Fact]
+        public void ACachedNothingIsSearchedAgain_WhenTheDesignOnScreenWorks()
+        {
+            var seed = Design(Piece("b0", Blade), Piece("h0", Handle));
+            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99);
+
+            Assert.Null(DesignSearch.Reuse(nothing, new Fake(c => Value(30f)), seed, Grid(3, 2), Options()));
+        }
+
+        [Fact]
+        public void ACachedNothingStands_WhileTheDesignOnScreenDoesNotWorkEither()
+        {
+            var seed = Design(Piece("b0", Blade), Piece("h0", Handle));
+            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99);
+            var fake = new Fake(c => Value(30f, shortfall: 5f));
+
+            OptimizationResult reused = DesignSearch.Reuse(nothing, fake, seed, Grid(3, 2), Options());
+
+            Assert.False(reused.HasLegalResult);
+            Assert.Single(fake.Evaluated);
+        }
+
+        [Fact]
+        public void ACachedNothingIsSearchedAgain_WhenTheDesignOnScreenCannotBeRated()
+        {
+            var seed = Design(Piece("b0", Blade), Piece("h0", Handle));
+            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99);
+            var fake = new Fake(c => Value(30f));
+            var broken = new Fake(c => throw new InvalidOperationException("engine"));
+
+            Assert.Null(DesignSearch.Reuse(nothing, broken, seed, Grid(3, 2), Options()));
+        }
+
         [Fact]
         public void ACachedResultNeverDisplacesABetterCurrentDesign()
         {

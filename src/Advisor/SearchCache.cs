@@ -8,13 +8,14 @@ using System.Text;
 namespace SmithingSuite.Advisor
 {
     /// <summary>
-    /// What a cached search result depends on: the unlocked parts, the smith's skill, the weights, and the game data
-    /// it was rated against (weapon class reference and size steps).
+    /// What a cached search result depends on: the unlocked parts, the smith's skill, the weights, the game data it
+    /// was rated against (weapon class reference and size steps) and, in order mode, what the order asks for.
     /// </summary>
     public sealed class SearchFingerprint
     {
         // Raise when the search or the score changes, so that older results are searched again.
         private const string SearchVersion = "1";
+        private const char OrderMark = '/';
 
         public string Parts { get; }
         public int Skill { get; }
@@ -22,14 +23,18 @@ namespace SmithingSuite.Advisor
         public string Basis { get; }
 
         public SearchFingerprint(IEnumerable<DesignPiece> unlocked, int skill, ScoreWeights weights, ScoreReference reference,
-            IReadOnlyList<int> scaleSteps)
+            IReadOnlyList<int> scaleSteps, string orderRequirements = null)
         {
             Parts = Hash(unlocked.Select(p => p.PieceId + ":" + p.PieceType + ":" + p.PieceTier).OrderBy(x => x, StringComparer.Ordinal));
             Skill = skill;
             Weights = Join(weights.EffectiveDamageWeight, weights.AttackSpeedWeight, weights.ReachWeight, weights.HandlingWeight);
             Basis = SearchVersion + ";" + Join(reference.EffectiveDamage, reference.AttackSpeed, reference.Reach, reference.Handling)
-                + ";" + string.Join(",", scaleSteps);
+                + ";" + string.Join(",", scaleSteps)
+                + (orderRequirements == null ? string.Empty : OrderMark + Hash(new[] { orderRequirements }));
         }
+
+        /// <summary>The part of <see cref="Basis"/> without the order's requirements.</summary>
+        internal string GameData => Basis.Split(OrderMark)[0];
 
         internal SearchFingerprint(string parts, int skill, string weights, string basis)
         {
@@ -125,7 +130,8 @@ namespace SmithingSuite.Advisor
             reason = old.Parts != fingerprint.Parts ? "parts_changed"
                 : old.Skill != fingerprint.Skill ? "skill_changed"
                 : old.Weights != fingerprint.Weights ? "weights_changed"
-                : old.Basis != fingerprint.Basis ? "game_data_changed"
+                : old.GameData != fingerprint.GameData ? "game_data_changed"
+                : old.Basis != fingerprint.Basis ? "order_changed"
                 : "hit";
             if (reason != "hit")
             {

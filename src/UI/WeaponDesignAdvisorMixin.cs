@@ -436,6 +436,14 @@ namespace SmithingSuite.UI
                 return;
             }
 
+            // Without it a tab switch would go unnoticed and the result would be set on another tab.
+            if (ForgeScreen == null)
+            {
+                LogNoSearch("crafting screen unreadable");
+                Say(AdvisorTextRenderer.CraftingUnreadable);
+                return;
+            }
+
             // The button is off then; never write a design that Undo could not take back.
             if (!IsHistoryReadable)
             {
@@ -480,7 +488,7 @@ namespace SmithingSuite.UI
                 UsageId = usageId,
                 CacheKey = SearchCache.Key(live.TemplateId, usageId, context, live.OrderKey),
                 Print = new SearchFingerprint(usage.Catalogue.AvailablePieces, live.Skill, weights, reference,
-                    usage.Catalogue.ScaleSteps),
+                    usage.Catalogue.ScaleSteps, EngineDesignEvaluator.OrderRequirements(order)),
                 Clock = clock,
                 Search = new DesignSearch(evaluator, live.ToCandidate(), usage.Catalogue, options),
             };
@@ -574,6 +582,18 @@ namespace SmithingSuite.UI
             if (vm == null)
             {
                 return "screen_closed";
+            }
+
+            // A design set on the smelting or refining tab shows the weapon over it (vanilla refreshes the 3D item).
+            if (ForgeScreen?.IsInCraftingMode != true)
+            {
+                return "left_forge";
+            }
+
+            // The craft result popup is open: its weapon is already made.
+            if (vm.IsInFinalCraftingStage)
+            {
+                return "crafting_result";
             }
 
             Crafting crafting = ResolveCrafting();
@@ -1036,6 +1056,12 @@ namespace SmithingSuite.UI
                 ReadSlot(slots, CraftingPiece.PieceTypes.Handle), ReadSlot(slots, CraftingPiece.PieceTypes.Pommel),
                 SelectedUsageId(crafting), OrderKey(ActiveOrder(ViewModel)));
         }
+
+        /// <summary>
+        /// The crafting view model, which holds the selected tab. The weapon design view model only knows it as the
+        /// target of the refresh callback it was built with.
+        /// </summary>
+        private CraftingVM ForgeScreen => GetPrivate<Action>("_onRefresh")?.Target as CraftingVM;
 
         /// <summary>The crafting order being filled, or null in free crafting.</summary>
         private static CraftingOrder ActiveOrder(WeaponDesignVM vm)

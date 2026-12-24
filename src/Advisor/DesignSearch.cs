@@ -238,8 +238,9 @@ namespace SmithingSuite.Advisor
         }
 
         /// <summary>
-        /// The answer of an earlier search, checked against the engine as it is now. Null when the cached design no
-        /// longer rates the same, so the caller has to search again. A current design that beats it wins.
+        /// The answer of an earlier search, checked against the engine as it is now. Null when the caller has to search
+        /// again: the cached design no longer rates the same, or "nothing found" is disproven by the design on screen
+        /// (not every search tries everything). A current design that beats a cached one wins.
         /// </summary>
         public static OptimizationResult Reuse(CachedDesign cached, IDesignEvaluator evaluator, DesignCandidate seed,
             PieceCatalogue catalogue, SearchOptions options)
@@ -247,7 +248,14 @@ namespace SmithingSuite.Advisor
             var check = new DesignSearch(evaluator, seed, catalogue, options);
             if (!cached.HasLegalResult)
             {
-                return new OptimizationResult(seed, false, null, 0);
+                if (check._seed != null)
+                {
+                    check.Consider(check._seed);
+                }
+
+                // A working design (or one that cannot be rated): the search looks around it and can report a failure.
+                OptimizationResult current = check.Result;
+                return current.HasLegalResult || check._failures > 0 ? null : current;
             }
 
             Design design = check.Parse(cached.Best);

@@ -24,9 +24,9 @@ namespace SmithingSuite.Tests
         };
 
         private static SearchFingerprint Fingerprint(DesignPiece[] pieces = null, int skill = 250, float reachWeight = 0.2f,
-            ScoreReference reference = null)
+            ScoreReference reference = null, string orderRequirements = null)
             => new SearchFingerprint(pieces ?? Unlocked, skill, new ScoreWeights(1f, 1f, reachWeight, 0.5f),
-                reference ?? ScoreReference.Typical, AdvisorSearchPolicy.ScaleSteps);
+                reference ?? ScoreReference.Typical, AdvisorSearchPolicy.ScaleSteps, orderRequirements);
 
         private static string Key(string usage = "OneHandedSword", MountedContext context = MountedContext.OnFoot, string order = null)
             => SearchCache.Key("sword", usage, context, order);
@@ -97,6 +97,18 @@ namespace SmithingSuite.Tests
             Assert.Equal(hit, entry != null);
             Assert.Equal(hit, reason == "hit");
             return reason;
+        }
+
+        // Order ids are a per-campaign counter, but the file is shared: the same id can name another order.
+        [Fact]
+        public void AnOrderWithOtherRequirementsUnderTheSameIdIsSearchedAgain()
+        {
+            SearchCache cache = With(Key(order: "town_order_3"), Fingerprint(orderRequirements: "swing=Cut;SwingDamage=80"));
+            SearchCache read = SearchCache.Parse(cache.Serialize());
+
+            Assert.Equal("hit", Reason(read, Key(order: "town_order_3"), Fingerprint(orderRequirements: "swing=Cut;SwingDamage=80")));
+            Assert.Equal("order_changed", Reason(read, Key(order: "town_order_3"), Fingerprint(orderRequirements: "swing=Cut;SwingDamage=95")));
+            Assert.Equal("order_changed", Reason(read, Key(order: "town_order_3"), Fingerprint()));
         }
 
         [Theory]

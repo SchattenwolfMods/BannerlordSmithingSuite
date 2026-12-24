@@ -51,6 +51,24 @@ namespace SmithingSuite.Tests
                 MixinSource());
         }
 
+        // A design set on the smelting or refining tab shows the weapon over it; under the result popup it changes
+        // the design that was just crafted.
+        [Fact]
+        public void LeavingTheForgingTabOrTheCraftResultCancelsARunningSearch()
+        {
+            Match stale = Regex.Match(MixinSource(), @"string StaleReason\(PendingSearch run\).*?\n        \}", RegexOptions.Singleline);
+
+            Assert.True(stale.Success);
+            Assert.Matches(@"IsInCraftingMode", stale.Value);
+            Assert.Matches(@"IsInFinalCraftingStage", stale.Value);
+        }
+
+        [Fact]
+        public void TheOrderRequirementsArePartOfTheCachedAnswer()
+        {
+            Assert.Matches(@"new SearchFingerprint\([^;]*OrderRequirements\(order\)\)", MixinSource());
+        }
+
         // Whitespace and line comments between a brace and the first statement.
         private const string Gap = @"(?:\s|//[^\n]*\n)*";
 

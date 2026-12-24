@@ -46,9 +46,9 @@ namespace SmithingSuite.Scenarios
         // Vanilla CraftingVM.HaveEnergy: an action is allowed while stamina > 10.
         private const int StaminaFloor = 10;
 
-        // At most about 3 per second: 333 ms apart, less a frame or two of tick grid; building each result popup may add to it.
+        // At most about 3 per second: 333 ms apart, less a frame or two of tick grid.
         private const double IntervalMinMs = 250;
-        private const double IntervalMaxMs = 700;
+        private const double IntervalMaxMs = 430;
         private const double ThresholdMinMs = 360;
         private const double ThresholdMaxMs = 700;
 

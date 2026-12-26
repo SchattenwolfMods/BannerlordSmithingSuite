@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   *Smelt and refine now* asks before it runs only when the plan smelts something.
 - One chat line per run instead of one per smith. The town option runs without asking.
 - Advisor buttons: the tooltip is one sentence on what a click does (no score and damage numbers), and the line under the
-  buttons shows the search progress only.
+  buttons shows the search progress and the mode (on foot or mounted).
 - Crafting advisor: **Suggest Best** now searches thoroughly instead of changing one part at a time. It combines parts
   and sizes, highest tier first, over several frames with the progress under the buttons; a second click or leaving the forging tab cancels. Small
   part collections are searched completely, very large ones only in their most promising combinations. Results are

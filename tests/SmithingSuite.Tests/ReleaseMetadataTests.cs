@@ -42,7 +42,7 @@ namespace SmithingSuite.Tests
             string version = module.Element("Version").Attribute("value").Value;
             string modVersion = ModVersion();
 
-            Assert.Equal("v1.0.0", version);
+            Assert.Equal("v1.1.0", version);
             Assert.Equal("v" + modVersion, version);
 
             string assemblyInfo = Source("Properties", "AssemblyInfo.cs");

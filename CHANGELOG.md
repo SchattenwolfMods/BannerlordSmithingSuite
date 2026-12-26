@@ -6,63 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Only two settings are left in the mod options: **Max Smelt Value** and **Recover Stamina While Travelling**. All other
-  values are keys of `Configs\SchattenwolfMods\SmithingSuite.json` (same names, comments in the game's language, applied
-  after a restart); the smelting share and the waiting switches are set by the overview slider and the town wait menu.
-  Values you had saved are taken over once. A file that cannot be read is never overwritten and stops automatic smelting and refining.
-  **Log to Screen** is gone.
-- A settings problem pauses automatic smelting **and** refining: an unreadable file, settings that cannot be loaded, or an
-  invalid value that holds back materials or stamina. The chat names every invalid value, and the Smithy overview says why
-  nothing is planned. A slider value that cannot be saved is logged at once. Clicks in the vanilla smithy are unaffected.
-- The wait menu tooltips name the town menu option instead of an "Auto key".
-- Holding Enter now repeats forging only. Smelting and refining no longer repeat on a held Enter; Shift and Ctrl still do.
-- Smithy overview: fewer elements. The list of blocked stacks is now one line (**Protected weapons**), the reason per
-  action and the *Refresh* and corner close buttons are gone, and only the first reason why the plan is limited is shown.
-  *Smelt and refine now* asks before it runs only when the plan smelts something.
-- One chat line per run instead of one per smith. The town option runs without asking.
-- Advisor buttons: the tooltip is one sentence on what a click does (no score and damage numbers), and the line under the
-  buttons shows the search progress and the mode (on foot or mounted).
-- Crafting advisor: **Suggest Best** now searches thoroughly instead of changing one part at a time. It combines parts
-  and sizes, highest tier first, over several frames with the progress under the buttons; a second click or leaving the forging tab cancels. Small
-  part collections are searched completely, very large ones only in their most promising combinations. Results are
-  remembered in a file next to the proof log until your parts, skill or weights change. The setting
-  `AdvisorFrameBudgetMs` replaces **Evaluation Budget** and **Search Time Budget**. If the game cannot rate any design, the advisor
-  now says the search failed.
-- Crafting advisor without a window: two buttons under Undo and Redo on the forging tab. **Suggest Best** now finds and sets
-  the design in one click (Undo brings yours back) and turns grey once nothing better is found. The second button switches
-  between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
-- Crafting advisor, mounted: reach counts half as much as before (`MountedReachWeight` 0.6 instead of 1.2), so it no longer
-  trades damage and handling for length. A saved 1.2 was the old default and follows the new one; other values stay.
-- Crafting advisor: among designs that rate at most half a point behind the best, it now takes the most valuable one.
-  Such a design can be harder to forge. Saved search results are searched again once.
-- Crafting advisor: the line under the two buttons names the mode it rates for, **Fighting on foot** or **Fighting mounted**.
-- Crafting advisor: **Suggest Best** works for weapons whose only guard or pommel is "no guard" or "no pommel" (the pike);
-  it said that an unlocked part is missing. Weapons that take these besides other parts try them too.
-- Crafting advisor: **Suggest Best** now takes the best design from all your unlocked parts, whatever the smith's skill. A
-  design above that skill is forged with worse quality odds. For a crafting order, designs up to the smith's skill still
-  come first; only when none of them fills the order is a harder one set, and the chat names the skill it needs.
-- Crafting advisor: new checkbox **Craftable only** under the two buttons, off by default and remembered. Ticked, it only
-  takes designs up to the smith's crafting skill (the game's limit for smithing without penalty), and says so when none fits.
-- Simpler smelt rule: the mod keeps a weapon from smelting only if it is worth more than **Max Smelt Value** (base value;
-  weapons you smithed count like looted ones), if you locked it or left it out in the Smithy overview, or if merchants
-  never sell it. Everything else may be smelted, whatever its quality, including your own work (1.0.0 always kept that and
-  Fine or better); there is no option for this any more. **Max Smelt Value** now defaults to **10000** and protects
-  weapons worth more than the value (before: that much or more). A value above 0 you saved earlier stays. A stored 0,
-  the old default, is set to 10000 once, with a chat line; a 0 you set afterwards stays. Smelting cannot be undone.
-- Crafting advisor: **Suggest Best** no longer prefers fast, weak weapons. Damage, speed, reach and handling are now each
-  rated against strong weapons of the same class before your weights apply, so the combat score has a new scale (about
-  100 = as strong as the best of the class).
-- Crafting advisor: throwing axes are rated with their damage, which counted as 0 for most of their heads.
-- Smithing while waiting can be switched in the game: the town's "Wait here for some time" menu shows **Smithing while
-  waiting: on/off** and, while on, **Also smelt weapons: on/off** (both still off by default).
-  Switching smithing on from that menu always starts with smelting off.
-- Smithy overview: framed section panels and row plates, hero portraits on the smith cards, one
-  size for all overview buttons with the footer centred, and the close button inside the window frame.
-- Smithy overview window: restructured layout. The explanation is now a tooltip on the title, and the status message
-  is one line under the plan.
-- Fewer messages: a run the game refused or interrupted shows one line (details are in smithingsuite.log), the summary
-  after waiting no longer lists bars per iron tier, and the advisor reports every empty result as **No better design**
-  with its reason. Cancelling a search and setting all weights to 0 no longer post a message.
+## [1.1.0]
+
+**Good to know before updating**
+
+- Only two options are left in the mod menu: **Max Smelt Value** and **Recover Stamina While Travelling**. All other
+  values are in `Configs\SchattenwolfMods\SmithingSuite.json`; your saved values are carried over once.
+- One simple smelting rule: locked weapons, weapons merchants never sell and weapons worth more than
+  **Max Smelt Value** (default 10000, an old 0 becomes 10000 once) are kept. Weapons left out in the Smithy overview are
+  skipped only until you next load a game; lock them to protect them for good.
+  **Everything else can be smelted, including your own Fine or better work.** Smelting cannot be undone.
+
+**New**
+
+- **Suggest Best** searches all your unlocked parts and sets the best design in one click (Undo brings yours back).
+  Tick **Craftable only** to stay within your smith's skill.
+- A second button switches the advisor between fighting on foot and mounted.
+- Smithing while waiting can be switched on and off in the town's wait menu.
+
+**Better**
+
+- Leaner Smithy overview; the advisor window is replaced by the two buttons.
+- Fewer chat messages: one line per run.
+- Holding Enter now repeats forging only, no longer smelting or refining.
+
+**Fixed**
+
+- The advisor no longer prefers fast, weak weapons, and it now works for pikes and throwing axes.
+- A broken settings file pauses automatic smelting and refining.
 
 ## [1.0.0] - first public release
 

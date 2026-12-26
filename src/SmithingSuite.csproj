@@ -15,7 +15,7 @@
          neutral name so no developer path (with the Windows user name) ends up in the PDB or a published log (T-0654). -->
     <PathMap>$(MSBuildProjectDirectory)=SmithingSuite</PathMap>
     <!-- Keep in step with AssemblyInfo.cs and SubModule.xml. The commit hash is appended at build time (GenerateCommitVersion). -->
-    <ModVersion>1.0.0</ModVersion>
+    <ModVersion>1.1.0</ModVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <DebugSymbols>true</DebugSymbols>

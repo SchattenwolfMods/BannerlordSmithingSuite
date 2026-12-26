@@ -9,9 +9,9 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyProduct("Smithing Suite")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Schattenwolf")]
 
-// Keep AssemblyVersion/AssemblyFileVersion in step with SubModule.xml's <Version value="v1.0.0"/> -
+// Keep AssemblyVersion/AssemblyFileVersion in step with SubModule.xml's <Version value="v1.1.0"/> -
 // bump both together whenever that value changes.
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 [assembly: ComVisible(false)]

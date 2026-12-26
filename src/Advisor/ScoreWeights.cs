@@ -46,7 +46,7 @@ namespace SmithingSuite.Advisor
 
         public static float MountedEffectiveDamageWeight = 1.0f;
         public static float MountedAttackSpeedWeight = 0.4f;
-        public static float MountedReachWeight = 1.2f;
+        public static float MountedReachWeight = 0.6f;
         public static float MountedHandlingWeight = 0.3f;
 
         /// <summary>

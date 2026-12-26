@@ -39,6 +39,7 @@ namespace SmithingSuite.Config
         internal string[] Words { get; private set; }
         internal string[] OldNames { get; private set; }
         internal bool InGame { get; private set; }
+        internal object FormerDefault { get; private set; }
 
         public static UserConfigKey Bool(string name, bool defaultValue, Func<string> comment)
         {
@@ -78,6 +79,16 @@ namespace SmithingSuite.Config
         public UserConfigKey ButtonValue()
         {
             InGame = true;
+            return this;
+        }
+
+        /// <summary>
+        /// The default until now. MCM stored every value, so an old MCM value equal to it is no choice of the player
+        /// and follows today's default.
+        /// </summary>
+        public UserConfigKey DefaultWas(object formerDefault)
+        {
+            FormerDefault = formerDefault;
             return this;
         }
 
@@ -453,7 +464,7 @@ namespace SmithingSuite.Config
             }
         }
 
-        // True only for a valid old value that differs from today's default.
+        // True only for a valid old value that differs from today's default and from the former one.
         private bool TryGetOldValue(JObject old, UserConfigKey key, string path, out object value)
         {
             value = null;
@@ -466,7 +477,7 @@ namespace SmithingSuite.Config
                 LogInvalid(key, token, path);
                 return false;
             }
-            return !value.Equals(key.Default);
+            return !value.Equals(key.Default) && !value.Equals(key.FormerDefault);
         }
 
         // Keys the template does not list yet are new in this version.

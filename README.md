@@ -160,7 +160,7 @@ value that could not be read. What you set with the overview slider or in the to
 | `HoldEnterRepeat` | true | true / false | Holding Enter repeats forging. |
 | `AdvisorFrameBudgetMs` | 8 | 2-30 | Milliseconds per frame the design search may use. |
 | `OnFootEffectiveDamageWeight`, `OnFootAttackSpeedWeight`, `OnFootReachWeight`, `OnFootHandlingWeight` | 1.0, 1.0, 0.2, 0.5 | 0-3 | How much damage, speed, reach and handling count in the on-foot rating. A labelled opinion, not engine truth. |
-| `MountedEffectiveDamageWeight`, `MountedAttackSpeedWeight`, `MountedReachWeight`, `MountedHandlingWeight` | 1.0, 0.4, 1.2, 0.3 | 0-3 | The same for the mounted rating. |
+| `MountedEffectiveDamageWeight`, `MountedAttackSpeedWeight`, `MountedReachWeight`, `MountedHandlingWeight` | 1.0, 0.4, 0.6, 0.3 | 0-3 | The same for the mounted rating. |
 | `VerboseLogging` | false | true / false | Detailed developer log. |
 | `ProofLog` | false in released builds, true in builds from source | true / false | The short result lines in the log. |
 

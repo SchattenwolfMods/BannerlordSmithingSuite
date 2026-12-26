@@ -69,7 +69,7 @@ namespace SmithingSuite.Tests
             ScoreWeights.OnFootHandlingWeight = 0.5f;
             ScoreWeights.MountedEffectiveDamageWeight = 1.0f;
             ScoreWeights.MountedAttackSpeedWeight = 0.4f;
-            ScoreWeights.MountedReachWeight = 1.2f;
+            ScoreWeights.MountedReachWeight = 0.6f;
             ScoreWeights.MountedHandlingWeight = 0.3f;
         }
 
@@ -130,6 +130,22 @@ namespace SmithingSuite.Tests
             ResetStatics();
             Start();
             AssertMigratedValues();
+        }
+
+        // MCM stored every value, so 1.2 there is the old default and not a choice of the player.
+        [Theory]
+        [InlineData("1.2", 0.6f, false)]
+        [InlineData("1.4", 1.4f, true)]
+        [InlineData("0.6", 0.6f, false)]
+        public void An_old_mounted_reach_follows_the_new_default_unless_the_player_changed_it(string stored, float expected, bool written)
+        {
+            WriteOldMcm(@"{ ""MaxSmeltValue"": 10000, ""MountedReachWeight"": " + stored + " }");
+
+            Start();
+
+            Assert.Equal(expected, ScoreWeights.MountedReachWeight);
+            string[] lines = File.ReadAllLines(Path.Combine(_configs, "SchattenwolfMods", "SmithingSuite.json"));
+            Assert.Equal(written, lines.Any(l => l.TrimStart().StartsWith("\"MountedReachWeight\"", StringComparison.Ordinal)));
         }
 
         [Fact]

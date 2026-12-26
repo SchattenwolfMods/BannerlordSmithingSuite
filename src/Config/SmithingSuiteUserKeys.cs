@@ -45,7 +45,7 @@ namespace SmithingSuite.Config
                 Weight("OnFootHandlingWeight", 0.5, C("{=SmithingSuite_Cfg_FootHandling}On foot: how much handling counts.")),
                 Weight("MountedEffectiveDamageWeight", 1.0, C("{=SmithingSuite_Cfg_MountDamage}Mounted: how much damage counts.")),
                 Weight("MountedAttackSpeedWeight", 0.4, C("{=SmithingSuite_Cfg_MountSpeed}Mounted: how much attack speed counts.")),
-                Weight("MountedReachWeight", 1.2, C("{=SmithingSuite_Cfg_MountReach}Mounted: how much reach counts.")),
+                Weight("MountedReachWeight", 0.6, C("{=SmithingSuite_Cfg_MountReach}Mounted: how much reach counts.")).DefaultWas(1.2),
                 Weight("MountedHandlingWeight", 0.3, C("{=SmithingSuite_Cfg_MountHandling}Mounted: how much handling counts.")),
                 UserConfigKey.Bool("VerboseLogging", false, C("{=SmithingSuite_Cfg_Verbose}Write every smithing step to the log file.")),
                 UserConfigKey.Bool("ProofLog", Logic.BuildDefaults.ProofLogDefault, C("{=SmithingSuite_Cfg_ProofLog}Write the short result lines to the log file.")),

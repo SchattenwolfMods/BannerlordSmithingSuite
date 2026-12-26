@@ -323,8 +323,8 @@ namespace SmithingSuite.UI.Overview
         }
 
         /// <summary>
-        /// Asks for confirmation (smelting cannot be undone, PRINZIPIEN section 4), then replays the
-        /// shown plan. The stale check happens at execution, not here.
+        /// Replays the shown plan. A plan that smelts asks first (smelting cannot be undone, PRINZIPIEN
+        /// section 4); a plan that only refines runs directly. The stale check happens at execution, not here.
         /// </summary>
         public void ExecuteRun()
         {
@@ -334,22 +334,22 @@ namespace SmithingSuite.UI.Overview
                 return;
             }
 
-            int smelts = 0;
-            int refines = 0;
-            foreach (OverviewSmith smith in _presentation.Smiths)
+            string smelts = _presentation.PlannedSmelts.ToString();
+            string refines = _presentation.PlannedRefines.ToString();
+            if (!_presentation.NeedsConfirmation)
             {
-                int smithSmelts = smith.Actions.Count(a => a.VerbKey == "Smelt");
-                smelts += smithSmelts;
-                refines += smith.Actions.Count - smithSmelts;
+                ProofLog.Event("UI", "button", "ExecuteButton", "result", "run without confirmation", "refines", refines);
+                RunConfirmed();
+                return;
             }
 
             InformationManager.ShowInquiry(new InquiryData(
                 OverviewTextRenderer.ConfirmTitle,
-                OverviewTextRenderer.ConfirmText(smelts, refines),
+                OverviewTextRenderer.ConfirmText(_presentation.PlannedSmelts, _presentation.PlannedRefines),
                 true, true,
                 GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
                 ConfirmedByPlayer, DeclinedByPlayer));
-            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirm shown", "smelts", smelts.ToString(), "refines", refines.ToString());
+            ProofLog.Event("UI", "button", "ExecuteButton", "result", "confirm shown", "smelts", smelts, "refines", refines);
         }
 
         private void ConfirmedByPlayer()

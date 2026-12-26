@@ -110,6 +110,13 @@ namespace SmithingSuite.Logic
         /// <summary>Weapons (not stacks) the plan will never smelt.</summary>
         public int ProtectedWeapons { get; }
 
+        public int PlannedSmelts => Smiths.Sum(s => s.Actions.Count(a => a.VerbKey == "Smelt"));
+
+        public int PlannedRefines => Smiths.Sum(s => s.Actions.Count(a => a.VerbKey != "Smelt"));
+
+        /// <summary>Only smelting destroys something for good, so only a plan that smelts asks first.</summary>
+        public bool NeedsConfirmation => PlannedSmelts > 0;
+
         /// <summary>True when there is nothing to execute (the Execute button stays disabled).</summary>
         public bool IsEmpty { get; }
 

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using SmithingSuite.Logic;
 using Xunit;
 
 namespace SmithingSuite.Tests
@@ -15,17 +16,54 @@ namespace SmithingSuite.Tests
         private const string English = "std_smithingsuite_strings.xml";
         private const string German = "std_smithingsuite_strings_de.xml";
 
+        private static OverviewPresentation Presentation(int smeltShare, params (int Material, int Count)[] stock)
+        {
+            var smith = new SmithSnapshot("a", "a", 100, 110, 10, 6,
+                new[] { TestStock.WoodToCharcoal(0), TestStock.OreToIron1(1) });
+            var sword = new SmeltCandidate("sword", "sword", 2, false, 10, "tpl", false, "sword",
+                new[] { 0, 0, 0, 0, 0, 0, 0, 0, -1 }, false, ItemQualityLevel.Common, false);
+            var party = new SmithingRunTests.FakeSmithingConnector(new[] { smith }, new[] { sword }, TestStock.Of(stock));
+
+            return OverviewPresentation.From(SmithingRun.Preview(party,
+                new SmithingRunOptions(smeltShare, SmeltGuardRules.Default), new SmithingRunTests.NoOpTrace()));
+        }
+
         [Fact]
-        public void The_run_button_asks_before_anything_runs()
+        public void A_plan_that_smelts_needs_the_question()
+        {
+            OverviewPresentation plan = Presentation(100, (TestStock.Charcoal, 20));
+
+            Assert.True(plan.PlannedSmelts > 0);
+            Assert.True(plan.NeedsConfirmation);
+        }
+
+        [Fact]
+        public void A_refine_only_plan_needs_no_question()
+        {
+            OverviewPresentation plan = Presentation(0, (TestStock.IronOre, 10), (TestStock.Charcoal, 20));
+
+            Assert.False(plan.IsEmpty);
+            Assert.Equal(0, plan.PlannedSmelts);
+            Assert.True(plan.PlannedRefines > 0);
+            Assert.False(plan.NeedsConfirmation);
+        }
+
+        [Fact]
+        public void The_run_button_asks_before_a_plan_that_smelts_runs()
         {
             string body = Method("public void ExecuteRun()");
+            int guard = body.IndexOf("if (!_presentation.NeedsConfirmation)", StringComparison.Ordinal);
+            int ask = body.IndexOf("InformationManager.ShowInquiry", StringComparison.Ordinal);
+            Assert.True(guard >= 0 && ask > guard, "the only way past the question is the no-confirmation branch");
 
-            Assert.Contains("InformationManager.ShowInquiry", body);
-            Assert.Contains("OverviewTextRenderer.ConfirmTitle", body);
-            Assert.Contains("OverviewTextRenderer.ConfirmText(smelts, refines)", body);
-            Assert.Contains("ConfirmedByPlayer, DeclinedByPlayer", body);
-            Assert.DoesNotContain("RunConfirmed", body);
+            string branch = body.Substring(guard, ask - guard);
+            Assert.Contains("RunConfirmed();", branch);
+            Assert.Contains("return;", branch);
+            Assert.DoesNotContain("RunConfirmed", body.Substring(0, guard) + body.Substring(ask));
             Assert.DoesNotContain("SmithingRun.Execute", body);
+            Assert.Contains("OverviewTextRenderer.ConfirmTitle", body);
+            Assert.Contains("OverviewTextRenderer.ConfirmText(_presentation.PlannedSmelts, _presentation.PlannedRefines)", body);
+            Assert.Contains("ConfirmedByPlayer, DeclinedByPlayer", body);
         }
 
         [Fact]

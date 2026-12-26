@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bannerlord.UIExtenderEx.ViewModels;
 using Helpers;
+using SmithingSuite.Advisor;
 using SmithingSuite.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
+using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.GauntletUI.BaseTypes;
@@ -32,6 +35,8 @@ namespace SmithingSuite.Scenarios
         private const int SetupSkill = 250;
         private const int WaitTicks = 180;
         private const int CleanupLoopCap = 5;
+        private const string PikeTemplateId = "TwoHandedPolearm";
+        private const string PikeUsageId = "TwoHandedPolearm_Pike";
 
         // src/ModuleData/Languages/DE/std_smithingsuite_strings_de.xml: SmithingSuite_Advisor_SuggestBest, _OnFootTitle, _MountedTitle.
         private const string GermanSuggestTitle = "Bestes vorschlagen";
@@ -67,6 +72,8 @@ namespace SmithingSuite.Scenarios
             int skillBefore = hero.GetSkillValue(DefaultSkills.Crafting);
             float skillXpBefore = hero.HeroDeveloper.GetSkillXp(DefaultSkills.Crafting);
             Hero activeBefore = behavior.GetActiveCraftingHero();
+            var unlockedParts = new List<KeyValuePair<CraftingTemplate, CraftingPiece>>();
+            var createdLists = new HashSet<CraftingTemplate>();
             try
             {
                 bool switched = MBTextManager.ChangeLanguage(GermanId);
@@ -91,20 +98,14 @@ namespace SmithingSuite.Scenarios
                 hero.HeroDeveloper.SetInitialSkillLevel(DefaultSkills.Crafting, SetupSkill);
                 behavior.SetActiveCraftingHero(hero);
 
-                CraftingHelper.OpenCrafting(template);
-                CraftingVM craftingVm = null;
-                WeaponDesignAdvisorMixin mixin = null;
-                for (int tick = 0; tick < WaitTicks && mixin == null; tick++)
+                var opened = new OpenedAdvisor();
+                foreach (ScenarioStep step in OpenAdvisor(template, opened))
                 {
-                    yield return ScenarioStep.Ticks(1);
-                    craftingVm = AdvisorApplyScenario.DataSource(ScreenManager.TopScreen);
-                    mixin = craftingVm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(craftingVm.WeaponDesign);
-                    if (mixin != null && mixin.LastScore == null)
-                    {
-                        mixin = null; // advisor data not scored yet
-                    }
+                    yield return step;
                 }
 
+                CraftingVM craftingVm = opened.Vm;
+                WeaponDesignAdvisorMixin mixin = opened.Mixin;
                 ctx.Check("screen.mixin", mixin != null, "crafting screen on top with the advisor mixin attached and scored",
                     mixin != null ? "ok" : "not ready after " + WaitTicks + " ticks, top screen: " + (ScreenManager.TopScreen?.GetType().Name ?? "null"));
                 Widget root = mixin == null ? null : AdvisorApplyScenario.FindRoot(ScreenManager.TopScreen);
@@ -159,6 +160,11 @@ namespace SmithingSuite.Scenarios
                     }
                 }
 
+                foreach (ScenarioStep step in PikeGetsASuggestion(ctx, behavior, unlockedParts, createdLists))
+                {
+                    yield return step;
+                }
+
                 foreach (ScenarioStep step in TownFixture.LeaveTown())
                 {
                     yield return step;
@@ -175,6 +181,7 @@ namespace SmithingSuite.Scenarios
                     }
                 });
                 TownFixture.LeaveTownNow();
+                SmeltScenarioSupport.RestoreStep(ctx, "unlocked-parts", () => AdvisorApplyScenario.RelockParts(behavior, unlockedParts, createdLists));
                 SmeltScenarioSupport.RestoreStep(ctx, "skill", () => AdvisorApplyScenario.RestoreSkill(hero, skillBefore, skillXpBefore));
                 SmeltScenarioSupport.RestoreStep(ctx, "active-smith", () => { if (activeBefore != null) { behavior.SetActiveCraftingHero(activeBefore); } });
                 SmeltScenarioSupport.RestoreStep(ctx, "language", () =>
@@ -201,26 +208,118 @@ namespace SmithingSuite.Scenarios
             }
         }
 
+        private sealed class OpenedAdvisor
+        {
+            public CraftingVM Vm;
+            public WeaponDesignAdvisorMixin Mixin;
+        }
+
+        /// <summary>Opens the crafting screen and waits until the advisor has scored the design; the mixin stays null otherwise.</summary>
+        private static IEnumerable<ScenarioStep> OpenAdvisor(CraftingTemplate template, OpenedAdvisor result)
+        {
+            CraftingHelper.OpenCrafting(template);
+            for (int tick = 0; tick < WaitTicks && result.Mixin == null; tick++)
+            {
+                yield return ScenarioStep.Ticks(1);
+                result.Vm = AdvisorApplyScenario.DataSource(ScreenManager.TopScreen);
+                WeaponDesignAdvisorMixin mixin = result.Vm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(result.Vm.WeaponDesign);
+                if (mixin != null && mixin.LastScore != null)
+                {
+                    result.Mixin = mixin;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The pike's only guard and pommel are the game's "no guard" and "no pommel". They have no mesh and must still
+        /// count as unlocked parts. All pike parts are unlocked, the screen starts with the lowest ones.
+        /// </summary>
+        private static IEnumerable<ScenarioStep> PikeGetsASuggestion(IScenarioContext ctx, ICraftingCampaignBehavior behavior,
+            List<KeyValuePair<CraftingTemplate, CraftingPiece>> unlocked, HashSet<CraftingTemplate> createdLists)
+        {
+            CraftingTemplate template = MBObjectManager.Instance.GetObject<CraftingTemplate>(PikeTemplateId);
+            int usage = template == null ? -1 : template.GetIndexOfUsageDataWithId(PikeUsageId);
+            ctx.Check("pike.usage", usage >= 0, "template " + PikeTemplateId + " has the usage " + PikeUsageId, "index " + usage);
+            if (usage < 0)
+            {
+                yield break;
+            }
+
+            var pikeParts = new HashSet<CraftingPiece>(template.WeaponDescriptions[usage].AvailablePieces);
+            AdvisorApplyScenario.UnlockExtraParts(behavior, template, unlocked, createdLists, pikeParts.Contains);
+            var opened = new OpenedAdvisor();
+            foreach (ScenarioStep step in OpenAdvisor(template, opened))
+            {
+                yield return step;
+            }
+
+            var state = Game.Current.GameStateManager.ActiveState as TaleWorlds.CampaignSystem.GameState.CraftingState;
+            Widget root = opened.Mixin == null ? null : AdvisorApplyScenario.FindRoot(ScreenManager.TopScreen);
+            ctx.Check("pike.screen", root != null && state != null, "crafting screen with the advisor for the pike's template",
+                root != null ? "ok" : "not ready");
+            if (root == null || state == null)
+            {
+                yield break;
+            }
+
+            WeaponDesignVM design = opened.Vm.WeaponDesign;
+            foreach (var slot in template.Pieces.Where(p => pikeParts.Contains(p) && behavior.IsOpened(p, template))
+                .GroupBy(p => p.PieceType))
+            {
+                CraftingPiece lowest = slot.OrderBy(p => p.PieceTier).ThenBy(p => p.StringId, StringComparer.Ordinal).First();
+                design.SwitchToPiece(WeaponDesignElement.CreateUsablePiece(lowest));
+            }
+
+            design.RefreshItem();
+            yield return ScenarioStep.Ticks(3);
+            int weapon = IndexOfUsage(state.CraftingLogic, PikeUsageId);
+            var selector = design.SecondaryUsageSelector;
+            int position = selector.ItemList.Select(i => i.UsageIndex).ToList().IndexOf(weapon);
+            if (weapon >= 0 && position >= 0)
+            {
+                selector.SelectedIndex = position;
+            }
+
+            yield return ScenarioStep.Ticks(3);
+            ctx.Check("pike.selected", weapon >= 0 && position >= 0 && selector.SelectedIndex == position,
+                "the design is a pike and Pike is selected", "weapon " + weapon + ", selector position " + position);
+            var clicked = new ClickResult();
+            foreach (ScenarioStep step in AdvisorApplyScenario.Search(root, opened.Mixin, clicked))
+            {
+                yield return step;
+            }
+
+            SuggestDecision decision = opened.Mixin.LastDecision;
+            ctx.Check("pike.suggestion", clicked.Clicked && decision != null && decision.Outcome == SuggestOutcome.Found
+                    && IndexOfUsage(state.CraftingLogic, PikeUsageId) >= 0,
+                "Suggest Best finds a better pike", AdvisorApplyScenario.Describe(decision) + "; " + clicked.Note);
+            opened.Vm.ExecuteCancel();
+            foreach (ScenarioStep step in WaitForMap())
+            {
+                yield return step;
+            }
+        }
+
+        private static int IndexOfUsage(Crafting crafting, string usageId)
+        {
+            ItemObject item = crafting.GetCurrentCraftedItemObject();
+            return item?.WeaponComponent == null ? -1 : item.Weapons.ToList().FindIndex(w => w.WeaponDescriptionId == usageId);
+        }
+
         /// <summary>
         /// Opens the crafting screen, checks place and hit test of the advisor buttons and takes the screenshots: both
         /// tooltips, then the progress line of a search.
         /// </summary>
         private static IEnumerable<ScenarioStep> Shoot32x9(IScenarioContext ctx, CraftingTemplate template, string tag)
         {
-            CraftingHelper.OpenCrafting(template);
-            CraftingVM craftingVm = null;
-            WeaponDesignAdvisorMixin mixin = null;
-            for (int tick = 0; tick < WaitTicks && mixin == null; tick++)
+            var opened = new OpenedAdvisor();
+            foreach (ScenarioStep step in OpenAdvisor(template, opened))
             {
-                yield return ScenarioStep.Ticks(1);
-                craftingVm = AdvisorApplyScenario.DataSource(ScreenManager.TopScreen);
-                mixin = craftingVm == null ? null : ViewModelMixins.Get<WeaponDesignAdvisorMixin>(craftingVm.WeaponDesign);
-                if (mixin != null && mixin.LastScore == null)
-                {
-                    mixin = null;
-                }
+                yield return step;
             }
 
+            CraftingVM craftingVm = opened.Vm;
+            WeaponDesignAdvisorMixin mixin = opened.Mixin;
             Widget root = mixin == null ? null : AdvisorApplyScenario.FindRoot(ScreenManager.TopScreen);
             ctx.Check("32x9.screen-" + tag, root != null, "crafting screen with the advisor at 32:9", root != null ? "ok" : "not ready");
             if (root == null)

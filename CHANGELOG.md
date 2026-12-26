@@ -31,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Crafting advisor without a window: two buttons under Undo and Redo on the forging tab. **Suggest Best** now finds and sets
   the design in one click (Undo brings yours back) and turns grey once nothing better is found. The second button switches
   between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
+- Crafting advisor: **Suggest Best** works for weapons whose only guard or pommel is "no guard" or "no pommel" (the pike);
+  it said that an unlocked part is missing. Weapons that take these besides other parts try them too.
 - Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
   needs, instead of refusing.
 - Simpler smelt rule: the mod keeps a weapon from smelting only if it is worth more than **Max Smelt Value** (base value;

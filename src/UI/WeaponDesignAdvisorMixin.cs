@@ -1301,7 +1301,7 @@ namespace SmithingSuite.UI
         /// </summary>
         private static PieceCatalogue BuildCatalogue(WeaponDesignVM vm, string templateId)
         {
-            var pieces = new List<DesignPiece>();
+            var listed = new List<ListedPiece>();
             if (vm.PieceLists != null)
             {
                 foreach (CraftingPieceListVM pieceList in vm.PieceLists)
@@ -1313,23 +1313,18 @@ namespace SmithingSuite.UI
 
                     foreach (CraftingPieceVM pieceVm in pieceList.Pieces)
                     {
-                        if (pieceVm == null || pieceVm.IsEmpty || !pieceVm.PlayerHasPiece)
+                        CraftingPiece piece = pieceVm?.CraftingPiece?.CraftingPiece;
+                        if (piece == null)
                         {
                             continue;
                         }
 
-                        CraftingPiece piece = pieceVm.CraftingPiece?.CraftingPiece;
-                        if (piece == null || string.IsNullOrEmpty(piece.StringId))
-                        {
-                            continue;
-                        }
-
-                        pieces.Add(new DesignPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, AdvisorSearchPolicy.DefaultScalePercentage));
+                        listed.Add(new ListedPiece(piece.StringId, pieceVm.PieceType, pieceVm.Tier, pieceVm.PlayerHasPiece, !pieceVm.IsEmpty));
                     }
                 }
             }
 
-            return new PieceCatalogue(templateId, pieces, AdvisorSearchPolicy.ScaleSteps);
+            return UsageCatalogue.Unlocked(templateId, listed, AdvisorSearchPolicy.ScaleSteps);
         }
 
         /// <summary>

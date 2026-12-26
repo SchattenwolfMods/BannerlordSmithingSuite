@@ -79,6 +79,27 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void Unlocked_CountsThePiecesWithoutAMesh()
+        {
+            // The pike: its only guard and pommel are the game's "no guard" and "no pommel".
+            var listed = new[]
+            {
+                new ListedPiece("blade", 0, 2, unlocked: true, hasMesh: true),
+                new ListedPiece("no-guard", 1, 1, unlocked: true, hasMesh: false),
+                new ListedPiece("handle", 2, 2, unlocked: true, hasMesh: true),
+                new ListedPiece("no-pommel", 3, 1, unlocked: true, hasMesh: false),
+                new ListedPiece("locked-pommel", 3, 3, unlocked: false, hasMesh: true)
+            };
+
+            var catalogue = UsageCatalogue.Unlocked("polearm", listed, AdvisorSearchPolicy.ScaleSteps);
+            var restricted = UsageCatalogue.Restrict(catalogue, listed.Select(p => p.PieceId), new[] { 0, 1, 2, 3 });
+
+            Assert.Empty(restricted.MissingSlots);
+            Assert.Equal(new[] { "blade", "no-guard", "handle", "no-pommel" },
+                catalogue.AvailablePieces.Select(p => p.PieceId));
+        }
+
+        [Fact]
         public void Restrict_IgnoresSlotsTheTemplateDoesNotUse()
         {
             var restricted = UsageCatalogue.Restrict(Catalogue(), new[] { "blade-a", "handle-a" }, new[] { 0, 2 });

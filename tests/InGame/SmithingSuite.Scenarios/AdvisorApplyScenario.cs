@@ -504,7 +504,7 @@ namespace SmithingSuite.Scenarios
         }
 
         // One click and the ticks until its search is over (at once when the answer is cached).
-        private static IEnumerable<ScenarioStep> Search(Widget root, WeaponDesignAdvisorMixin mixin, ClickResult clicked)
+        internal static IEnumerable<ScenarioStep> Search(Widget root, WeaponDesignAdvisorMixin mixin, ClickResult clicked)
         {
             foreach (ScenarioStep step in PressButton(root, GeometryChecks.AdvisorSuggestId, true, clicked))
             {
@@ -524,8 +524,9 @@ namespace SmithingSuite.Scenarios
         /// Opens up to <see cref="ExtraPartsPerSlot"/> more visible, low-tier parts per slot of the template, the way
         /// vanilla's own "unlock all" cheat does (the private _openedPartsDictionary), without the unlock event
         /// or notification. Every part opened is recorded so <see cref="RelockParts"/> can take it away again.
+        /// With <paramref name="only"/>, every part it accepts is opened instead.
         /// </summary>
-        private static int UnlockExtraParts(ICraftingCampaignBehavior behavior, CraftingTemplate template, List<KeyValuePair<CraftingTemplate, CraftingPiece>> record, HashSet<CraftingTemplate> createdLists)
+        internal static int UnlockExtraParts(ICraftingCampaignBehavior behavior, CraftingTemplate template, List<KeyValuePair<CraftingTemplate, CraftingPiece>> record, HashSet<CraftingTemplate> createdLists, Func<CraftingPiece, bool> only = null)
         {
             FieldInfo field = behavior.GetType().GetField("_openedPartsDictionary", BindingFlags.Instance | BindingFlags.NonPublic);
             var opened = field == null ? null : field.GetValue(behavior) as Dictionary<CraftingTemplate, List<CraftingPiece>>;
@@ -543,9 +544,9 @@ namespace SmithingSuite.Scenarios
             }
 
             int added = 0;
-            foreach (var group in template.Pieces.Where(p => !p.IsHiddenOnDesigner && !behavior.IsOpened(p, template)).GroupBy(p => p.PieceType))
+            foreach (var group in template.Pieces.Where(p => !p.IsHiddenOnDesigner && (only == null || only(p)) && !behavior.IsOpened(p, template)).GroupBy(p => p.PieceType))
             {
-                foreach (CraftingPiece piece in group.OrderBy(p => p.PieceTier).ThenBy(p => p.StringId, StringComparer.Ordinal).Take(ExtraPartsPerSlot))
+                foreach (CraftingPiece piece in group.OrderBy(p => p.PieceTier).ThenBy(p => p.StringId, StringComparer.Ordinal).Take(only == null ? ExtraPartsPerSlot : int.MaxValue))
                 {
                     list.Add(piece);
                     record.Add(new KeyValuePair<CraftingTemplate, CraftingPiece>(template, piece));
@@ -556,7 +557,7 @@ namespace SmithingSuite.Scenarios
             return added;
         }
 
-        private static void RelockParts(ICraftingCampaignBehavior behavior, List<KeyValuePair<CraftingTemplate, CraftingPiece>> record, HashSet<CraftingTemplate> createdLists)
+        internal static void RelockParts(ICraftingCampaignBehavior behavior, List<KeyValuePair<CraftingTemplate, CraftingPiece>> record, HashSet<CraftingTemplate> createdLists)
         {
             FieldInfo field = behavior.GetType().GetField("_openedPartsDictionary", BindingFlags.Instance | BindingFlags.NonPublic);
             var opened = field == null ? null : field.GetValue(behavior) as Dictionary<CraftingTemplate, List<CraftingPiece>>;
@@ -627,7 +628,7 @@ namespace SmithingSuite.Scenarios
             return lines.Length == 2 && lines[0].Length > 0 && lines[1].Length > 0;
         }
 
-        private static string Describe(SuggestDecision decision)
+        internal static string Describe(SuggestDecision decision)
         {
             return decision == null ? "no decision" : decision.Outcome + ", " + decision.Operations.Count + " operations";
         }

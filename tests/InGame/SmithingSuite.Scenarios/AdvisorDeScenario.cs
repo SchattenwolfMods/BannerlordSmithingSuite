@@ -478,6 +478,13 @@ namespace SmithingSuite.Scenarios
         private static IEnumerable<ScenarioStep> ShootSearching(IScenarioContext ctx, WeaponDesignAdvisorMixin mixin, Widget root, string tag)
         {
             int frameBudgetBefore = SmithingSuiteConfig.AdvisorFrameBudgetMs;
+            float footReachBefore = ScoreWeights.OnFootReachWeight;
+            float mountedReachBefore = ScoreWeights.MountedReachWeight;
+            // The craftable-only check has already searched this design; a cached answer comes at once and shows no
+            // progress line. A weight no search used so far keeps this one running.
+            float nonce = (DateTime.UtcNow.Ticks % 9973 + 1) / 1000000f;
+            ScoreWeights.OnFootReachWeight = footReachBefore + nonce;
+            ScoreWeights.MountedReachWeight = mountedReachBefore + nonce;
             SmithingSuiteConfig.AdvisorFrameBudgetMs = AdvisorApplyScenario.SlowFrameBudgetMs;
             try
             {
@@ -514,6 +521,8 @@ namespace SmithingSuite.Scenarios
             finally
             {
                 SmithingSuiteConfig.AdvisorFrameBudgetMs = frameBudgetBefore;
+                ScoreWeights.OnFootReachWeight = footReachBefore;
+                ScoreWeights.MountedReachWeight = mountedReachBefore;
             }
         }
     }

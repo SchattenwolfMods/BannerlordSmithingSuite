@@ -12,6 +12,12 @@ namespace SmithingSuite.Config
 
         public const string LoadFailedNotice = "{=SmithingSuite_Cfg_LoadFailed}Smithing Suite: the settings could not be loaded. Nothing is smelted or refined automatically. The mod log has the details.";
 
+        /// <summary>Why the overview plans nothing while the settings file pauses automatic smithing.</summary>
+        public const string OverviewPausedText = "{=SmithingSuite_Overview_Gap_SettingsPaused}Nothing is smelted or refined automatically: the settings file has a problem. The mod log has the details.";
+
+        /// <summary>Why the overview plans no smelt while only smelting is paused.</summary>
+        public const string OverviewSmeltPausedText = "{=SmithingSuite_Overview_Gap_SmeltPaused}Nothing to smelt: automatic smelting is paused because of a problem with the settings. The mod log has the details.";
+
         /// <summary>What a run the player started says when the pause left it nothing to do.</summary>
         public const string PausedRunNotice = "{=SmithingSuite_Auto_Paused}Nothing smelted or refined: automatic smithing is paused because of a problem with the settings.";
 

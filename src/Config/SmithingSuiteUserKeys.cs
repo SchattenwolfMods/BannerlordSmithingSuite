@@ -59,6 +59,18 @@ namespace SmithingSuite.Config
             UserConfigKey.Number(name, defaultValue, 0, 3, comment);
 
         /// <summary>
+        /// Stores a value set in the game; false when it could not be saved. The loader's line about that goes to
+        /// <paramref name="log"/> at once, not at the next campaign start.
+        /// </summary>
+        public static bool SetInGame(UserConfigFile file, string name, object value, Action<string> log)
+        {
+            bool saved = file.SetInGame(name, value);
+            foreach (string line in file.DrainLog())
+                log(line);
+            return saved;
+        }
+
+        /// <summary>
         /// Loading failed as a whole: the values in force are unknown and may be looser than the player's, so
         /// automatic smithing pauses. Returns the chat line about it.
         /// </summary>

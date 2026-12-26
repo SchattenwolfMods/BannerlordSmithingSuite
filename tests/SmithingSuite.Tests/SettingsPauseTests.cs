@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using SmithingSuite.Config;
 using SmithingSuite.Logic;
@@ -178,6 +179,29 @@ namespace SmithingSuite.Tests
             Assert.NotEmpty(preview.Refine.Actions);
             Assert.Empty(preview.Smelt.Actions);
             Assert.Empty(preview.Rest.Actions);
+        }
+
+        [Fact]
+        public void AFailedInGameSave_IsLoggedAtOnce()
+        {
+            UserConfigFile file = UserConfigFile.Load(_configs, SmithingSuiteUserSettings.ModuleId,
+                SmithingSuiteUserSettings.Keys(t => t), SmithingSuiteUserSettings.OldMcmPath(_configs));
+            file.DrainLog();
+            // A folder where the file belongs makes every write fail.
+            Directory.CreateDirectory(Path.Combine(_configs, "SchattenwolfMods", InGame));
+            var log = new List<string>();
+
+            bool saved = SmithingSuiteUserSettings.SetInGame(file, SmithingSuiteUserSettings.SmeltShare, 70, log.Add);
+
+            Assert.False(saved);
+            Assert.Contains(log, line => line.Contains("could not write") && line.Contains(InGame));
+        }
+
+        [Fact]
+        public void TheOverviewTexts_AreInBothLanguages()
+        {
+            ChatNoticeTexts.AssertInBothLanguages(SettingsReport.OverviewPausedText);
+            ChatNoticeTexts.AssertInBothLanguages(SettingsReport.OverviewSmeltPausedText);
         }
 
         [Fact]

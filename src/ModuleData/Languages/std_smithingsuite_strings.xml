@@ -147,6 +147,8 @@
     <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nothing to smelt: every weapon stack ({COUNT}) is protected." />
     <string id="SmithingSuite_Overview_Gap_AllLeftOut" text="Nothing to smelt: you left out every weapon stack." />
     <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nothing to smelt: smelting is set to 0% - move 'Smelting first' above." />
+    <string id="SmithingSuite_Overview_Gap_SettingsPaused" text="Nothing is smelted or refined automatically: the settings file has a problem. The mod log has the details." />
+    <string id="SmithingSuite_Overview_Gap_SmeltPaused" text="Nothing to smelt: automatic smelting is paused because of a problem with the settings. The mod log has the details." />
     <string id="SmithingSuite_Overview_Gap_Charcoal" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}; {CHARCOAL} is made from {WOOD_NEED} {WOOD} (you have {WOOD_HAVE})." />
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nothing to smelt: smelting uses {NEED} {CHARCOAL} per weapon. You have {HAVE}, and no smith can make more." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nothing to smelt: smelting may use {SHARE}% of each smith&#x27;s stamina; the closest smith has {BUDGET} of it, one smelt needs {NEEDED}." />

@@ -122,7 +122,8 @@ namespace SmithingSuite.Integration
         {
             try
             {
-                return _file != null && _file.SetInGame(name, value);
+                return _file != null && SmithingSuiteUserSettings.SetInGame(
+                    _file, name, value, line => SmithingLog.Always("SETTINGS " + line));
             }
             catch (Exception ex)
             {

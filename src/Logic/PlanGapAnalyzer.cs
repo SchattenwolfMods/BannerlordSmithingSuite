@@ -38,7 +38,13 @@ namespace SmithingSuite.Logic
         NoRefineMaterials,
 
         /// <summary>A phase is empty and no rule above explains it.</summary>
-        NoReasonFound
+        NoReasonFound,
+
+        /// <summary>A problem with the settings pauses automatic smelting and refining; no other rule matters.</summary>
+        SettingsPaused,
+
+        /// <summary>Smelt: a problem with the settings pauses automatic smelting; refining goes on.</summary>
+        SmeltingPaused
     }
 
     /// <summary>One missing input of the closest recipe, in the units the player sees.</summary>
@@ -162,6 +168,13 @@ namespace SmithingSuite.Logic
                 return reasons;
             }
 
+            if (preview.Options.Pause == SettingsPause.SmeltingAndRefining)
+            {
+                // The pause overrides every other rule: neither stock nor slider would change the plan.
+                reasons.Add(new PlanGapReason(PlanGapKind.SettingsPaused));
+                return reasons;
+            }
+
             var leftOut = new HashSet<string>(leftOutStacks ?? preview.ExcludedStacks);
             // Smelts the REST phase still plans (leftover stamina) mean smelting is not the gap.
             bool smeltEmpty = preview.Smelt.Actions.Count == 0 && preview.Smelt.CharcoalActions.Count == 0
@@ -230,6 +243,12 @@ namespace SmithingSuite.Logic
         {
             var found = new List<PlanGapReason>();
             RunState before = preview.Before;
+            if (preview.Options.Pause == SettingsPause.Smelting)
+            {
+                found.Add(new PlanGapReason(PlanGapKind.SmeltingPaused));
+                return found;
+            }
+
             if (before.Candidates.Count == 0)
             {
                 found.Add(new PlanGapReason(PlanGapKind.NoSmeltableWeapon));

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SmithingSuite.Config;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem;
@@ -259,6 +260,10 @@ namespace SmithingSuite.UI.Overview
                         .SetTextVariable("COUNT", reason.Count).ToString();
                 case PlanGapKind.AllStacksLeftOut:
                     return Localized("{=SmithingSuite_Overview_Gap_AllLeftOut}Nothing to smelt: you left out every weapon stack.");
+                case PlanGapKind.SettingsPaused:
+                    return Localized(SettingsReport.OverviewPausedText);
+                case PlanGapKind.SmeltingPaused:
+                    return Localized(SettingsReport.OverviewSmeltPausedText);
                 case PlanGapKind.SmeltShareZero:
                     return Localized("{=SmithingSuite_Overview_Gap_ShareZero}Nothing to smelt: smelting is set to 0% - move 'Smelting first' above.");
                 case PlanGapKind.SmeltNeedsCharcoal:

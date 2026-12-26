@@ -151,6 +151,29 @@ namespace SmithingSuite.Tests
             Assert.Equal(PlanGapKind.SmeltShareZero, PlanGapAnalyzer.Analyze(preview)[0].Kind);
         }
 
+        private static RunPreview PausedPlan(SettingsPause pause, SmithSnapshot[] smiths)
+        {
+            var connector = new SmithingRunTests.FakeSmithingConnector(
+                smiths, new[] { Stack("sword") }, TestStock.AmpleCharcoal());
+            return SmithingRun.Preview(connector, new SmithingRunOptions(100, SmeltGuardRules.Default, null, pause),
+                new SmithingRunTests.NoOpTrace());
+        }
+
+        [Fact]
+        public void PausedByTheSettings_IsTheOnlyReason_NotTheShare()
+        {
+            var preview = PausedPlan(SettingsPause.SmeltingAndRefining, new[] { Smith("a", 110) });
+            Assert.Equal(new[] { PlanGapKind.SettingsPaused }, Kinds(PlanGapAnalyzer.Analyze(preview)));
+        }
+
+        [Fact]
+        public void SmeltingPausedByTheSettings_IsNamed_NotTheShare()
+        {
+            var kinds = Kinds(PlanGapAnalyzer.Analyze(PausedPlan(SettingsPause.Smelting, new[] { Smith("a", 110) })));
+            Assert.Equal(PlanGapKind.SmeltingPaused, kinds[0]);
+            Assert.DoesNotContain(PlanGapKind.SmeltShareZero, kinds);
+        }
+
         [Fact]
         public void Charcoal_UsesTheCandidatesOutputAndTheRealFormula()
         {

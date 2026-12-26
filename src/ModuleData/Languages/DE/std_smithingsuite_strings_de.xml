@@ -129,6 +129,8 @@
     <string id="SmithingSuite_Overview_Gap_AllProtected" text="Nichts einzuschmelzen: Jeder Waffenstapel ({COUNT}) ist geschützt." />
     <string id="SmithingSuite_Overview_Gap_AllLeftOut" text="Nichts einzuschmelzen: Du hast jeden Waffenstapel ausgelassen." />
     <string id="SmithingSuite_Overview_Gap_ShareZero" text="Nichts einzuschmelzen: Einschmelzen ist auf 0 % gestellt - verschiebe 'Zuerst einschmelzen' oben." />
+    <string id="SmithingSuite_Overview_Gap_SettingsPaused" text="Es wird nichts automatisch eingeschmolzen oder veredelt: Die Einstellungsdatei hat ein Problem. Details stehen im Protokoll der Mod." />
+    <string id="SmithingSuite_Overview_Gap_SmeltPaused" text="Nichts einzuschmelzen: Das automatische Einschmelzen ist wegen eines Problems mit den Einstellungen angehalten. Details stehen im Protokoll der Mod." />
     <string id="SmithingSuite_Overview_Gap_Charcoal" text="Nichts einzuschmelzen: Einschmelzen braucht {NEED} {CHARCOAL} pro Waffe. Du hast {HAVE}; {CHARCOAL} wird aus {WOOD_NEED} {WOOD} hergestellt (du hast {WOOD_HAVE})." />
     <string id="SmithingSuite_Overview_Gap_CharcoalNoRecipe" text="Nichts einzuschmelzen: Einschmelzen braucht {NEED} {CHARCOAL} pro Waffe. Du hast {HAVE}, und kein Schmied kann mehr herstellen." />
     <string id="SmithingSuite_Overview_Gap_Budget" text="Nichts einzuschmelzen: Einschmelzen darf {SHARE} % der Ausdauer jedes Schmieds verbrauchen; der Schmied, dem am wenigsten fehlt, hat davon {BUDGET}, ein Einschmelzen braucht {NEEDED}." />

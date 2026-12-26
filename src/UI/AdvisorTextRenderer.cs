@@ -69,7 +69,8 @@ namespace SmithingSuite.UI
                 default:
                     return forOrder
                         ? Localized("{=SmithingSuite_Advisor_ActionOrder}Sets the best design found that fills this "
-                        + "order (checked without a quality modifier). Undo brings your design back.")
+                        + "order, within the smith's skill if one does (checked without a quality modifier). Undo brings "
+                        + "your design back.")
                         : Localized("{=SmithingSuite_Advisor_Action}Sets the best design found from your unlocked parts. "
                         + "Undo brings yours back.");
             }

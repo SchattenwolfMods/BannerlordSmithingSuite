@@ -42,7 +42,9 @@ namespace SmithingSuite.Advisor
 
         /// <summary>Turns a finished search into what the click does.</summary>
         /// <param name="current">The design on screen.</param>
-        public static SuggestDecision Decide(OptimizationResult result, DesignCandidate current, int skill, bool forOrder)
+        /// <param name="onlyCraftable">The "craftable only" tick: a design above the skill is then never set.</param>
+        public static SuggestDecision Decide(OptimizationResult result, DesignCandidate current, int skill, bool forOrder,
+            bool onlyCraftable = false)
         {
             // HasLegalResult is the ONLY thing that makes result.Best trustworthy (FINDING 1): without it Best is
             // the unverified seed, whatever its score.
@@ -56,8 +58,9 @@ namespace SmithingSuite.Advisor
                 return new SuggestDecision(forOrder ? SuggestOutcome.NoOrderMatch : SuggestOutcome.NothingBuildable);
             }
 
-            // Only the "craftable only" switch sets a limit; without it nothing exceeds it.
-            if (result.ExceededDifficultyCap)
+            // Without the tick only an order has a limit, and there it is a preference: the design is set anyway and
+            // the chat line names the skill it needs.
+            if (result.ExceededDifficultyCap && (onlyCraftable || !forOrder))
             {
                 return new SuggestDecision(SuggestOutcome.NoneWithinSkill, skill: skill);
             }

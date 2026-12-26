@@ -284,15 +284,17 @@ namespace SmithingSuite.Tests
 
         // Skill 100 or 50; b0 (difficulty 90) is within 100, b1 (200) scores better.
         [Theory]
-        [InlineData(false, 100, 200, false)] // switch off: the best design, whatever the smith's skill
-        [InlineData(true, 100, 90, false)] // "craftable only": nothing harder than the skill
-        [InlineData(true, 50, 90, true)] // nothing within the skill: the result says so
-        public void TheSkillLimitAppliesOnlyWhenTheSwitchIsOn(bool onlyCraftable, int skill, int difficulty, bool exceeded)
+        [InlineData(false, false, 100, 200, false)] // switch off: the best design, whatever the smith's skill
+        [InlineData(true, false, 100, 90, false)] // "craftable only": nothing harder than the skill
+        [InlineData(true, false, 50, 90, true)] // nothing within the skill: the result says so
+        [InlineData(false, true, 100, 90, false)] // an order: designs within the skill come first
+        [InlineData(false, true, 50, 90, true)] // an order, none within it: the least difficult one
+        public void TheSkillLimitAppliesWithTheSwitchOrAnOrder(bool onlyCraftable, bool forOrder, int skill, int difficulty, bool exceeded)
         {
             var fake = new Fake(c => Id(c, Blade) == "b0" ? Value(10f, 90) : Value(20f, 200));
 
             var found = Run(fake, Design(Piece("b0", Blade), Piece("h0", Handle)), Grid(2, 1),
-                AdvisorSearchPolicy.MaxDifficulty(onlyCraftable, skill)).Result;
+                AdvisorSearchPolicy.MaxDifficulty(onlyCraftable, forOrder, skill)).Result;
 
             Assert.Equal(difficulty, found.BestDifficulty);
             Assert.Equal(exceeded, found.ExceededDifficultyCap);

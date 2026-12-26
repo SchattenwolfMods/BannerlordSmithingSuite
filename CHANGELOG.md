@@ -39,7 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Crafting advisor: **Suggest Best** works for weapons whose only guard or pommel is "no guard" or "no pommel" (the pike);
   it said that an unlocked part is missing. Weapons that take these besides other parts try them too.
 - Crafting advisor: **Suggest Best** now takes the best design from all your unlocked parts, whatever the smith's skill. A
-  design above that skill is forged with worse quality odds.
+  design above that skill is forged with worse quality odds. For a crafting order, designs up to the smith's skill still
+  come first; only when none of them fills the order is a harder one set, and the chat names the skill it needs.
 - Crafting advisor: new checkbox **Craftable only** under the two buttons, off by default and remembered. Ticked, it only
   takes designs up to the smith's crafting skill (the game's limit for smithing without penalty), and says so when none fits.
 - Simpler smelt rule: the mod keeps a weapon from smelting only if it is worth more than **Max Smelt Value** (base value;

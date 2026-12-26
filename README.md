@@ -58,7 +58,10 @@ reserve charcoal*), and the first such click per session asks once. Needs UIExte
 for the best design of the weapon you chose and sets it in one click; Undo brings your design back and nothing is spent.
 With a crafting order active it only sets designs that fill the order. It turns grey once nothing better is found.
 
-By default the smith's skill does not limit the choice. Tick **Craftable only** below the buttons to leave out designs
+For a crafting order, designs up to the smith's crafting skill come first; if none of them fills the order, the least
+difficult one that does is set and the chat names the skill it needs.
+
+In free crafting the smith's skill does not limit the choice by default. Tick **Craftable only** below the buttons to leave out designs
 harder than the smith's crafting skill, the game's limit for smithing without penalty (perks do not move it). Quality
 still varies by chance: a design right at the limit comes out Poor or Inferior about one time in four without perks.
 If nothing fits, the advisor says so and leaves your design alone. The checkbox is remembered.
@@ -69,7 +72,8 @@ cancels it. How thorough it is depends on how many parts you have unlocked: up t
 sizes are all tried; up to 100,000 combinations of parts are all tried at normal size, and sizes are then tuned for the
 best 24; above that (a sword with most parts unlocked) it searches only the most promising combinations and can miss the
 best one. Results are kept in `advisor-cache.txt` next to the proof log (not in the save) and searched again only when
-your unlocked parts, the weights, the checkbox (when ticked, also the smith's skill) or what the order asks for change.
+your unlocked parts, the weights, the checkbox (when ticked or for an order, also the smith's skill) or what the order
+asks for change.
 A button's tooltip says in one sentence what a click does, or why the button is off. The second button switches the
 rating between fighting on foot and mounted.
 

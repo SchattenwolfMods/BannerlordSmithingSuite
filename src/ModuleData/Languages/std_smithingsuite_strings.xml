@@ -38,7 +38,7 @@
 
     <string id="SmithingSuite_Advisor_SuggestBest" text="Suggest Best" />
     <string id="SmithingSuite_Advisor_Action" text="Sets the best design found from your unlocked parts. Undo brings yours back." />
-    <string id="SmithingSuite_Advisor_ActionOrder" text="Sets the best design found that fills this order (checked without a quality modifier). Undo brings your design back." />
+    <string id="SmithingSuite_Advisor_ActionOrder" text="Sets the best design found that fills this order, within the smith's skill if one does (checked without a quality modifier). Undo brings your design back." />
     <string id="SmithingSuite_Advisor_Searching" text="Searching your unlocked parts, highest tier first. The best design is set at the end. Click to cancel." />
     <string id="SmithingSuite_Advisor_Progress" text="Searching {PERCENT}%" />
     <string id="SmithingSuite_Advisor_NothingBetter" text="Nothing better was found than this design." />

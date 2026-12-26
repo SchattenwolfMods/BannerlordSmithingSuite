@@ -520,9 +520,9 @@ namespace SmithingSuite.UI
             ScoreReference reference = _references.For(usageId, crafting.GetCurrentCraftedItemObject());
             bool onlyCraftable = SmithingSuiteConfig.AdvisorOnlyCraftable;
             var options = new SearchOptions(context, weights, reference,
-                AdvisorSearchPolicy.MaxDifficulty(onlyCraftable, live.Skill));
+                AdvisorSearchPolicy.MaxDifficulty(onlyCraftable, order != null, live.Skill));
             var evaluator = new EngineDesignEvaluator(usageId, EngineDesignEvaluator.OrderCheck(order));
-            // The design on screen, at its real sizes, is rated too: nothing worse is ever set.
+            // The design on screen, at its real sizes, is rated too: of two equal designs it stays.
             var run = new PendingSearch
             {
                 Crafting = crafting,
@@ -532,7 +532,7 @@ namespace SmithingSuite.UI
                 IsOrder = order != null,
                 UsageId = usageId,
                 CacheKey = SearchCache.Key(live.TemplateId, usageId, context, live.OrderKey, onlyCraftable),
-                // The limit, not the skill: without "craftable only" another smith gets the same answer.
+                // The limit, not the skill: in free crafting without "craftable only" another smith gets the same answer.
                 Print = new SearchFingerprint(usage.Catalogue.AvailablePieces, options.MaxDifficulty, weights, reference,
                     usage.Catalogue.ScaleSteps, EngineDesignEvaluator.OrderRequirements(order)),
                 Clock = clock,
@@ -710,7 +710,8 @@ namespace SmithingSuite.UI
 
         private void Complete(PendingSearch run, OptimizationResult result, string source)
         {
-            SuggestDecision decision = AdvisorPresentation.Decide(result, run.Seed, run.Live.Skill, run.IsOrder);
+            SuggestDecision decision = AdvisorPresentation.Decide(result, run.Seed, run.Live.Skill, run.IsOrder,
+                SmithingSuiteConfig.AdvisorOnlyCraftable); // a toggle cancels the run
             bool legal = decision.Outcome == SuggestOutcome.Found || decision.Outcome == SuggestOutcome.NothingBetter;
             ProofLog.Event("ADVISOR", "action", "suggest", "button", SuggestButtonId,
                 "best_found", legal ? "yes" : "no",

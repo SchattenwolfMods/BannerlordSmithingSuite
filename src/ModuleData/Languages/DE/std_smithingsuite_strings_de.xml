@@ -36,7 +36,7 @@
     <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben? Halte danach die Eingabetaste erneut gedrückt." />
     <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
     <string id="SmithingSuite_Advisor_Action" text="Setzt den besten gefundenen Entwurf aus deinen freigeschalteten Teilen ein. Rückgängig stellt deinen alten Entwurf wieder her." />
-    <string id="SmithingSuite_Advisor_ActionOrder" text="Setzt den besten gefundenen Entwurf ein, der den Auftrag erfüllt (ohne Qualitätsstufe geprüft). Rückgängig holt deinen alten Entwurf zurück." />
+    <string id="SmithingSuite_Advisor_ActionOrder" text="Setzt den besten gefundenen Entwurf ein, der den Auftrag erfüllt, möglichst im Können des Schmieds (geprüft ohne Qualitätsstufe). Rückgängig stellt deinen alten Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_Searching" text="Sucht in deinen freigeschalteten Teilen, höchste Stufe zuerst. Der beste Entwurf wird am Ende eingesetzt. Klick bricht ab." />
     <string id="SmithingSuite_Advisor_Progress" text="Suche {PERCENT} %" />
     <string id="SmithingSuite_Advisor_NothingBetter" text="Es wurde nichts Besseres als dieser Entwurf gefunden." />

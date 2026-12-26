@@ -110,12 +110,24 @@ namespace SmithingSuite.Tests
         {
             OptimizationResult result = Result(Design(P("blade", BladeType)), difficulty: 150, aboveLimit: true);
 
-            SuggestDecision decision = AdvisorPresentation.Decide(result, Current, 100, forOrder);
+            SuggestDecision decision = AdvisorPresentation.Decide(result, Current, 100, forOrder, onlyCraftable: true);
 
             Assert.Equal(SuggestOutcome.NoneWithinSkill, decision.Outcome);
             Assert.Empty(decision.Operations);
             Assert.Equal(100, decision.Skill);
             Assert.True(decision.IsFinal);
+        }
+
+        [Fact]
+        public void For_an_order_a_design_above_the_skill_is_set_and_says_so_when_none_is_within_it()
+        {
+            OptimizationResult result = Result(Design(P("blade", BladeType)), difficulty: 150, aboveLimit: true);
+
+            SuggestDecision decision = AdvisorPresentation.Decide(result, Current, 100, forOrder: true, onlyCraftable: false);
+
+            Assert.Equal(SuggestOutcome.Found, decision.Outcome);
+            Assert.NotEmpty(decision.Operations);
+            Assert.True(decision.NeedsMoreSkill);
         }
 
         [Theory]

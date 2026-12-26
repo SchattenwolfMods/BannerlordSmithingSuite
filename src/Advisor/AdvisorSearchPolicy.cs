@@ -28,10 +28,14 @@ namespace SmithingSuite.Advisor
         public const float ValueWindow = 0.5f;
 
         /// <summary>
-        /// The highest difficulty the search offers. No limit unless the player ticked "craftable only"; then the
-        /// game's "max difficulty of weapon that can be smithed without penalty" (DefaultSkillEffects, SmithingLevel),
-        /// which is the crafting skill itself. Perks change neither that limit nor a design's difficulty.
+        /// The highest difficulty the search offers. No limit in free crafting unless the player ticked "craftable
+        /// only"; with the tick or for a crafting order it is the game's "max difficulty of weapon that can be smithed
+        /// without penalty" (DefaultSkillEffects, SmithingLevel), which is the crafting skill itself. Perks change
+        /// neither that limit nor a design's difficulty. For an order without the tick it is a preference only: when
+        /// no design within it fills the order, the least difficult one that does is set
+        /// (<see cref="AdvisorPresentation.Decide"/>).
         /// </summary>
-        public static int MaxDifficulty(bool onlyCraftable, int skill) => onlyCraftable ? skill : int.MaxValue;
+        public static int MaxDifficulty(bool onlyCraftable, bool forOrder, int skill) =>
+            onlyCraftable || forOrder ? skill : int.MaxValue;
     }
 }

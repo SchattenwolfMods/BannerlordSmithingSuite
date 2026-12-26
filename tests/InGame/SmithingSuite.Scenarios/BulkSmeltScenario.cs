@@ -152,14 +152,14 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
-                string expected = "Smelt " + afterPlain + " items: " + afterPlain + "x " + plain.Name + "? Locked and protected items are skipped.";
+                string expected = "Smelt up to " + afterPlain + " items: " + afterPlain + "x " + plain.Name + "? Locked and protected items are skipped.";
                 InquiryData shown = capture.Data;
                 string text = shown == null ? string.Empty : shown.Text;
                 ctx.Check("confirm.shown-once", capture.Count == 1 && shown != null && shown.IsAffirmativeOptionShown && shown.AffirmativeAction != null,
                     "a fresh session's first Shift click shows exactly one confirmation with a Yes action", capture.Count + " inquiries" + (shown == null ? string.Empty : ", '" + shown.TitleText + "'"));
                 ctx.Check("confirm.text", text.Contains(expected), "the text reads exactly '" + expected + "'", text);
                 ctx.Log("same item, two stacks: unlocked '" + plain.Name + "' x" + afterPlain + ", locked '" + locked.Name + "' x" + LockedCount);
-                ctx.Check("confirm.locked-not-listed", !text.Contains(LockedCount + "x ") && text.Contains("Smelt " + afterPlain + " items"), "the locked stack (" + LockedCount + " pieces) is not named in the text", text);
+                ctx.Check("confirm.locked-not-listed", !text.Contains(LockedCount + "x ") && text.Contains("Smelt up to " + afterPlain + " items"), "the locked stack (" + LockedCount + " pieces) is not named in the text", text);
                 ctx.Check("confirm.fine-not-listed", !text.Contains(UnlockedFineCount + "x "), "the left-out stack (" + UnlockedFineCount + " pieces) is not named in the text", text);
                 ctx.Check("confirm.nothing-smelted-yet", Count(fixture, weapon, null) == afterPlain, "nothing is smelted before the answer", Count(fixture, weapon, null).ToString());
                 if (shown == null || shown.AffirmativeAction == null || shown.NegativeAction == null)
@@ -353,7 +353,7 @@ namespace SmithingSuite.Scenarios
                     ctx.Check("bulk.smelt-reserve-message", capture.SaidReserve(ReserveSetting), "a reserve stop tells the player: 'keeping " + ReserveSetting + " charcoal'",
                         capture.Messages.Count == 0 ? "no message" : string.Join(" | ", capture.Messages));
 
-                    // The question respects the reserve (fresh session): charcoal for 2 smelts above it, 4 pieces -> "Smelt 2 items: 2x ...".
+                    // The question respects the reserve (fresh session): charcoal for 2 smelts above it, 4 pieces -> "Smelt up to 2 items: 2x ...".
                     fixture.Roster.AddToCounts(weapon, 3);
                     fixture.Roster.AddToCounts(DefaultItems.Charcoal, 2 * -charcoalDelta - (SmeltScenarioSupport.CountItem(fixture.Roster, DefaultItems.Charcoal) - ReserveSetting));
                     fixture.RefillStamina();
@@ -369,7 +369,7 @@ namespace SmithingSuite.Scenarios
                         yield return step;
                     }
 
-                    string capped = "Smelt 2 items: 2x " + plain.Name + "? Locked and protected items are skipped.";
+                    string capped = "Smelt up to 2 items: 2x " + plain.Name + "? Locked and protected items are skipped.";
                     ctx.Check("bulk.smelt-question-respects-reserve", capture.Count == 1 && capture.Data != null && capture.Data.Text.Contains(capped),
                         "with 4 pieces but charcoal for 2 above the reserve the question reads '" + capped + "'",
                         capture.Count + " inquiries, " + (capture.Data == null ? "none" : capture.Data.Text));

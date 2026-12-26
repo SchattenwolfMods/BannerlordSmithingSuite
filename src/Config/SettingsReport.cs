@@ -10,6 +10,8 @@ namespace SmithingSuite.Config
     {
         public const string BrokenNotice = "{=SmithingSuite_Cfg_Broken}Smithing Suite: the settings file cannot be read. Defaults apply and nothing is smelted or refined automatically: ";
 
+        public const string LoadFailedNotice = "{=SmithingSuite_Cfg_LoadFailed}Smithing Suite: the settings could not be loaded. Nothing is smelted or refined automatically. The mod log has the details.";
+
         /// <summary>What a run the player started says when the pause left it nothing to do.</summary>
         public const string PausedRunNotice = "{=SmithingSuite_Auto_Paused}Nothing smelted or refined: automatic smithing is paused because of a problem with the settings.";
 

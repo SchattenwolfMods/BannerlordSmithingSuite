@@ -59,6 +59,16 @@ namespace SmithingSuite.Config
             UserConfigKey.Number(name, defaultValue, 0, 3, comment);
 
         /// <summary>
+        /// Loading failed as a whole: the values in force are unknown and may be looser than the player's, so
+        /// automatic smithing pauses. Returns the chat line about it.
+        /// </summary>
+        public static string LoadFailed()
+        {
+            SmithingSuiteConfig.AutomationPaused = true;
+            return SettingsReport.LoadFailedNotice;
+        }
+
+        /// <summary>
         /// Called once after loading; later changes come through the slider and the wait menu. Takes the loader's log
         /// with it (<see cref="SettingsReport.LogLines"/>) and pauses automatic smithing for this session when a file
         /// could not be read or a value that protects materials was rejected.

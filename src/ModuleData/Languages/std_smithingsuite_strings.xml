@@ -183,6 +183,7 @@
     <string id="SmithingSuite_Cfg_InvalidPaused" text="Smithing Suite: invalid values in the settings, so it neither smelts nor refines automatically: " />
     <string id="SmithingSuite_Cfg_Invalid" text="Smithing Suite: invalid values in the settings, the defaults apply: " />
     <string id="SmithingSuite_Auto_Paused" text="Nothing smelted or refined: automatic smithing is paused because of a problem with the settings." />
+    <string id="SmithingSuite_Cfg_LoadFailed" text="Smithing Suite: the settings could not be loaded. Nothing is smelted or refined automatically. The mod log has the details." />
     <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: an old menu value was not taken over: " />
     <string id="SmithingSuite_Cfg_SmeltValueRaised" text="Smithing Suite: Max Smelt Value was 0, the old default, and is now 10000, so weapons worth more are not smelted. For no limit set it to 0 again in the mod options." />
     <string id="SmithingSuite_Cfg_SmeltValueFailed" text="Smithing Suite: the one-time check of Max Smelt Value failed, a settings file cannot be read or written. Nothing is smelted automatically until the next successful start." />

@@ -18,6 +18,7 @@ namespace SmithingSuite.Integration
         private static bool _written;
         private static SmeltValueStep _smeltValueStep;
         private static SettingsReport _report;
+        private static string _loadFailedNotice;
 
         public static bool IsLoaded => _file != null;
 
@@ -36,8 +37,7 @@ namespace SmithingSuite.Integration
             }
             catch (Exception ex)
             {
-                // Unknown values: the defaults may be looser than the player's, so nothing is smelted or refined.
-                SmithingSuiteConfig.AutomationPaused = true;
+                _loadFailedNotice = SmithingSuiteUserSettings.LoadFailed();
                 SmithingLog.Error("UserSettings: could not load the settings file - " + ex);
             }
         }
@@ -75,6 +75,11 @@ namespace SmithingSuite.Integration
         /// </summary>
         public static void ShowProblems()
         {
+            if (_loadFailedNotice != null)
+            {
+                Chat(Text(_loadFailedNotice));
+            }
+
             if (_file == null)
             {
                 return;

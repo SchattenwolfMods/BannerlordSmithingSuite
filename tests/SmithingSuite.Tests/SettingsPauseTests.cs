@@ -136,6 +136,15 @@ namespace SmithingSuite.Tests
             Assert.Contains("smelted or refined", SettingsReport.BrokenNotice);
         }
 
+        [Fact]
+        public void AFailedLoad_PausesBoth_AndHasAChatLine()
+        {
+            string notice = SmithingSuiteUserSettings.LoadFailed();
+
+            AssertEverythingPaused();
+            ChatNoticeTexts.AssertInBothLanguages(notice);
+        }
+
         private static SmithingRunOptions Options(SettingsPause pause) =>
             new SmithingRunOptions(50, SmeltGuardRules.Default, null, pause);
 

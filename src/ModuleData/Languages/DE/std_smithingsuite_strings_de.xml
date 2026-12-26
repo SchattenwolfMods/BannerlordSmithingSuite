@@ -165,6 +165,7 @@
     <string id="SmithingSuite_Cfg_InvalidPaused" text="Smithing Suite: Ungültige Werte in den Einstellungen. Deshalb wird nichts automatisch eingeschmolzen oder veredelt: " />
     <string id="SmithingSuite_Cfg_Invalid" text="Smithing Suite: Ungültige Werte in den Einstellungen, es gelten die Standardwerte: " />
     <string id="SmithingSuite_Auto_Paused" text="Nichts eingeschmolzen oder veredelt: Das automatische Schmieden ist wegen eines Problems mit den Einstellungen angehalten." />
+    <string id="SmithingSuite_Cfg_LoadFailed" text="Smithing Suite: Die Einstellungen konnten nicht geladen werden. Es wird nichts automatisch eingeschmolzen oder veredelt. Details stehen im Protokoll der Mod." />
     <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: Ein alter Menüwert wurde nicht übernommen: " />
     <string id="SmithingSuite_Cfg_SmeltValueRaised" text="Smithing Suite: Der maximale Einschmelzwert stand auf 0, dem früheren Standard, und steht jetzt auf 10000. Wertvollere Waffen werden nicht eingeschmolzen. Für keine Grenze in den Mod-Optionen wieder 0 einstellen." />
     <string id="SmithingSuite_Cfg_SmeltValueFailed" text="Smithing Suite: Die einmalige Prüfung des maximalen Einschmelzwerts ist gescheitert, eine Einstellungsdatei ist nicht lesbar oder nicht schreibbar. Bis zum nächsten erfolgreichen Start wird nichts automatisch eingeschmolzen." />

@@ -17,8 +17,9 @@
 
   DataSource="{WeaponDesign}" is required and not inherited: the plate sits under CraftingScreenWidget (CraftingVM), the
   advisor's properties are merged into WeaponDesignVM. No literal text: the buttons carry icons, the words are in the
-  tooltips; the only text is the bound progress of a running search, below the buttons. The lowest 22 px of the plate
-  are the sprite's lower rim, so the line starts above them.
+  tooltips; the only text is one bound line below the buttons: the mode the advisor rates for (on foot or mounted),
+  and the progress while a search runs. The lowest 22 px of the plate are the sprite's lower rim, so the line starts
+  above them.
 -->
 <Widget Id="SmithingSuiteAdvisorPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="96" HorizontalAlignment="Right" VerticalAlignment="Center" PositionXOffset="-660" PositionYOffset="106" IsVisible="@IsInCraftingMode" DoNotUseCustomScaleAndChildren="true">
   <Children>
@@ -57,6 +58,13 @@
           </Children>
         </ButtonWidget>
 
+      </Children>
+    </Widget>
+
+    <!--The mode the advisor rates for.-->
+    <Widget Id="SmithingSuiteAdvisorModeLine" DataSource="{WeaponDesign}" IsHidden="@AdvisorIsSearching" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" VerticalAlignment="Bottom" MarginBottom="27">
+      <Children>
+        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Refinement.Amount.Text" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@AdvisorModeLine" />
       </Children>
     </Widget>
 

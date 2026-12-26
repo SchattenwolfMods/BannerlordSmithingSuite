@@ -225,8 +225,16 @@ namespace SmithingSuite.UI
                 {
                     _advisorIsMounted = value;
                     OnPropertyChanged();
+                    OnPropertyChanged(nameof(AdvisorModeLine));
                 }
             }
+        }
+
+        /// <summary>The line under the buttons: what <b>Suggest Best</b> rates for, the context button tooltip's title.</summary>
+        [DataSourceProperty]
+        public string AdvisorModeLine
+        {
+            get { return AdvisorTextRenderer.ContextTitle(CurrentContext()); }
         }
 
         /// <summary>

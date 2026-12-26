@@ -37,6 +37,7 @@ namespace SmithingSuite.Scenarios
         private const int CleanupLoopCap = 5;
         private const string PikeTemplateId = "TwoHandedPolearm";
         private const string PikeUsageId = "TwoHandedPolearm_Pike";
+        private const string ModeLineId = "SmithingSuiteAdvisorModeLine";
 
         // src/ModuleData/Languages/DE/std_smithingsuite_strings_de.xml: SmithingSuite_Advisor_SuggestBest, _OnFootTitle, _MountedTitle.
         private const string GermanSuggestTitle = "Bestes vorschlagen";
@@ -350,6 +351,15 @@ namespace SmithingSuite.Scenarios
 
             mixin.AdvisorContextHint.ExecuteEndHint();
             yield return ScenarioStep.Ticks(2);
+            CheckModeLine(ctx, mixin, root, tag);
+            string modeBefore = mixin.AdvisorModeLine;
+            mixin.ExecuteToggleMountedContext();
+            yield return ScenarioStep.Ticks(3);
+            ctx.Check("32x9.mode-line-follows-" + tag, mixin.AdvisorModeLine != modeBefore, "the context button changes the line under the buttons",
+                "'" + modeBefore + "' then '" + mixin.AdvisorModeLine + "'");
+            CheckModeLine(ctx, mixin, root, tag + "-other");
+            mixin.ExecuteToggleMountedContext();
+            yield return ScenarioStep.Ticks(2);
             foreach (ScenarioStep step in ShootSearching(ctx, mixin, root, tag))
             {
                 yield return step;
@@ -359,6 +369,22 @@ namespace SmithingSuite.Scenarios
             foreach (ScenarioStep step in WaitForMap())
             {
                 yield return step;
+            }
+        }
+
+        /// <summary>The mode line is on screen inside the plate and names the chosen mode.</summary>
+        private static void CheckModeLine(IScenarioContext ctx, WeaponDesignAdvisorMixin mixin, Widget root, string tag)
+        {
+            Widget line = root.FindChild(ModeLineId, true);
+            bool visible = line != null && line.IsRecursivelyVisible();
+            string text = mixin.AdvisorModeLine;
+            bool german = tag.StartsWith("de", StringComparison.Ordinal);
+            string expected = mixin.AdvisorIsMounted ? GermanMountedTitle : GermanOnFootTitle;
+            ctx.Check("32x9.mode-line-" + tag, visible && (german ? text == expected : !string.IsNullOrEmpty(text)),
+                "the active mode is written under the buttons" + (german ? " in German" : string.Empty), "'" + text + "', visible " + visible);
+            if (visible)
+            {
+                GeometryChecks.CheckWithin(ctx, "geometry.mode-line-32x9-" + tag, line, root.FindChild(GeometryChecks.AdvisorPlateId, true));
             }
         }
 

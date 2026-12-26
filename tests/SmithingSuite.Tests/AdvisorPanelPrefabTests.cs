@@ -198,6 +198,21 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
+        public void The_active_mode_is_written_where_the_progress_is_whenever_no_search_runs()
+        {
+            XElement mode = ById("SmithingSuiteAdvisorModeLine");
+            XElement progress = ById("SmithingSuiteAdvisorProgress");
+
+            Assert.Equal("@AdvisorIsSearching", Value(mode, "IsHidden"));
+            Assert.All(mode.DescendantsAndSelf().Where(e => e.Name != "Children"), e => Assert.Equal("true", Value(e, "DoNotAcceptEvents")));
+            Assert.Equal(new[] { "@AdvisorModeLine" }, mode.Descendants("TextWidget").Select(e => Value(e, "Text")));
+            foreach (string place in new[] { "DataSource", "WidthSizePolicy", "HeightSizePolicy", "SuggestedHeight", "VerticalAlignment", "MarginBottom" })
+            {
+                Assert.Equal(Value(progress, place), Value(mode, place));
+            }
+        }
+
+        [Fact]
         public void The_gamepad_reaches_both_buttons()
         {
             XElement scope = Assert.Single(Root().Descendants("NavigationScopeTargeter"));

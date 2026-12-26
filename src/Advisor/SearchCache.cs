@@ -14,7 +14,7 @@ namespace SmithingSuite.Advisor
     public sealed class SearchFingerprint
     {
         // Raise when the search or the score changes, so that older results are searched again.
-        private const string SearchVersion = "1";
+        private const string SearchVersion = "2";
         private const char OrderMark = '/';
 
         public string Parts { get; }
@@ -71,9 +71,13 @@ namespace SmithingSuite.Advisor
         public float Score { get; }
         public int Evaluations { get; }
 
+        /// <summary><see cref="OptimizationResult.TopScore"/> of that search.</summary>
+        public float TopScore { get; }
+
         public CachedDesign(DesignCandidate best, bool hasLegalResult, int difficulty, bool exceededDifficultyCap, float score,
-            int evaluations)
+            int evaluations, float topScore)
         {
+            TopScore = topScore;
             Best = best;
             HasLegalResult = hasLegalResult;
             Difficulty = difficulty;
@@ -92,7 +96,7 @@ namespace SmithingSuite.Advisor
         public const int MaxEntries = 200;
 
         private const string Header = "SmithingSuiteAdvisorCache\t1";
-        private const int FieldCount = 12;
+        private const int FieldCount = 13;
 
         // Oldest first.
         private readonly List<Tuple<string, SearchFingerprint, CachedDesign>> _entries =
@@ -154,7 +158,8 @@ namespace SmithingSuite.Advisor
                     design.HasLegalResult ? "1" : "0", design.ExceededDifficultyCap ? "1" : "0", Number(design.Difficulty),
                     design.Score.ToString("R", CultureInfo.InvariantCulture), Number(design.Evaluations),
                     string.Join(";", design.Best.Pieces.Select(p =>
-                        p.PieceId + "," + Number(p.PieceType) + "," + Number(p.PieceTier) + "," + Number(p.ScalePercentage)))))
+                        p.PieceId + "," + Number(p.PieceType) + "," + Number(p.PieceTier) + "," + Number(p.ScalePercentage))),
+                    design.TopScore.ToString("R", CultureInfo.InvariantCulture)))
                     .Append('\n');
             }
 
@@ -185,7 +190,8 @@ namespace SmithingSuite.Advisor
                         .ToArray();
                     cache.Put(f[0], new SearchFingerprint(f[1], Int(f[2]), f[3], f[4]),
                         new CachedDesign(new DesignCandidate(f[5], pieces), f[6] == "1", Int(f[8]), f[7] == "1",
-                            float.Parse(f[9], CultureInfo.InvariantCulture), Int(f[10])));
+                            float.Parse(f[9], CultureInfo.InvariantCulture), Int(f[10]),
+                            float.Parse(f[12], CultureInfo.InvariantCulture)));
                 }
             }
             catch (Exception ex) when (ex is FormatException || ex is OverflowException || ex is IndexOutOfRangeException)

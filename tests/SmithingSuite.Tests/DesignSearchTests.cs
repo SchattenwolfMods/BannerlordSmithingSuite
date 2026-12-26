@@ -229,6 +229,73 @@ namespace SmithingSuite.Tests
             Assert.Equal("b0@93+h0@100", Describe(search.Result.Best));
         }
 
+        // With the on-foot weights and the typical reference one point of attack speed is 0.37 score points.
+        private static DesignEvaluation Priced(float speed, int value, int difficulty = 10)
+            => new DesignEvaluation(new WeaponStats(speed, 50f, DamageKind.Cut, speed, 50f, DamageKind.Cut, 80f, 90f, 1.2f, 3, value),
+                difficulty);
+
+        // b0 scores best; b1 is 0.37 behind it, b2 0.74 (but only 0.37 behind b1); b3 is above the skill of 300.
+        // b0@93 can only be reached as the design on screen.
+        private static Fake Market() => new Fake(c =>
+        {
+            if (c.Pieces.Any(p => p.ScalePercentage == 93))
+            {
+                return Priced(99.2f, 600);
+            }
+
+            switch (Id(c, Blade))
+            {
+                case "b0": return Priced(100f, 10);
+                case "b1": return Priced(99f, 500);
+                case "b2": return Priced(98f, 9000);
+                default: return Priced(100f, 99999, difficulty: 400);
+            }
+        });
+
+        private static PieceCatalogue MarketPieces() => Catalogue(OneScale,
+            Piece("b0", Blade, 1), Piece("b1", Blade, 2), Piece("b2", Blade, 3), Piece("b3", Blade, 4), Piece("h0", Handle));
+
+        private static DesignCandidate Bladed(string blade, int scale = 100) => Design(Piece(blade, Blade, 1, scale), Piece("h0", Handle));
+
+        private static CachedDesign Cached(OptimizationResult found)
+            => new CachedDesign(found.Best, found.HasLegalResult, found.BestDifficulty, found.ExceededDifficultyCap,
+                found.Score.CombatTotal, found.EvaluationsUsed, found.TopScore);
+
+        [Theory]
+        [InlineData("b0")]
+        [InlineData("b1")]
+        [InlineData("b2")]
+        public void AmongDesignsWithinHalfAPointOfTheBest_TheMostValuableIsOffered(string onScreen)
+        {
+            var search = Run(Market(), Bladed(onScreen), MarketPieces());
+
+            Assert.Equal("b1@100+h0@100", Describe(search.Result.Best));
+        }
+
+        [Fact]
+        public void AFartherDesignIsNotOfferedForItsValue_EvenWhenItIsSeenLast()
+        {
+            var fake = new Fake(c => Id(c, Blade) == "b0" ? Priced(100f, 10) : Priced(98f, 9000));
+
+            var search = Run(fake, Bladed("b0"), Grid(2, 1));
+
+            Assert.Equal("b0@100+h0@100", Describe(search.Result.Best));
+        }
+
+        // The cache has to answer as a fresh search would.
+        [Theory]
+        [InlineData("b0", 100, "b1@100+h0@100")]
+        [InlineData("b2", 100, "b1@100+h0@100")]
+        [InlineData("b0", 93, "b0@93+h0@100")]
+        public void ACachedResultWeighsTheDesignOnScreenLikeASearch(string blade, int scale, string expected)
+        {
+            var found = Run(Market(), Bladed("b0"), MarketPieces()).Result;
+
+            OptimizationResult reused = DesignSearch.Reuse(Cached(found), Market(), Bladed(blade, scale), MarketPieces(), Options());
+
+            Assert.Equal(expected, Describe(reused.Best));
+        }
+
         [Fact]
         public void ADesignNoBetterThanTheCurrentOneDoesNotReplaceIt()
         {
@@ -403,7 +470,7 @@ namespace SmithingSuite.Tests
             var fake = new Fake(c => Value(Id(c, Blade) == "b2" ? 60f : 30f));
             var found = Run(fake, seed, Grid(3, 2)).Result;
             var cached = new CachedDesign(found.Best, found.HasLegalResult, found.BestDifficulty, found.ExceededDifficultyCap,
-                found.Score.CombatTotal, found.EvaluationsUsed);
+                found.Score.CombatTotal, found.EvaluationsUsed, found.TopScore);
             fake.Evaluated.Clear();
 
             OptimizationResult reused = DesignSearch.Reuse(cached, fake, seed, Grid(3, 2), options);
@@ -418,7 +485,7 @@ namespace SmithingSuite.Tests
         public void ACachedNothingIsSearchedAgain_WhenTheDesignOnScreenWorks()
         {
             var seed = Design(Piece("b0", Blade), Piece("h0", Handle));
-            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99);
+            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99, 0f);
 
             Assert.Null(DesignSearch.Reuse(nothing, new Fake(c => Value(30f)), seed, Grid(3, 2), Options()));
         }
@@ -427,7 +494,7 @@ namespace SmithingSuite.Tests
         public void ACachedNothingStands_WhileTheDesignOnScreenDoesNotWorkEither()
         {
             var seed = Design(Piece("b0", Blade), Piece("h0", Handle));
-            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99);
+            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99, 0f);
             var fake = new Fake(c => Value(30f, shortfall: 5f));
 
             OptimizationResult reused = DesignSearch.Reuse(nothing, fake, seed, Grid(3, 2), Options());
@@ -440,7 +507,7 @@ namespace SmithingSuite.Tests
         public void ACachedNothingIsSearchedAgain_WhenTheDesignOnScreenCannotBeRated()
         {
             var seed = Design(Piece("b0", Blade), Piece("h0", Handle));
-            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99);
+            var nothing = new CachedDesign(seed, false, 0, false, 0f, 99, 0f);
             var fake = new Fake(c => Value(30f));
             var broken = new Fake(c => throw new InvalidOperationException("engine"));
 
@@ -454,7 +521,7 @@ namespace SmithingSuite.Tests
             var fake = new Fake(c => Value(c.Pieces.Any(p => p.ScalePercentage == 93) ? 90f : 30f));
             var best = Design(Piece("b1", Blade), Piece("h0", Handle));
             float score = Run(new Fake(c => Value(30f)), best, Grid(2, 1)).Result.Score.CombatTotal;
-            var cached = new CachedDesign(best, true, 10, false, score, 2);
+            var cached = new CachedDesign(best, true, 10, false, score, 2, score);
             var seed = Design(Piece("b0", Blade, 1, 93), Piece("h0", Handle));
 
             Assert.Equal(Describe(seed), Describe(DesignSearch.Reuse(cached, fake, seed, Grid(2, 1), options).Best));

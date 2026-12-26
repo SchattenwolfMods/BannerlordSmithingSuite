@@ -660,6 +660,7 @@ namespace SmithingSuite.UI
                 "best_found", legal ? "yes" : "no",
                 "outcome", decision.Outcome.ToString(),
                 "score", legal ? ProofFormat.Number(result.Score.CombatTotal) : "-",
+                "top_score", legal ? ProofFormat.Number(result.TopScore) : "-",
                 "axes", legal ? AdvisorPresentation.ProofBreakdown(result.Score) : "-",
                 "difficulty", legal ? result.BestDifficulty.ToString() : "-",
                 "skill", run.Live.Skill.ToString(),
@@ -718,7 +719,7 @@ namespace SmithingSuite.UI
         private static void Store(PendingSearch run, OptimizationResult result)
         {
             Cache.Put(run.CacheKey, run.Print, new CachedDesign(result.Best, result.HasLegalResult, result.BestDifficulty,
-                result.ExceededDifficultyCap, result.Score?.CombatTotal ?? 0f, result.EvaluationsUsed));
+                result.ExceededDifficultyCap, result.Score?.CombatTotal ?? 0f, result.EvaluationsUsed, result.TopScore));
             Cache.Save(CachePath, LogCacheProblem);
         }
 

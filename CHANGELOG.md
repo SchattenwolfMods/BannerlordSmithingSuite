@@ -33,6 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   between fighting on foot and mounted. The advisor panel with its Apply and Close buttons is gone.
 - Crafting advisor, mounted: reach counts half as much as before (`MountedReachWeight` 0.6 instead of 1.2), so it no longer
   trades damage and handling for length. A saved 1.2 was the old default and follows the new one; other values stay.
+- Crafting advisor: among designs that rate at most half a point behind the best, it now takes the most valuable one.
+  Such a design can be harder to forge. Saved search results are searched again once.
 - Crafting advisor: the line under the two buttons names the mode it rates for, **Fighting on foot** or **Fighting mounted**.
 - Crafting advisor: **Suggest Best** works for weapons whose only guard or pommel is "no guard" or "no pommel" (the pike);
   it said that an unlocked part is missing. Weapons that take these besides other parts try them too.

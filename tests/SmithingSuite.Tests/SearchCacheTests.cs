@@ -35,7 +35,7 @@ namespace SmithingSuite.Tests
             => new CachedDesign(new DesignCandidate("sword", new[]
             {
                 new DesignPiece("blade-a", 0, 3, 105), new DesignPiece("handle-a", 2, 2, 90),
-            }), true, 210, false, score, 4321);
+            }), true, 210, false, score, 4321, 186.5f);
 
         private static SearchCache With(string key, SearchFingerprint fingerprint)
         {
@@ -59,6 +59,7 @@ namespace SmithingSuite.Tests
             Assert.Equal(210, entry.Difficulty);
             Assert.Equal(186.25f, entry.Score);
             Assert.Equal(4321, entry.Evaluations);
+            Assert.Equal(186.5f, entry.TopScore);
         }
 
         [Fact]
@@ -117,7 +118,7 @@ namespace SmithingSuite.Tests
         [InlineData("garbage")]
         [InlineData("SmithingSuiteAdvisorCache\t0\n")]
         [InlineData("SmithingSuiteAdvisorCache\t1\nbroken line\n")]
-        [InlineData("SmithingSuiteAdvisorCache\t1\nkey\tparts\tx\ty\tz\tsword\t1\t0\tnot-a-number\t1\t1\tblade,0,1,100\n")]
+        [InlineData("SmithingSuiteAdvisorCache\t1\nkey\tparts\tx\ty\tz\tsword\t1\t0\tnot-a-number\t1\t1\tblade,0,1,100\t1\n")]
         public void CorruptOrOldTextIsIgnored(string text)
         {
             Assert.Equal(0, SearchCache.Parse(text).Count);

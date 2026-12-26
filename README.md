@@ -105,7 +105,9 @@ from `DefaultStrikeMagnitudeModel`, not from community guesswork. Only the *weig
 
 The combat score makes the axes comparable first: damage, speed, reach and handling each count as a
 share of a strong value for that weapon class (the 95th percentile of the game's weapons of the class,
-your own forgings left out), and the score is the weighted average of those shares in percent.
+your own forgings left out), and the score is the weighted average of those shares in percent. Among
+designs at most half a point behind the best one found, the advisor takes the most valuable; that one can
+be harder to forge, which lowers the odds of a good quality.
 
 ## Requirements
 

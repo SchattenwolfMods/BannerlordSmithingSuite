@@ -23,5 +23,8 @@ namespace SmithingSuite.Advisor
         public static readonly int[] ScaleSteps = { 90, 95, 100, 105, 110 };
 
         public const int DefaultScalePercentage = 100;
+
+        /// <summary>Among designs this many score points behind the best, the most valuable one is offered.</summary>
+        public const float ValueWindow = 0.5f;
     }
 }

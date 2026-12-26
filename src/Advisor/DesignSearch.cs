@@ -104,6 +104,10 @@ namespace SmithingSuite.Advisor
         public bool HasLegalResult { get; }
 
         public WeaponScore Score { get; }
+
+        /// <summary>The highest score found; <see cref="Best"/> may be up to <see cref="AdvisorSearchPolicy.ValueWindow"/> behind it.</summary>
+        public float TopScore { get; }
+
         public int EvaluationsUsed { get; }
         public int BestDifficulty { get; }
         public bool ExceededDifficultyCap { get; }
@@ -112,8 +116,9 @@ namespace SmithingSuite.Advisor
         public bool Failed { get; }
 
         public OptimizationResult(DesignCandidate best, bool hasLegalResult, WeaponScore score, int evaluationsUsed,
-            int bestDifficulty = 0, bool exceededDifficultyCap = false, bool failed = false)
+            int bestDifficulty = 0, bool exceededDifficultyCap = false, bool failed = false, float topScore = 0f)
         {
+            TopScore = topScore;
             Best = best;
             HasLegalResult = hasLegalResult;
             Score = score;
@@ -143,6 +148,8 @@ namespace SmithingSuite.Advisor
         private readonly IEnumerator<bool> _work;
         private readonly HashSet<(long, long)> _visited = new HashSet<(long, long)>();
         private readonly List<Entry> _top = new List<Entry>();
+        // The designs close enough to the best to be offered for their value: none beaten in both score and value.
+        private readonly List<Entry> _close = new List<Entry>();
         private readonly int _topSize;
         private readonly double _estimate;
 
@@ -173,9 +180,11 @@ namespace SmithingSuite.Advisor
         {
             get
             {
-                bool legal = _best != null && _best.Rank.FillsOrder;
-                return new OptimizationResult(legal ? Candidate(_best.Design) : _seedDesign, legal, legal ? _best.Score : null,
-                    _evaluations, legal ? _best.Difficulty : 0, legal && _best.Difficulty > _options.MaxDifficulty, Failed);
+                Entry pick = Pick(_best?.Rank ?? default);
+                bool legal = pick != null && pick.Rank.FillsOrder;
+                return new OptimizationResult(legal ? Candidate(pick.Design) : _seedDesign, legal, legal ? pick.Score : null,
+                    _evaluations, legal ? pick.Difficulty : 0, legal && pick.Difficulty > _options.MaxDifficulty, Failed,
+                    legal ? _best.Score.CombatTotal : 0f);
             }
         }
 
@@ -277,9 +286,12 @@ namespace SmithingSuite.Advisor
                 check.Consider(check._seed);
             }
 
-            bool seedWins = check._best != known;
-            return new OptimizationResult(seedWins ? seed : cached.Best, true, check._best.Score, check._evaluations,
-                check._best.Difficulty, check._best.Difficulty > options.MaxDifficulty);
+            // The best the search saw still sets how far behind a design may be, though the cache does not hold that design.
+            Rank searched = known.Rank.WithScore(cached.TopScore);
+            Rank best = searched.IsBetterThan(check._best.Rank) ? searched : check._best.Rank;
+            Entry pick = check.Pick(best);
+            return new OptimizationResult(pick != known ? seed : cached.Best, true, pick.Score, check._evaluations,
+                pick.Difficulty, pick.Difficulty > options.MaxDifficulty, topScore: Math.Max(cached.TopScore, check._best.Score.CombatTotal));
         }
 
         private IEnumerable<bool> Work()
@@ -521,7 +533,7 @@ namespace SmithingSuite.Advisor
                     unbuildable ? float.PositiveInfinity : Math.Max(0f, evaluation.OrderShortfall),
                     evaluation.Difficulty > skill ? evaluation.Difficulty : 0,
                     score.CombatTotal);
-                entry = new Entry(design, rank, score, evaluation.Difficulty);
+                entry = new Entry(design, rank, score, evaluation.Difficulty, evaluation.Stats.Value);
             }
             catch (Exception)
             {
@@ -538,10 +550,32 @@ namespace SmithingSuite.Advisor
                 _best = entry;
             }
 
+            Offer(entry, design == _seed);
+
             if (Method != SearchMethod.Exhaustive)
             {
                 Keep(entry);
             }
+        }
+
+        private void Offer(Entry entry, bool isSeed)
+        {
+            _close.RemoveAll(e => !e.Rank.IsCloseTo(_best.Rank));
+            // Of two that are equal in both, the one seen first stays, except that the current design is never swapped.
+            if (!entry.Rank.IsCloseTo(_best.Rank)
+                || _close.Any(e => e.IsAtLeast(entry) && !(isSeed && entry.IsAtLeast(e))))
+            {
+                return;
+            }
+
+            _close.RemoveAll(e => entry.IsAtLeast(e));
+            _close.Add(entry);
+        }
+
+        // Of the designs close to the best one, the most valuable.
+        private Entry Pick(Rank best)
+        {
+            return _close.Where(e => e.Rank.IsCloseTo(best)).OrderByDescending(e => e.Value).FirstOrDefault() ?? _best;
         }
 
         // The best designs, one per piece combination.
@@ -682,6 +716,18 @@ namespace SmithingSuite.Advisor
                 _score = score;
             }
 
+            public Rank WithScore(float score)
+            {
+                return new Rank(_shortfall, OverSkill, score);
+            }
+
+            /// <summary>As good on order and skill, and at most <see cref="AdvisorSearchPolicy.ValueWindow"/> points behind.</summary>
+            public bool IsCloseTo(Rank best)
+            {
+                return _shortfall == best._shortfall && OverSkill == best.OverSkill
+                    && _score >= best._score - AdvisorSearchPolicy.ValueWindow;
+            }
+
             public bool IsBetterThan(Rank other)
             {
                 if (_shortfall != other._shortfall)
@@ -699,13 +745,20 @@ namespace SmithingSuite.Advisor
             public readonly Rank Rank;
             public readonly WeaponScore Score;
             public readonly int Difficulty;
+            public readonly int Value;
 
-            public Entry(Design design, Rank rank, WeaponScore score, int difficulty)
+            public Entry(Design design, Rank rank, WeaponScore score, int difficulty, int value)
             {
                 Design = design;
                 Rank = rank;
                 Score = score;
                 Difficulty = difficulty;
+                Value = value;
+            }
+
+            public bool IsAtLeast(Entry other)
+            {
+                return !other.Rank.IsBetterThan(Rank) && Value >= other.Value;
             }
         }
     }

@@ -190,6 +190,7 @@ namespace SmithingSuite.Integration
                     allLeftOut = leftOut > 0 && PlanGapAnalyzer.AllOpenStacksLeftOut(preview, SmithingSession.ExcludedStacks);
                     proofNote = outcome.Report.RefusedActions > 0 ? RefusedRunMessage(outcome)
                         : options.Pause == SettingsPause.SmeltingAndRefining ? new TextObject(SettingsReport.PausedRunNotice, null).ToString()
+                        : options.Pause == SettingsPause.Smelting ? new TextObject(SettingsReport.OverviewSmeltPausedText, null).ToString()
                         : allLeftOut ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage();
                     _connector.Report(proofNote);
                     return;

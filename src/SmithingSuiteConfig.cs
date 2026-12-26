@@ -7,11 +7,20 @@ namespace SmithingSuite
     /// </summary>
     public static class SmithingSuiteConfig
     {
-        /// <summary>True after a broken settings file: nothing is smelted automatically this session.</summary>
+        /// <summary>
+        /// True after an unreadable settings file or a rejected value that protects materials: automatic runs neither
+        /// smelt nor refine this session.
+        /// </summary>
+        public static bool AutomationPaused { get; set; }
+
+        /// <summary>True when the one-time value limit step failed: nothing is smelted automatically this session.</summary>
         public static bool SmeltingPaused { get; set; }
 
-        /// <summary>The smelt share automatic runs use; 0 (no smelting) while <see cref="SmeltingPaused"/>.</summary>
-        public static int EffectiveSmeltSharePercent => SmeltingPaused ? 0 : SmeltStaminaSharePercent;
+        public static Logic.SettingsPause Pause => AutomationPaused ? Logic.SettingsPause.SmeltingAndRefining
+            : SmeltingPaused ? Logic.SettingsPause.Smelting : Logic.SettingsPause.None;
+
+        /// <summary>The smelt share automatic runs use; 0 (no smelting) while <see cref="Pause"/> holds them back.</summary>
+        public static int EffectiveSmeltSharePercent => Pause == Logic.SettingsPause.None ? SmeltStaminaSharePercent : 0;
 
         /// <summary>
         /// When true, <see cref="Integration.SmithingLog"/> writes a detailed per-phase trace to

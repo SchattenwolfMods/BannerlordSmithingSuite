@@ -99,7 +99,10 @@ namespace SmithingSuite.Logic
             trace.RefineSmithPool(afterSmelt.Smiths);
 
             // No caller floors (null); goal, per-tier target and charcoal reserve come from the options.
-            RefinePlan refine = RefinePlanner.Plan(afterSmelt.Smiths, afterSmelt.Stock, null, options.Refine);
+            // A pause over refining plans nothing: the reserves in the options may not be the player's.
+            RefinePlan refine = options.Pause == SettingsPause.SmeltingAndRefining
+                ? new RefinePlan(new RefineAction[0])
+                : RefinePlanner.Plan(afterSmelt.Smiths, afterSmelt.Stock, null, options.Refine);
             trace.RefinePlanResult(refine, afterSmelt.Smiths);
             RunState afterRefine = afterSmelt.Apply(refine);
             trace.MaterialStockSnapshot("Material stock AFTER", afterRefine.Stock);
@@ -181,6 +184,7 @@ namespace SmithingSuite.Logic
         {
             currentOptions = currentOptions ?? new SmithingRunOptions(100, SmeltGuardRules.Default);
             if (currentOptions.SmeltSharePercent != preview.Options.SmeltSharePercent
+                || currentOptions.Pause != preview.Options.Pause
                 || currentOptions.GuardRules.MaxSmeltValue != preview.Options.GuardRules.MaxSmeltValue
                 || !currentOptions.Refine.IsSameAs(preview.Options.Refine))
             {

@@ -244,7 +244,7 @@ namespace SmithingSuite.Integration
             WaitScope scope = SmithingSuiteConfig.WaitSmithingAlsoSmelt ? WaitScope.RefineAndSmelt : WaitScope.RefineOnly;
             if (scope == WaitScope.RefineOnly)
             {
-                options = new SmithingRunOptions(0, options.GuardRules, options.Refine);
+                options = options.WithoutSmelting();
             }
 
             var floorConnector = new StaminaFloorConnector(_connector, SmithingSuiteConfig.WaitSmithingKeepStamina);

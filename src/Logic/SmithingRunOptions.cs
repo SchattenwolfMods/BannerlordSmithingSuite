@@ -1,5 +1,13 @@
 namespace SmithingSuite.Logic
 {
+    /// <summary>How far a problem with a settings file holds automatic smithing back.</summary>
+    public enum SettingsPause
+    {
+        None,
+        Smelting,
+        SmeltingAndRefining
+    }
+
     /// <summary>
     /// The caller-supplied settings for one <see cref="SmithingRun.Execute"/> call. Exists because
     /// this engine-free layer cannot reference <c>SmithingSuiteConfig</c>/MCM: the caller reads
@@ -25,11 +33,19 @@ namespace SmithingSuite.Logic
         /// </summary>
         public RefinePolicy Refine { get; }
 
-        public SmithingRunOptions(int smeltSharePercent, SmeltGuardRules guardRules, RefinePolicy refine = null)
+        /// <summary>What a problem with a settings file holds back; a paused smelt forces the share to 0.</summary>
+        public SettingsPause Pause { get; }
+
+        public SmithingRunOptions(int smeltSharePercent, SmeltGuardRules guardRules, RefinePolicy refine = null,
+            SettingsPause pause = SettingsPause.None)
         {
-            SmeltSharePercent = smeltSharePercent;
+            SmeltSharePercent = pause == SettingsPause.None ? smeltSharePercent : 0;
             GuardRules = guardRules ?? SmeltGuardRules.Default;
             Refine = refine ?? RefinePolicy.HighestTier;
+            Pause = pause;
         }
+
+        /// <summary>The same settings for a run that only refines.</summary>
+        public SmithingRunOptions WithoutSmelting() => new SmithingRunOptions(0, GuardRules, Refine, Pause);
     }
 }

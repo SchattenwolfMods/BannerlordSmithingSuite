@@ -58,8 +58,12 @@ namespace SmithingSuite.Config
         private static UserConfigKey Weight(string name, double defaultValue, Func<string> comment) =>
             UserConfigKey.Number(name, defaultValue, 0, 3, comment);
 
-        /// <summary>Called once after loading; later changes come through the slider and the wait menu.</summary>
-        public static void Apply(UserConfigFile file)
+        /// <summary>
+        /// Called once after loading; later changes come through the slider and the wait menu. Takes the loader's log
+        /// with it (<see cref="SettingsReport.LogLines"/>) and pauses automatic smithing for this session when a file
+        /// could not be read or a value that protects materials was rejected.
+        /// </summary>
+        public static SettingsReport Apply(UserConfigFile file)
         {
             SmithingSuiteConfig.RefineBalanced = file.GetBool("RefineBalanced");
             SmithingSuiteConfig.TargetBarsPerTier = file.GetInt("TargetBarsPerTier");
@@ -87,7 +91,9 @@ namespace SmithingSuite.Config
             SmithingSuiteConfig.WaitSmithingEnabled = file.GetBool(WaitSmithing);
             SmithingSuiteConfig.WaitSmithingAlsoSmelt = file.GetBool(WaitAlsoSmelt);
 
-            SmithingSuiteConfig.SmeltingPaused = file.BrokenFile != null;
+            SettingsReport report = SettingsReport.Read(file.DrainLog());
+            SmithingSuiteConfig.AutomationPaused = file.BrokenFile != null || report.ProtectiveValueInvalid;
+            return report;
         }
     }
 }

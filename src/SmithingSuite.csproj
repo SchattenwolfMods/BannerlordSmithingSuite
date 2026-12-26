@@ -145,6 +145,7 @@
     <Compile Include="Config\UserConfigFile.cs" />
     <Compile Include="Config\SmithingSuiteUserKeys.cs" />
     <Compile Include="Config\SmeltValueOnce.cs" />
+    <Compile Include="Config\SettingsReport.cs" />
     <Compile Include="Logic\BuildDefaults.cs" />
     <Compile Include="Logic\LogMarkers.cs" />
     <Compile Include="Logic\BulkRepeat.cs" />

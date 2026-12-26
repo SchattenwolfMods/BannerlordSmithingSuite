@@ -179,7 +179,10 @@
     <string id="SmithingSuite_WaitMenu_Smithing_Tip" text="While you wait in a town, the smiths in your party refine automatically with their stamina every hour, using the same plan as the Auto key. Towns only. Off by default." />
     <string id="SmithingSuite_WaitMenu_AlsoSmelt_Tip" text="Smelting cannot be undone: the weapons are destroyed for their materials. On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only." />
     <string id="SmithingSuite_Cfg_Header" text="Smithing Suite - fine tuning. Changes apply after a restart of the game." />
-    <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: the settings file cannot be read. Defaults apply and nothing is smelted automatically: " />
+    <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: the settings file cannot be read. Defaults apply and nothing is smelted or refined automatically: " />
+    <string id="SmithingSuite_Cfg_InvalidPaused" text="Smithing Suite: invalid values in the settings, so it neither smelts nor refines automatically: " />
+    <string id="SmithingSuite_Cfg_Invalid" text="Smithing Suite: invalid values in the settings, the defaults apply: " />
+    <string id="SmithingSuite_Auto_Paused" text="Nothing smelted or refined: automatic smithing is paused because of a problem with the settings." />
     <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: an old menu value was not taken over: " />
     <string id="SmithingSuite_Cfg_SmeltValueRaised" text="Smithing Suite: Max Smelt Value was 0, the old default, and is now 10000, so weapons worth more are not smelted. For no limit set it to 0 again in the mod options." />
     <string id="SmithingSuite_Cfg_SmeltValueFailed" text="Smithing Suite: the one-time check of Max Smelt Value failed, a settings file cannot be read or written. Nothing is smelted automatically until the next successful start." />

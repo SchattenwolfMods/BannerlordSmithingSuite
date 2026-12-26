@@ -1,4 +1,5 @@
 using System;
+using SmithingSuite.Config;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Localization;
@@ -27,6 +28,14 @@ namespace SmithingSuite.Integration
             string note = null;
             try
             {
+                if (SmithingSuiteConfig.AutomationPaused)
+                {
+                    // The charcoal reserve in force may not be the player's, and a refine cannot be undone.
+                    ProofLog.Event("UI", "button", "smithingsuite_refine_missing", "result", "refused", "reason", "settings-paused");
+                    connector.Report(new TextObject(SettingsReport.PausedRunNotice, null).ToString());
+                    return false;
+                }
+
                 SmithingSuiteMcmSettings.Apply();
                 string settlement = Settlement.CurrentSettlement != null && Settlement.CurrentSettlement.Name != null
                     ? Settlement.CurrentSettlement.Name.ToString()

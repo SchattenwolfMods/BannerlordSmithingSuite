@@ -224,6 +224,7 @@ namespace SmithingSuite.Scenarios
         private readonly bool _waitSmeltBefore = SmithingSuiteConfig.WaitSmithingAlsoSmelt;
         private readonly int _waitKeepBefore = SmithingSuiteConfig.WaitSmithingKeepStamina;
         private readonly bool _pausedBefore = SmithingSuiteConfig.SmeltingPaused;
+        private readonly bool _allPausedBefore = SmithingSuiteConfig.AutomationPaused;
 
         public void Pin()
         {
@@ -236,6 +237,7 @@ namespace SmithingSuite.Scenarios
             SmithingSuiteConfig.WaitSmithingAlsoSmelt = false;
             SmithingSuiteConfig.WaitSmithingKeepStamina = 0;
             SmithingSuiteConfig.SmeltingPaused = false;
+            SmithingSuiteConfig.AutomationPaused = false;
         }
 
         public void Restore()
@@ -249,6 +251,7 @@ namespace SmithingSuite.Scenarios
             SmithingSuiteConfig.WaitSmithingAlsoSmelt = _waitSmeltBefore;
             SmithingSuiteConfig.WaitSmithingKeepStamina = _waitKeepBefore;
             SmithingSuiteConfig.SmeltingPaused = _pausedBefore;
+            SmithingSuiteConfig.AutomationPaused = _allPausedBefore;
         }
     }
 

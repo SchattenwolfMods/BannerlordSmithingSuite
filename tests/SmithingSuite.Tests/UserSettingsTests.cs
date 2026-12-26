@@ -62,6 +62,7 @@ namespace SmithingSuite.Tests
             SmithingSuiteConfig.WaitSmithingAlsoSmelt = false;
             SmithingSuiteConfig.WaitSmithingKeepStamina = 0;
             SmithingSuiteConfig.SmeltingPaused = false;
+            SmithingSuiteConfig.AutomationPaused = false;
             ScoreWeights.OnFootEffectiveDamageWeight = 1.0f;
             ScoreWeights.OnFootAttackSpeedWeight = 1.0f;
             ScoreWeights.OnFootReachWeight = 0.2f;
@@ -137,7 +138,7 @@ namespace SmithingSuite.Tests
             Start();
 
             Assert.Equal(50, SmithingSuiteConfig.SmeltStaminaSharePercent);
-            Assert.False(SmithingSuiteConfig.SmeltingPaused);
+            Assert.False(SmithingSuiteConfig.AutomationPaused);
             Assert.False(SmithingSuiteConfig.VerboseLogging);
             Assert.Equal(Logic.BuildDefaults.ProofLogDefault, SmithingSuiteConfig.ProofLog);
             string text = File.ReadAllText(Path.Combine(_configs, "SchattenwolfMods", "SmithingSuite.json"));
@@ -169,7 +170,7 @@ namespace SmithingSuite.Tests
         }
 
         [Fact]
-        public void A_broken_file_stops_automatic_smelting_for_the_session()
+        public void A_broken_file_stops_automatic_smelting_and_refining_for_the_session()
         {
             string path = Path.Combine(_configs, "SchattenwolfMods", "SmithingSuite.json");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -178,7 +179,7 @@ namespace SmithingSuite.Tests
 
             Start();
 
-            Assert.True(SmithingSuiteConfig.SmeltingPaused);
+            Assert.True(SmithingSuiteConfig.AutomationPaused);
             Assert.Equal(0, SmithingSuiteConfig.EffectiveSmeltSharePercent);
         }
     }

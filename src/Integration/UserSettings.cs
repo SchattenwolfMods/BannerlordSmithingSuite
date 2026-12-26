@@ -17,6 +17,7 @@ namespace SmithingSuite.Integration
         private static UserConfigFile _file;
         private static bool _written;
         private static SmeltValueStep _smeltValueStep;
+        private static SettingsReport _report;
 
         public static bool IsLoaded => _file != null;
 
@@ -27,15 +28,16 @@ namespace SmithingSuite.Integration
                 string configs = Path.GetDirectoryName(new PlatformFilePath(EngineFilePaths.ConfigsPath, "x").FileFullPath);
                 _file = UserConfigFile.Load(configs, SmithingSuiteUserSettings.ModuleId,
                     SmithingSuiteUserSettings.Keys(Text), SmithingSuiteUserSettings.OldMcmPath(configs));
-                SmithingSuiteUserSettings.Apply(_file);
+                _report = SmithingSuiteUserSettings.Apply(_file);
+                LogLoader(_report.LogLines);
 
                 // After the takeover has backed up the MCM file, before MCM reads it.
                 _smeltValueStep = SmeltValueOnce.Run(configs, line => SmithingLog.Always("SETTINGS " + line));
             }
             catch (Exception ex)
             {
-                // Unknown values: the defaults may be looser than the player's, so nothing is smelted automatically.
-                SmithingSuiteConfig.SmeltingPaused = true;
+                // Unknown values: the defaults may be looser than the player's, so nothing is smelted or refined.
+                SmithingSuiteConfig.AutomationPaused = true;
                 SmithingLog.Error("UserSettings: could not load the settings file - " + ex);
             }
         }
@@ -67,7 +69,10 @@ namespace SmithingSuite.Integration
             }
         }
 
-        /// <summary>A chat line while the settings file is broken, and one for each old value that was not taken over.</summary>
+        /// <summary>
+        /// A chat line while the settings file is broken, one that names the rejected values, and one for each old
+        /// value that was not taken over.
+        /// </summary>
         public static void ShowProblems()
         {
             if (_file == null)
@@ -77,7 +82,12 @@ namespace SmithingSuite.Integration
 
             if (_file.BrokenFile != null)
             {
-                Chat(Text("{=SmithingSuite_Cfg_Broken}Smithing Suite: the settings file cannot be read. Defaults apply and nothing is smelted automatically: ") + _file.BrokenFile);
+                Chat(Text(SettingsReport.BrokenNotice) + _file.BrokenFile);
+            }
+
+            if (_report?.InvalidNotice != null)
+            {
+                Chat(Text(_report.InvalidNotice) + string.Join(", ", _report.InvalidValues));
             }
 
             foreach (string missed in _file.MissedOldValues)
@@ -91,7 +101,12 @@ namespace SmithingSuite.Integration
                 Chat(Text(smeltValueNotice));
             }
 
-            foreach (string line in _file.DrainLog())
+            LogLoader(_file.DrainLog());
+        }
+
+        private static void LogLoader(System.Collections.Generic.IEnumerable<string> lines)
+        {
+            foreach (string line in lines)
             {
                 SmithingLog.Always("SETTINGS " + line);
             }

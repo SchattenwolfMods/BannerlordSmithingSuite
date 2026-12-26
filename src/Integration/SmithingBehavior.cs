@@ -1,5 +1,6 @@
 using System;
 using Helpers;
+using SmithingSuite.Config;
 using SmithingSuite.Logic;
 using SmithingSuite.UI;
 using SmithingSuite.UI.Overview;
@@ -188,6 +189,7 @@ namespace SmithingSuite.Integration
                     int leftOut = SmithingSession.ExcludedStacks.Count;
                     allLeftOut = leftOut > 0 && PlanGapAnalyzer.AllOpenStacksLeftOut(preview, SmithingSession.ExcludedStacks);
                     proofNote = outcome.Report.RefusedActions > 0 ? RefusedRunMessage(outcome)
+                        : options.Pause == SettingsPause.SmeltingAndRefining ? new TextObject(SettingsReport.PausedRunNotice, null).ToString()
                         : allLeftOut ? NothingToDoLeftOutMessage(leftOut) : NothingToDoMessage();
                     _connector.Report(proofNote);
                     return;
@@ -327,7 +329,8 @@ namespace SmithingSuite.Integration
                     SmithingSuiteConfig.CharcoalReserve,
                     SmithingSuiteConfig.TierCurvePercent,
                     SmithingSuiteConfig.HardwoodReserve,
-                    SmithingSuiteConfig.OreReserve));
+                    SmithingSuiteConfig.OreReserve),
+                SmithingSuiteConfig.Pause);
         }
 
         /// <summary>

@@ -161,7 +161,10 @@
     <string id="SmithingSuite_WaitMenu_Smithing_Tip" text="Während du in einer Stadt wartest, veredeln die Schmiede deiner Gruppe jede Stunde automatisch mit ihrer Ausdauer, nach demselben Plan wie die Auto-Taste. Nur in Städten. Standardmäßig aus." />
     <string id="SmithingSuite_WaitMenu_AlsoSmelt_Tip" text="Einschmelzen lässt sich nicht rückgängig machen: Die Waffen werden für ihre Materialien zerstört. An: Der Wartelauf schmilzt auch Waffen ein, nach den Regeln der Auto-Taste und mit den Waffen, die du in der Schmiede-Übersicht ausgenommen hast (diese Liste ist nach jedem Laden leer). Aus: nur veredeln." />
     <string id="SmithingSuite_Cfg_Header" text="Smithing Suite - Feineinstellungen. Änderungen gelten nach einem Neustart des Spiels." />
-    <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: Die Einstellungsdatei ist nicht lesbar. Es gelten Standardwerte, und nichts wird automatisch eingeschmolzen: " />
+    <string id="SmithingSuite_Cfg_Broken" text="Smithing Suite: Die Einstellungsdatei ist nicht lesbar. Es gelten Standardwerte, und nichts wird automatisch eingeschmolzen oder veredelt: " />
+    <string id="SmithingSuite_Cfg_InvalidPaused" text="Smithing Suite: Ungültige Werte in den Einstellungen. Deshalb wird nichts automatisch eingeschmolzen oder veredelt: " />
+    <string id="SmithingSuite_Cfg_Invalid" text="Smithing Suite: Ungültige Werte in den Einstellungen, es gelten die Standardwerte: " />
+    <string id="SmithingSuite_Auto_Paused" text="Nichts eingeschmolzen oder veredelt: Das automatische Schmieden ist wegen eines Problems mit den Einstellungen angehalten." />
     <string id="SmithingSuite_Cfg_Missed" text="Smithing Suite: Ein alter Menüwert wurde nicht übernommen: " />
     <string id="SmithingSuite_Cfg_SmeltValueRaised" text="Smithing Suite: Der maximale Einschmelzwert stand auf 0, dem früheren Standard, und steht jetzt auf 10000. Wertvollere Waffen werden nicht eingeschmolzen. Für keine Grenze in den Mod-Optionen wieder 0 einstellen." />
     <string id="SmithingSuite_Cfg_SmeltValueFailed" text="Smithing Suite: Die einmalige Prüfung des maximalen Einschmelzwerts ist gescheitert, eine Einstellungsdatei ist nicht lesbar oder nicht schreibbar. Bis zum nächsten erfolgreichen Start wird nichts automatisch eingeschmolzen." />

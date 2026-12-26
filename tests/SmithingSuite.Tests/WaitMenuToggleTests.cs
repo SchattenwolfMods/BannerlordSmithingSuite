@@ -102,6 +102,19 @@ namespace SmithingSuite.Tests
             Assert.Contains("cannot be undone", WaitMenuToggles.Tooltip(WaitToggle.AlsoSmelt));
         }
 
+        [Theory]
+        [InlineData(WaitToggle.Smithing)]
+        [InlineData(WaitToggle.AlsoSmelt)]
+        public void TooltipNamesTheTownMenuOption(WaitToggle which)
+        {
+            string id = AssertMatchesXml(WaitMenuToggles.Tooltip(which));
+
+            foreach (string file in new[] { "std_smithingsuite_strings.xml", "DE/std_smithingsuite_strings_de.xml" })
+            {
+                Assert.Contains("'" + Text(file, "SmithingSuite_Auto_MenuOption") + "'", Text(file, id));
+            }
+        }
+
         // "{=id}Fallback": the English XML text for id is the fallback and German has an entry. Returns the id.
         private static string AssertMatchesXml(string raw)
         {

@@ -51,9 +51,9 @@ namespace SmithingSuite.Logic
         {
             return which == WaitToggle.Smithing
                 ? "{=SmithingSuite_WaitMenu_Smithing_Tip}While you wait in a town, the smiths in your party refine automatically with their stamina every hour, " +
-                  "using the same plan as the Auto key. Towns only. Off by default."
+                  "using the same plan as the town menu option 'Smelt and refine automatically'. Towns only. Off by default."
                 : "{=SmithingSuite_WaitMenu_AlsoSmelt_Tip}Smelting cannot be undone: the weapons are destroyed for their materials. " +
-                  "On: the wait run also smelts weapons, using the Auto key's rules and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only.";
+                  "On: the wait run also smelts weapons, using the rules of the town menu option 'Smelt and refine automatically' and the weapons you left out in the Smithy overview (that list is empty after every load). Off: refine only.";
         }
 
         /// <summary>

@@ -138,9 +138,14 @@ to make smithing cost more effective stamina. In test runs about 70 % of the sta
 
 Fine tuning lives in `Documents\Mount and Blade II Bannerlord\Configs\SchattenwolfMods\SmithingSuite.json`. The mod creates it
 at the first start, with every key and a comment in the game's language, and never changes it afterwards; changes apply after a
-restart of the game. Values you saved in the mod options of an earlier version are taken over once. If the file cannot be read,
-the defaults apply, the chat names the file and nothing is smelted automatically. What you set with the overview slider or in the
-town wait menu is stored separately in `SmithingSuite.ingame.json`.
+restart of the game. Values you saved in the mod options of an earlier version are taken over once; a stored Max Smelt Value
+of 0, the old default, is set to 10000 once, with a chat line. If the file cannot be read, the defaults apply, the chat names
+the file and nothing is smelted or refined automatically. The same pause applies when a value that holds back materials or
+stamina (`CharcoalReserve`, `HardwoodReserve`, `OreReserve`, `SmeltStaminaSharePercent`, `WaitSmithingKeepStamina`) is not
+valid; every invalid value is named in the chat. Paused means that the town option, the overview, smithing while waiting and
+*Refine missing* do nothing. Clicks in the vanilla smithy, Shift and Ctrl included, keep working, with the default in place of a
+value that could not be read. What you set with the overview slider or in the town wait menu is stored separately in
+`SmithingSuite.ingame.json`.
 
 | Key | Default | Range | Effect |
 | --- | --- | --- | --- |

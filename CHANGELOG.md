@@ -9,8 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Only two settings are left in the mod options: **Max Smelt Value** and **Recover Stamina While Travelling**. All other
   values are keys of `Configs\SchattenwolfMods\SmithingSuite.json` (same names, comments in the game's language, applied
   after a restart); the smelting share and the waiting switches are set by the overview slider and the town wait menu.
-  Values you had saved are taken over once. A file that cannot be read is never overwritten and stops automatic smelting.
+  Values you had saved are taken over once. A file that cannot be read is never overwritten and stops automatic smelting and refining.
   **Log to Screen** is gone.
+- A settings problem pauses automatic smelting **and** refining: an unreadable file, settings that cannot be loaded, or an
+  invalid value that holds back materials or stamina. The chat names every invalid value, and the Smithy overview says why
+  nothing is planned. A slider value that cannot be saved is logged at once. Clicks in the vanilla smithy are unaffected.
+- The wait menu tooltips name the town menu option instead of an "Auto key".
 - Holding Enter now repeats forging only. Smelting and refining no longer repeat on a held Enter; Shift and Ctrl still do.
 - Smithy overview: fewer elements. The list of blocked stacks is now one line (**Protected weapons**), the reason per
   action and the *Refresh* and corner close buttons are gone, and only the first reason why the plan is limited is shown.

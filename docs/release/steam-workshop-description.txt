@@ -3,10 +3,10 @@ Less clicking at the anvil. Your smiths smelt and refine in one go, for the same
 
 [list]
 [*]One click in town puts every smith to work
-[*]A smithy overview previews the whole run
-[*]Locked, not-for-sale and expensive weapons (above your value limit) are never smelted automatically; everything else may be smelted
+[*]A smithy overview previews the whole run and asks before it smelts
+[*]Locked, not-for-sale and expensive weapons are never smelted automatically (value limit 10,000 by default, 0 = no limit); every other weapon may be smelted, whatever its quality, your own work included, and smelting cannot be undone
 [*]Refine exactly what your current design is missing
-[*]A crafting advisor suggests parts; Shift, Ctrl or held Enter repeat actions
+[*]A crafting advisor suggests parts; Shift or Ctrl repeat smelting and refining, holding Enter repeats forging only
 [/list]
 [b]Needs:[/b] Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx, Mod Configuration Menu v5.
 

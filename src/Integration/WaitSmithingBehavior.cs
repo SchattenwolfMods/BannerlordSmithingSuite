@@ -16,7 +16,7 @@ namespace SmithingSuite.Integration
 {
     /// <summary>
     /// Smithing while waiting (Slice 20, DESIGN-wait-auto-smithing): every in-game hour of a "Wait here for some time"
-    /// in a town, the smiths in the party run the same plan as the Auto key for whatever stamina they have. Off by
+    /// in a town, the smiths in the party run the same plan as the town menu option for whatever stamina they have. Off by
     /// default (<see cref="SmithingSuiteConfig.WaitSmithingEnabled"/>). The decision is the engine-free
     /// <see cref="WaitSmithingGate"/>; this class only reads the engine into a <see cref="WaitGateInput"/>, runs the
     /// plan silently (<see cref="WaitTrace"/>: no per-action proof lines, no screen messages) and reports once when the

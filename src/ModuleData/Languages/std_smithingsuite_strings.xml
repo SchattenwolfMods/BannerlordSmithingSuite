@@ -37,7 +37,7 @@
     <string id="SmithingSuite_Hold_CraftAsk" text="Holding Enter crafts {DESIGN} again and again, about 3 per second. Each weapon keeps its generated name. It stops when you let go, when materials or stamina run out, or when an order is completed. Allow this for this session? Then hold Enter again." />
 
     <string id="SmithingSuite_Advisor_SuggestBest" text="Suggest Best" />
-    <string id="SmithingSuite_Advisor_Action" text="Sets the best design found from your unlocked parts, within the smith's skill if possible. Undo brings your design back." />
+    <string id="SmithingSuite_Advisor_Action" text="Sets the best design found from your unlocked parts. Undo brings yours back." />
     <string id="SmithingSuite_Advisor_ActionOrder" text="Sets the best design found that fills this order (checked without a quality modifier). Undo brings your design back." />
     <string id="SmithingSuite_Advisor_Searching" text="Searching your unlocked parts, highest tier first. The best design is set at the end. Click to cancel." />
     <string id="SmithingSuite_Advisor_Progress" text="Searching {PERCENT}%" />
@@ -48,6 +48,10 @@
     <string id="SmithingSuite_Advisor_NoPiecesForUsage" text="No unlocked piece fits {USAGE} for: {SLOTS}." />
     <string id="SmithingSuite_Advisor_NoUndo" text="Off because the game's Undo history could not be read, so your design could not be restored." />
 
+    <string id="SmithingSuite_Advisor_LimitLabel" text="Craftable only" />
+    <string id="SmithingSuite_Advisor_LimitTitle" text="Only what this smith can craft" />
+    <string id="SmithingSuite_Advisor_LimitText" text="When ticked, Suggest Best leaves out designs harder than the smith's crafting skill, the game's limit for smithing without penalty. Quality still varies." />
+    <string id="SmithingSuite_Advisor_NoneWithinSkill" text="No design found up to this smith's skill. Clear the Craftable only box to get the best one." />
     <string id="SmithingSuite_Advisor_OnFootTitle" text="Fighting on foot" />
     <string id="SmithingSuite_Advisor_OnFootText" text="Suggest Best rates the design for fighting on foot. Click to switch to mounted." />
     <string id="SmithingSuite_Advisor_MountedTitle" text="Fighting mounted" />
@@ -66,6 +70,7 @@
     <string id="SmithingSuite_Advisor_Reason_Order" text="none found fills this order" />
     <string id="SmithingSuite_Advisor_Reason_Parts" text="your unlocked parts give none" />
     <string id="SmithingSuite_Advisor_Reason_Usage" text="an unlocked part is missing for {USAGE}" />
+    <string id="SmithingSuite_Advisor_Msg_NoneWithinSkill" text="Crafting advisor: nothing found up to skill {SKILL}, design unchanged." />
     <string id="SmithingSuite_Advisor_Msg_AboveSkill" text="Crafting advisor: this design needs skill {DIFFICULTY}, this smith has {SKILL}." />
     <string id="SmithingSuite_Advisor_Msg_SearchFailed" text="Crafting advisor: search failed, design unchanged. See smithingsuite.log." />
     <string id="SmithingSuite_Advisor_Msg_Unreadable" text="Crafting advisor: the crafting screen could not be read." />

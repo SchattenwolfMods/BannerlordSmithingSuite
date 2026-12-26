@@ -29,7 +29,14 @@ namespace SmithingSuite.Tests
                 reference ?? ScoreReference.Typical, AdvisorSearchPolicy.ScaleSteps, orderRequirements);
 
         private static string Key(string usage = "OneHandedSword", MountedContext context = MountedContext.OnFoot, string order = null)
-            => SearchCache.Key("sword", usage, context, order);
+            => SearchCache.Key("sword", usage, context, order, onlyCraftable: false);
+
+        [Fact]
+        public void TheCraftableOnlySwitchHasItsOwnEntry()
+        {
+            Assert.NotEqual(SearchCache.Key("sword", "OneHandedSword", MountedContext.OnFoot, null, onlyCraftable: false),
+                SearchCache.Key("sword", "OneHandedSword", MountedContext.OnFoot, null, onlyCraftable: true));
+        }
 
         private static CachedDesign Entry(float score = 186.25f)
             => new CachedDesign(new DesignCandidate("sword", new[]
@@ -68,7 +75,7 @@ namespace SmithingSuite.Tests
             string[] keys =
             {
                 Key(), Key("TwoHandedSword"), Key(context: MountedContext.Mounted), Key(order: "lord/a"),
-                SearchCache.Key("dagger", "OneHandedSword", MountedContext.OnFoot, null),
+                SearchCache.Key("dagger", "OneHandedSword", MountedContext.OnFoot, null, false),
             };
 
             Assert.Equal(keys.Length, keys.Distinct().Count());

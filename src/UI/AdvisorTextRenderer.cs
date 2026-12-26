@@ -51,6 +51,9 @@ namespace SmithingSuite.UI
                 case SuggestOutcome.NoOrderMatch:
                     return Localized("{=SmithingSuite_Advisor_NoOrderMatch}No design found that fills this crafting order "
                         + "(checked without a quality modifier).");
+                case SuggestOutcome.NoneWithinSkill:
+                    return Localized("{=SmithingSuite_Advisor_NoneWithinSkill}No design found up to this smith's skill. "
+                        + "Clear the Craftable only box to get the best one.");
                 case SuggestOutcome.NothingBuildable:
                     return Localized("{=SmithingSuite_Advisor_NoImprovement}The search found no buildable design among "
                         + "your unlocked parts.");
@@ -67,9 +70,28 @@ namespace SmithingSuite.UI
                     return forOrder
                         ? Localized("{=SmithingSuite_Advisor_ActionOrder}Sets the best design found that fills this "
                         + "order (checked without a quality modifier). Undo brings your design back.")
-                        : Localized("{=SmithingSuite_Advisor_Action}Sets the best design found from your unlocked parts, "
-                        + "within the smith's skill if possible. Undo brings your design back.");
+                        : Localized("{=SmithingSuite_Advisor_Action}Sets the best design found from your unlocked parts. "
+                        + "Undo brings yours back.");
             }
+        }
+
+        // ---- "Craftable only" switch ---------------------------------------------------------
+
+        public static string LimitLabel
+        {
+            get { return Localized("{=SmithingSuite_Advisor_LimitLabel}Craftable only"); }
+        }
+
+        public static string LimitTitle
+        {
+            get { return Localized("{=SmithingSuite_Advisor_LimitTitle}Only what this smith can craft"); }
+        }
+
+        public static string LimitText
+        {
+            get { return Localized("{=SmithingSuite_Advisor_LimitText}When ticked, Suggest Best leaves out designs harder "
+                        + "than the smith's crafting skill, the game's limit for smithing without penalty. Quality "
+                        + "still varies."); }
         }
 
         // ---- On foot / mounted tooltip ------------------------------------------------------
@@ -107,6 +129,11 @@ namespace SmithingSuite.UI
                     text = new TextObject("{=SmithingSuite_Advisor_Msg_AboveSkill}Crafting advisor: this design needs skill "
                         + "{DIFFICULTY}, this smith has {SKILL}.", null);
                     text.SetTextVariable("DIFFICULTY", decision.Difficulty.ToString());
+                    text.SetTextVariable("SKILL", decision.Skill.ToString());
+                    return text.ToString();
+                case SuggestOutcome.NoneWithinSkill:
+                    text = new TextObject("{=SmithingSuite_Advisor_Msg_NoneWithinSkill}Crafting advisor: nothing found up to "
+                        + "skill {SKILL}, design unchanged.", null);
                     text.SetTextVariable("SKILL", decision.Skill.ToString());
                     return text.ToString();
                 case SuggestOutcome.NothingBetter:

@@ -175,7 +175,7 @@ namespace SmithingSuite.Tests
             {
                 var strings = LoadStrings(file);
                 var messages = strings.Where(s => s.Key.StartsWith("SmithingSuite_Advisor_Msg_", StringComparison.Ordinal)).ToList();
-                Assert.Equal(7, messages.Count);
+                Assert.Equal(8, messages.Count);
                 // The "no better design" message is only ever shown with one of its reasons filled in.
                 var reasons = strings.Where(s => s.Key.StartsWith("SmithingSuite_Advisor_Reason_", StringComparison.Ordinal)).ToList();
                 Assert.Equal(4, reasons.Count);

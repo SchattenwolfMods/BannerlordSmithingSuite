@@ -132,7 +132,7 @@ namespace SmithingSuite.Tests
         public void The_buttons_lie_inside_the_plate()
         {
             // Gauntlet looks for clicks only inside the parent's area: a button hanging out of the plate would be dead.
-            foreach (XElement button in new[] { ById("SmithingSuiteAdvisorSuggestWrapper"), ById("SmithingSuiteAdvisorContextButton") })
+            foreach (XElement button in new[] { ById("SmithingSuiteAdvisorSuggestWrapper"), ById("SmithingSuiteAdvisorContextButton"), ById("SmithingSuiteAdvisorLimitToggle") })
             {
                 Assert.True(Number(button, "MarginBottom") + Number(button, "SuggestedHeight") <= Number(Root(), "SuggestedHeight"));
                 Assert.Null(button.Attribute("PositionXOffset"));
@@ -210,6 +210,26 @@ namespace SmithingSuite.Tests
             {
                 Assert.Equal(Value(progress, place), Value(mode, place));
             }
+        }
+
+        [Fact]
+        public void The_craftable_only_switch_is_a_checkbox_with_a_label_between_the_rim_and_the_mode_line()
+        {
+            XElement toggle = ById("SmithingSuiteAdvisorLimitToggle");
+
+            Assert.Equal("ExecuteToggleOnlyCraftable", Value(toggle, "Command.Click"));
+            Assert.Equal("{WeaponDesign}", Value(ById("SmithingSuiteAdvisorButtons"), "DataSource"));
+            Assert.Equal(Value(ById("SmithingSuiteAdvisorButtons"), "Id"), Value(toggle.Parent.Parent, "Id"));
+            XElement box = toggle.Descendants("BrushWidget").Single(e => Value(e, "Brush") == "Crafting.Checkbox.Empty.Button");
+            XElement tick = Assert.Single(box.Descendants("ImageWidget"));
+            Assert.Equal("Crafting.Checkbox.Full.Button", Value(tick, "Brush"));
+            Assert.Equal("@AdvisorOnlyCraftable", Value(tick, "IsVisible"));
+            Assert.Equal(new[] { "@AdvisorOnlyCraftableText" }, toggle.Descendants("TextWidget").Select(e => Value(e, "Text")));
+            Assert.Equal("{AdvisorLimitHint}", Value(Assert.Single(toggle.Descendants("HintWidget")), "DataSource"));
+            Assert.True(Number(toggle, "MarginBottom") >= 22, "the switch lies on the frame's rim");
+            Assert.True(Number(toggle, "MarginBottom") + Number(toggle, "SuggestedHeight")
+                <= Number(ById("SmithingSuiteAdvisorModeLine"), "MarginBottom"), "the switch overlaps the mode line");
+            Assert.Equal("2", Value(toggle, "GamepadNavigationIndex"));
         }
 
         [Fact]

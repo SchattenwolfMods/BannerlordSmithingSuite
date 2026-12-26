@@ -26,5 +26,12 @@ namespace SmithingSuite.Advisor
 
         /// <summary>Among designs this many score points behind the best, the most valuable one is offered.</summary>
         public const float ValueWindow = 0.5f;
+
+        /// <summary>
+        /// The highest difficulty the search offers. No limit unless the player ticked "craftable only"; then the
+        /// game's "max difficulty of weapon that can be smithed without penalty" (DefaultSkillEffects, SmithingLevel),
+        /// which is the crafting skill itself. Perks change neither that limit nor a design's difficulty.
+        /// </summary>
+        public static int MaxDifficulty(bool onlyCraftable, int skill) => onlyCraftable ? skill : int.MaxValue;
     }
 }

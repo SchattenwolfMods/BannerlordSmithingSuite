@@ -61,6 +61,7 @@ namespace SmithingSuite.Tests
             SmithingSuiteConfig.WaitSmithingEnabled = false;
             SmithingSuiteConfig.WaitSmithingAlsoSmelt = false;
             SmithingSuiteConfig.WaitSmithingKeepStamina = 0;
+            SmithingSuiteConfig.AdvisorOnlyCraftable = false;
             SmithingSuiteConfig.SmeltingPaused = false;
             SmithingSuiteConfig.AutomationPaused = false;
             ScoreWeights.OnFootEffectiveDamageWeight = 1.0f;
@@ -183,6 +184,19 @@ namespace SmithingSuite.Tests
 
             Assert.Equal(70, SmithingSuiteConfig.SmeltStaminaSharePercent);
             Assert.True(SmithingSuiteConfig.WaitSmithingEnabled);
+        }
+
+        [Fact]
+        public void The_craftable_only_switch_starts_off_and_is_kept_across_a_restart()
+        {
+            UserConfigFile file = Start();
+            Assert.False(SmithingSuiteConfig.AdvisorOnlyCraftable);
+            Assert.True(file.SetInGame(SmithingSuiteUserSettings.AdvisorOnlyCraftable, true));
+            ResetStatics();
+
+            Start();
+
+            Assert.True(SmithingSuiteConfig.AdvisorOnlyCraftable);
         }
 
         [Fact]

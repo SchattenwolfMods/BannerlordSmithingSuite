@@ -4,6 +4,8 @@ using System.Linq;
 using Bannerlord.UIExtenderEx.ViewModels;
 using Helpers;
 using SmithingSuite.Advisor;
+using SmithingSuite.Config;
+using SmithingSuite.Integration;
 using SmithingSuite.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -38,6 +40,8 @@ namespace SmithingSuite.Scenarios
         private const string PikeTemplateId = "TwoHandedPolearm";
         private const string PikeUsageId = "TwoHandedPolearm_Pike";
         private const string ModeLineId = "SmithingSuiteAdvisorModeLine";
+        private const string LimitToggleId = "SmithingSuiteAdvisorLimitToggle";
+        private const string LimitRowId = "SmithingSuiteAdvisorLimitRow";
 
         // src/ModuleData/Languages/DE/std_smithingsuite_strings_de.xml: SmithingSuite_Advisor_SuggestBest, _OnFootTitle, _MountedTitle.
         private const string GermanSuggestTitle = "Bestes vorschlagen";
@@ -75,6 +79,7 @@ namespace SmithingSuite.Scenarios
             Hero activeBefore = behavior.GetActiveCraftingHero();
             var unlockedParts = new List<KeyValuePair<CraftingTemplate, CraftingPiece>>();
             var createdLists = new HashSet<CraftingTemplate>();
+            bool limitBefore = SmithingSuiteConfig.AdvisorOnlyCraftable;
             try
             {
                 bool switched = MBTextManager.ChangeLanguage(GermanId);
@@ -137,6 +142,11 @@ namespace SmithingSuite.Scenarios
                     yield return step;
                 }
 
+                foreach (ScenarioStep step in CheckCraftableOnly(ctx, hero, template))
+                {
+                    yield return step;
+                }
+
                 // Both languages again at 32:9 (2560x720 has the UI units of 5120x1440). Kept in this small suite
                 // because the main one is at the screenshot cap.
                 using (DisplaySession display = ctx.Display())
@@ -184,6 +194,14 @@ namespace SmithingSuite.Scenarios
                 TownFixture.LeaveTownNow();
                 SmeltScenarioSupport.RestoreStep(ctx, "unlocked-parts", () => AdvisorApplyScenario.RelockParts(behavior, unlockedParts, createdLists));
                 SmeltScenarioSupport.RestoreStep(ctx, "skill", () => AdvisorApplyScenario.RestoreSkill(hero, skillBefore, skillXpBefore));
+                SmeltScenarioSupport.RestoreStep(ctx, "craftable-only", () =>
+                {
+                    if (SmithingSuiteConfig.AdvisorOnlyCraftable != limitBefore)
+                    {
+                        SmithingSuiteConfig.AdvisorOnlyCraftable = limitBefore;
+                        UserSettings.SetInGame(SmithingSuiteUserSettings.AdvisorOnlyCraftable, limitBefore);
+                    }
+                });
                 SmeltScenarioSupport.RestoreStep(ctx, "active-smith", () => { if (activeBefore != null) { behavior.SetActiveCraftingHero(activeBefore); } });
                 SmeltScenarioSupport.RestoreStep(ctx, "language", () =>
                 {
@@ -227,6 +245,71 @@ namespace SmithingSuite.Scenarios
                 if (mixin != null && mixin.LastScore != null)
                 {
                     result.Mixin = mixin;
+                }
+            }
+        }
+
+        /// <summary>
+        /// "Craftable only" at the rig's own 16:9 resolution: a real press ticks it; a smith without skill then gets
+        /// "nothing within skill" and the design stays; with skill <see cref="SetupSkill"/> (the last round) the
+        /// suggestion stays within it. The 32:9 pass that follows checks the panel's geometry with the box ticked.
+        /// </summary>
+        private static IEnumerable<ScenarioStep> CheckCraftableOnly(IScenarioContext ctx, Hero hero, CraftingTemplate template)
+        {
+            foreach (int skill in new[] { 0, SetupSkill })
+            {
+                hero.HeroDeveloper.SetInitialSkillLevel(DefaultSkills.Crafting, skill);
+                var opened = new OpenedAdvisor();
+                foreach (ScenarioStep step in OpenAdvisor(template, opened))
+                {
+                    yield return step;
+                }
+
+                WeaponDesignAdvisorMixin mixin = opened.Mixin;
+                Widget root = mixin == null ? null : AdvisorApplyScenario.FindRoot(ScreenManager.TopScreen);
+                ctx.Check("limit.screen-" + skill, root != null, "crafting screen with the advisor, skill " + skill,
+                    root != null ? "ok" : "not ready");
+                if (root == null)
+                {
+                    yield break;
+                }
+
+                yield return ScenarioStep.Ticks(WaitTicks);
+                GeometryChecks.CheckInside(ctx, "geometry.advisor-16x9-" + skill, root.FindChild(GeometryChecks.AdvisorPlateId, true));
+                GeometryChecks.CheckWithin(ctx, "geometry.limit-label-16x9-" + skill, root.FindChild(LimitRowId, true),
+                    root.FindChild(LimitToggleId, true));
+                GeometryChecks.CheckHit(ctx, "limit.hit-" + skill, root.FindChild(LimitToggleId, true));
+                if (!mixin.AdvisorOnlyCraftable)
+                {
+                    var pressed = new ClickResult();
+                    foreach (ScenarioStep step in AdvisorApplyScenario.PressButton(root, LimitToggleId, true, pressed))
+                    {
+                        yield return step;
+                    }
+
+                    yield return ScenarioStep.Ticks(3);
+                }
+
+                ctx.Check("limit.ticked-" + skill, mixin.AdvisorOnlyCraftable, "a press on the checkbox ticks it and it stays ticked",
+                    "ticked " + mixin.AdvisorOnlyCraftable);
+                var clicked = new ClickResult();
+                foreach (ScenarioStep step in AdvisorApplyScenario.Search(root, mixin, clicked))
+                {
+                    yield return step;
+                }
+
+                SuggestDecision decision = mixin.LastDecision;
+                bool asExpected = decision != null && (skill == 0
+                    ? decision.Outcome == SuggestOutcome.NoneWithinSkill && decision.Operations.Count == 0
+                    : (decision.Outcome == SuggestOutcome.Found || decision.Outcome == SuggestOutcome.NothingBetter)
+                        && decision.Difficulty <= skill);
+                ctx.Check("limit.suggestion-" + skill, clicked.Clicked && asExpected,
+                    skill == 0 ? "nothing within skill 0, design unchanged" : "a suggestion with difficulty at most " + skill,
+                    AdvisorApplyScenario.Describe(decision) + ", difficulty " + decision?.Difficulty + "; " + clicked.Note);
+                opened.Vm.ExecuteCancel();
+                foreach (ScenarioStep step in WaitForMap())
+                {
+                    yield return step;
                 }
             }
         }
@@ -333,6 +416,9 @@ namespace SmithingSuite.Scenarios
             GeometryChecks.CheckAdvisorButtons(ctx, "geometry.advisor-32x9-" + tag, root);
             GeometryChecks.CheckHit(ctx, "32x9.suggest-hit-" + tag, root.FindChild(GeometryChecks.AdvisorSuggestId, true));
             GeometryChecks.CheckHit(ctx, "32x9.context-hit-" + tag, root.FindChild(GeometryChecks.AdvisorContextId, true));
+            GeometryChecks.CheckHit(ctx, "32x9.limit-hit-" + tag, root.FindChild(LimitToggleId, true));
+            GeometryChecks.CheckWithin(ctx, "geometry.limit-label-32x9-" + tag, root.FindChild(LimitRowId, true),
+                root.FindChild(LimitToggleId, true));
             mixin.AdvisorSuggestHint.ExecuteBeginHint();
             yield return ScenarioStep.Ticks(10);
             foreach (ScenarioStep step in ctx.Screenshot("advisor-32x9-" + tag))

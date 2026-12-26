@@ -35,7 +35,7 @@
     <string id="SmithingSuite_Hold_CraftTitle" text="Wiederholt schmieden" />
     <string id="SmithingSuite_Hold_CraftAsk" text="Gedrückte Eingabetaste schmiedet {DESIGN} immer wieder, etwa 3 pro Sekunde. Jede Waffe behält ihren erzeugten Namen. Es stoppt, wenn du loslässt, wenn Material oder Ausdauer ausgehen oder wenn ein Auftrag erfüllt ist. Für diese Sitzung erlauben? Halte danach die Eingabetaste erneut gedrückt." />
     <string id="SmithingSuite_Advisor_SuggestBest" text="Bestes vorschlagen" />
-    <string id="SmithingSuite_Advisor_Action" text="Setzt den besten gefundenen Entwurf aus deinen freigeschalteten Teilen ein, möglichst im Rahmen der Fertigkeit des Schmieds. Rückgängig holt deinen alten Entwurf zurück." />
+    <string id="SmithingSuite_Advisor_Action" text="Setzt den besten gefundenen Entwurf aus deinen freigeschalteten Teilen ein. Rückgängig stellt deinen alten Entwurf wieder her." />
     <string id="SmithingSuite_Advisor_ActionOrder" text="Setzt den besten gefundenen Entwurf ein, der den Auftrag erfüllt (ohne Qualitätsstufe geprüft). Rückgängig holt deinen alten Entwurf zurück." />
     <string id="SmithingSuite_Advisor_Searching" text="Sucht in deinen freigeschalteten Teilen, höchste Stufe zuerst. Der beste Entwurf wird am Ende eingesetzt. Klick bricht ab." />
     <string id="SmithingSuite_Advisor_Progress" text="Suche {PERCENT} %" />
@@ -45,6 +45,10 @@
     <string id="SmithingSuite_Advisor_NoPieces" text="Für diese Vorlage sind keine freigeschalteten Teile verfügbar." />
     <string id="SmithingSuite_Advisor_NoPiecesForUsage" text="Kein freigeschaltetes Teil passt zu {USAGE} bei: {SLOTS}." />
     <string id="SmithingSuite_Advisor_NoUndo" text="Aus, weil der Rückgängig-Verlauf des Spiels nicht gelesen werden konnte und dein Entwurf nicht gesichert wäre." />
+    <string id="SmithingSuite_Advisor_LimitLabel" text="Nur Machbares" />
+    <string id="SmithingSuite_Advisor_LimitTitle" text="Nur was dieser Schmied schafft" />
+    <string id="SmithingSuite_Advisor_LimitText" text="Mit Haken lässt Bestes vorschlagen Entwürfe weg, die schwerer sind als die Schmiedefertigkeit. Bis dahin zieht das Spiel nichts ab, die Qualität bleibt aber Zufall." />
+    <string id="SmithingSuite_Advisor_NoneWithinSkill" text="Bis zur Fertigkeit dieses Schmieds wurde kein Entwurf gefunden. Ohne den Haken bei Nur Machbares setzt er den besten." />
     <string id="SmithingSuite_Advisor_OnFootTitle" text="Kampf zu Fuß" />
     <string id="SmithingSuite_Advisor_OnFootText" text="Bestes vorschlagen bewertet den Entwurf für den Kampf zu Fuß. Klicke für beritten." />
     <string id="SmithingSuite_Advisor_MountedTitle" text="Kampf zu Pferd" />
@@ -59,6 +63,7 @@
     <string id="SmithingSuite_Advisor_Reason_Order" text="keiner gefunden, der den Auftrag erfüllt" />
     <string id="SmithingSuite_Advisor_Reason_Parts" text="deine freigeschalteten Teile ergeben keinen" />
     <string id="SmithingSuite_Advisor_Reason_Usage" text="für {USAGE} fehlt ein freigeschaltetes Teil" />
+    <string id="SmithingSuite_Advisor_Msg_NoneWithinSkill" text="Schmiedeberater: nichts bis Fertigkeit {SKILL} gefunden, Entwurf unverändert." />
     <string id="SmithingSuite_Advisor_Msg_AboveSkill" text="Schmiedeberater: Entwurf braucht Fertigkeit {DIFFICULTY}, dieser Schmied hat {SKILL}." />
     <string id="SmithingSuite_Advisor_Msg_SearchFailed" text="Schmiedeberater: Suche fehlgeschlagen, Entwurf unverändert. Siehe smithingsuite.log." />
     <string id="SmithingSuite_Advisor_Msg_Unreadable" text="Schmiedeberater: Der Schmiedebildschirm konnte nicht gelesen werden." />

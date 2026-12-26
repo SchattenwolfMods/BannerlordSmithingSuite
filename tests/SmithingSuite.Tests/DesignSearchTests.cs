@@ -282,6 +282,49 @@ namespace SmithingSuite.Tests
             Assert.Equal("b0@100+h0@100", Describe(search.Result.Best));
         }
 
+        // Skill 100 or 50; b0 (difficulty 90) is within 100, b1 (200) scores better.
+        [Theory]
+        [InlineData(false, 100, 200, false)] // switch off: the best design, whatever the smith's skill
+        [InlineData(true, 100, 90, false)] // "craftable only": nothing harder than the skill
+        [InlineData(true, 50, 90, true)] // nothing within the skill: the result says so
+        public void TheSkillLimitAppliesOnlyWhenTheSwitchIsOn(bool onlyCraftable, int skill, int difficulty, bool exceeded)
+        {
+            var fake = new Fake(c => Id(c, Blade) == "b0" ? Value(10f, 90) : Value(20f, 200));
+
+            var found = Run(fake, Design(Piece("b0", Blade), Piece("h0", Handle)), Grid(2, 1),
+                AdvisorSearchPolicy.MaxDifficulty(onlyCraftable, skill)).Result;
+
+            Assert.Equal(difficulty, found.BestDifficulty);
+            Assert.Equal(exceeded, found.ExceededDifficultyCap);
+        }
+
+        // The value rule never buys value with difficulty the smith does not have (limit 300 here).
+        [Theory]
+        [InlineData(290, 301, "b0@100+h0@100", 290)] // one within the skill: the dearer one above it stays out
+        [InlineData(310, 320, "b2@100+h0@100", 310)] // none within it: only designs at the lowest difficulty count
+        public void TheValueRuleNeverPicksAHarderDesignAboveTheSkill(int lowest, int harder, string expected, int difficulty)
+        {
+            var fake = new Fake(c =>
+            {
+                switch (Id(c, Blade))
+                {
+                    case "b0": return Priced(100f, 10, lowest);
+                    case "b1": return Priced(99f, 9000, harder);
+                    default: return Priced(99f, 500, lowest > 300 ? lowest : harder);
+                }
+            });
+            // b1 is looked at first: only then is it rated at all, later the search skips it as too hard.
+            var pieces = Catalogue(OneScale, Piece("b1", Blade), Piece("b0", Blade), Piece("b2", Blade), Piece("h0", Handle));
+
+            // The dear, harder design is on screen.
+            OptimizationResult found = Run(fake, Bladed("b1"), pieces).Result;
+            OptimizationResult reused = DesignSearch.Reuse(Cached(found), fake, Bladed("b1"), pieces, Options());
+
+            Assert.Equal(expected, Describe(found.Best));
+            Assert.Equal(difficulty, found.BestDifficulty);
+            Assert.Equal(expected, Describe(reused.Best));
+        }
+
         // The cache has to answer as a fresh search would.
         [Theory]
         [InlineData("b0", 100, "b1@100+h0@100")]

@@ -8,6 +8,7 @@ using System.Reflection;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using SmithingSuite.Advisor;
+using SmithingSuite.Config;
 using SmithingSuite.Integration;
 using SmithingSuite.Logic;
 using TaleWorlds.CampaignSystem;
@@ -49,6 +50,7 @@ namespace SmithingSuite.UI
     {
         private const string SuggestButtonId = "SmithingSuiteAdvisorSuggestButton";
         private const string ContextButtonId = "SmithingSuiteAdvisorContextButton";
+        private const string LimitButtonId = "SmithingSuiteAdvisorLimitToggle";
 
         // Each distinct failure is logged once (not once per call) - RefreshItem can fire every frame, so a broken
         // mixin must not spam the log the same way EngineDesignEvaluator's own failures do not.
@@ -107,6 +109,7 @@ namespace SmithingSuite.UI
         private static bool _advisorIsMounted;
         private BasicTooltipViewModel _advisorSuggestHint;
         private BasicTooltipViewModel _advisorContextHint;
+        private BasicTooltipViewModel _advisorLimitHint;
 
         // The forging panel's usage selector; vanilla creates it once per design screen and only refills it.
         private SelectorVM<CraftingSecondaryUsageItemVM> _usageSelector;
@@ -154,6 +157,7 @@ namespace SmithingSuite.UI
             AdvisorSuggestHint = Hint(() => AdvisorTextRenderer.SuggestTitle + "\n" + SuggestSentence());
             AdvisorContextHint = Hint(() => AdvisorTextRenderer.ContextTitle(CurrentContext())
                 + "\n" + AdvisorTextRenderer.ContextText(CurrentContext()));
+            AdvisorLimitHint = Hint(() => AdvisorTextRenderer.LimitTitle + "\n" + AdvisorTextRenderer.LimitText);
 
             // One-shot, unconditional (the constructor itself only ever runs once per mixin
             // instance): confirms UIExtenderEx actually constructed this mixin, distinct from the
@@ -198,6 +202,33 @@ namespace SmithingSuite.UI
                     OnPropertyChanged();
                 }
             }
+        }
+
+        [DataSourceProperty]
+        public BasicTooltipViewModel AdvisorLimitHint
+        {
+            get { return _advisorLimitHint; }
+            set
+            {
+                if (value != _advisorLimitHint)
+                {
+                    _advisorLimitHint = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>The panel's "craftable only" tick; the value lives in the settings, so it outlasts the game session.</summary>
+        [DataSourceProperty]
+        public bool AdvisorOnlyCraftable
+        {
+            get { return SmithingSuiteConfig.AdvisorOnlyCraftable; }
+        }
+
+        [DataSourceProperty]
+        public string AdvisorOnlyCraftableText
+        {
+            get { return AdvisorTextRenderer.LimitLabel; }
         }
 
         /// <summary>False while asking again for the design on screen could not change the answer, or Undo could not be guaranteed.</summary>
@@ -355,6 +386,27 @@ namespace SmithingSuite.UI
             }
         }
 
+        /// <summary>Ticks or clears "craftable only". A running search and the last answer belong to the old setting.</summary>
+        [DataSourceMethod]
+        public void ExecuteToggleOnlyCraftable()
+        {
+            try
+            {
+                CancelSearch("limit_changed");
+                SmithingSuiteConfig.AdvisorOnlyCraftable = !SmithingSuiteConfig.AdvisorOnlyCraftable;
+                bool saved = UserSettings.SetInGame(SmithingSuiteUserSettings.AdvisorOnlyCraftable, SmithingSuiteConfig.AdvisorOnlyCraftable);
+                _memory.Clear();
+                OnPropertyChanged(nameof(AdvisorOnlyCraftable));
+                ProofLog.Event("ADVISOR", "action", "limit", "button", LimitButtonId,
+                    "only_craftable", SmithingSuiteConfig.AdvisorOnlyCraftable ? "yes" : "no", "saved", saved ? "yes" : "no");
+                RefreshFromCurrentItem(force: true);
+            }
+            catch (Exception ex)
+            {
+                LogFailureOnce(ex);
+            }
+        }
+
         /// <summary>
         /// Starts the search for the best design among the unlocked parts, or cancels the one that runs. The search
         /// itself runs a few milliseconds per frame on the main thread (<see cref="TickActive"/>): the evaluations are
@@ -466,7 +518,9 @@ namespace SmithingSuite.UI
 
             var clock = Stopwatch.StartNew();
             ScoreReference reference = _references.For(usageId, crafting.GetCurrentCraftedItemObject());
-            var options = new SearchOptions(context, weights, reference, live.Skill);
+            bool onlyCraftable = SmithingSuiteConfig.AdvisorOnlyCraftable;
+            var options = new SearchOptions(context, weights, reference,
+                AdvisorSearchPolicy.MaxDifficulty(onlyCraftable, live.Skill));
             var evaluator = new EngineDesignEvaluator(usageId, EngineDesignEvaluator.OrderCheck(order));
             // The design on screen, at its real sizes, is rated too: nothing worse is ever set.
             var run = new PendingSearch
@@ -477,8 +531,9 @@ namespace SmithingSuite.UI
                 Context = context,
                 IsOrder = order != null,
                 UsageId = usageId,
-                CacheKey = SearchCache.Key(live.TemplateId, usageId, context, live.OrderKey),
-                Print = new SearchFingerprint(usage.Catalogue.AvailablePieces, live.Skill, weights, reference,
+                CacheKey = SearchCache.Key(live.TemplateId, usageId, context, live.OrderKey, onlyCraftable),
+                // The limit, not the skill: without "craftable only" another smith gets the same answer.
+                Print = new SearchFingerprint(usage.Catalogue.AvailablePieces, options.MaxDifficulty, weights, reference,
                     usage.Catalogue.ScaleSteps, EngineDesignEvaluator.OrderRequirements(order)),
                 Clock = clock,
                 Search = new DesignSearch(evaluator, live.ToCandidate(), usage.Catalogue, options),
@@ -502,6 +557,7 @@ namespace SmithingSuite.UI
 
             ProofLog.Event("ADVISOR", "action", "search", "result", "start", "button", SuggestButtonId, "template", live.TemplateId,
                 "usage", usageId ?? "-", "context", ContextName(context), "order", live.OrderKey ?? "-",
+                "only_craftable", onlyCraftable ? "yes" : "no",
                 "method", run.Search.Method.ToString(), "piece_combinations", Whole(run.Search.PieceCombinations),
                 "combinations", Whole(run.Search.Combinations), "cache", reason);
             _pending = run;
@@ -664,6 +720,7 @@ namespace SmithingSuite.UI
                 "axes", legal ? AdvisorPresentation.ProofBreakdown(result.Score) : "-",
                 "difficulty", legal ? result.BestDifficulty.ToString() : "-",
                 "skill", run.Live.Skill.ToString(),
+                "only_craftable", SmithingSuiteConfig.AdvisorOnlyCraftable ? "yes" : "no", // a toggle cancels the run
                 "evals", result.EvaluationsUsed.ToString(),
                 "source", source,
                 "ms", Whole(run.Clock.ElapsedMilliseconds),

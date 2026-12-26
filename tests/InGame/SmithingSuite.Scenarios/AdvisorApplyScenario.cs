@@ -322,8 +322,10 @@ namespace SmithingSuite.Scenarios
 
                 string expected = ExpectedDesign(decision);
                 string designAfter = DesignOf(crafting);
-                ctx.Check("suggest.within-skill", decision.Difficulty <= SetupSkill && !decision.NeedsMoreSkill, "the found design is within skill " + SetupSkill,
-                    "difficulty " + decision.Difficulty);
+                // No skill limit by default ("craftable only" is checked in AdvisorDeScenario).
+                ctx.Check("suggest.difficulty-reported", decision.Skill == SetupSkill && decision.Difficulty == design.CurrentDifficulty,
+                    "the decision carries the smith's skill " + SetupSkill + " and the game's difficulty of the set design",
+                    "skill " + decision.Skill + ", difficulty " + decision.Difficulty + ", on screen " + design.CurrentDifficulty);
                 ctx.Check("ac15.design-equals-suggestion", designAfter == expected && designAfter != designBefore, "design pieces and scales equal the found design",
                     "before " + designBefore + " / after " + designAfter + " / found " + expected);
                 ctx.Check("ac15.sliders-match", SlidersMatch(design, crafting), "the size sliders show the applied scales",

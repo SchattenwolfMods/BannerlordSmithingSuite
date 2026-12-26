@@ -29,6 +29,8 @@ namespace SmithingSuite.Tests
         [InlineData(Advisor, "SmithingSuiteAdvisorSuggestWrapper", 54, 40)]
         [InlineData(Advisor, "SmithingSuiteAdvisorSuggestButton", 54, 40)]
         [InlineData(Advisor, "SmithingSuiteAdvisorContextButton", 54, 40)]
+        // A row without a brush of its own: the checkbox inside it is square like its sprite, the row is the click area.
+        [InlineData(Advisor, "SmithingSuiteAdvisorLimitToggle", 134, 22)]
         [InlineData("DesignMissingPanel.xml", "SmithingSuiteRefineMissingButton", 251, 64)]
         [InlineData("DesignMissingPanel.xml", "SmithingSuiteRefineMissingWrapper", 251, 64)]
         // StdAssets\checkbox_empty is 40x40.

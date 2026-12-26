@@ -24,7 +24,7 @@ namespace SmithingSuite.Tests
             { "SmithingSuiteOverview.xml|FontColor=\"#61BF55FF\"", Entry(1, "Material gain in the overview table: the positive status colour of PRINZIPIEN section 6 (RundownTooltip.ExpectedChange.Text, state PositiveChange); a vanilla brush state cannot be selected from a prefab, so the exact value is set. The sign (+n) is always shown too.") },
             { "SmithingSuiteOverview.xml|FontColor=\"#F44242FF\"", Entry(1, "Material loss in the overview table: the negative status colour of PRINZIPIEN section 6 (Clan.Stat.Value.Text, state Warning); set as the exact value, the sign (-n) is always shown too.") },
             { "AdvisorButtons.xml|Color=\"#E1AB69FF\"", Entry(4, "White icon sprites (star shield bright and dimmed, on foot, mounted) tinted like the icons beside them: the exact colour of vanilla brush Crafting.History.Icon (SandBox Brushes/Crafting.xml).") },
-            { "AdvisorButtons.xml|Brush.FontSize=\"14\"", Entry(2, "Active mode and search progress, the same line between the buttons and the lower rim of the plate: the font size of brush Refinement.Amount.Text is reduced so it fits.") }
+            { "AdvisorButtons.xml|Brush.FontSize=\"14\"", Entry(3, "Active mode and search progress (one line under the buttons) and the label of the craftable only checkbox below it: the font size of brush Refinement.Amount.Text is reduced so it fits.") }
         };
 
         private static KeyValuePair<int, string> Entry(int count, string reason)

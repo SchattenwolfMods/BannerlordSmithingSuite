@@ -8,7 +8,7 @@ using System.Text;
 namespace SmithingSuite.Advisor
 {
     /// <summary>
-    /// What a cached search result depends on: the unlocked parts, the smith's skill, the weights, the game data it
+    /// What a cached search result depends on: the unlocked parts, the difficulty limit, the weights, the game data it
     /// was rated against (weapon class reference and size steps) and, in order mode, what the order asks for.
     /// </summary>
     public sealed class SearchFingerprint
@@ -104,9 +104,10 @@ namespace SmithingSuite.Advisor
 
         public int Count => _entries.Count;
 
-        public static string Key(string templateId, string usageId, MountedContext context, string orderKey)
+        public static string Key(string templateId, string usageId, MountedContext context, string orderKey, bool onlyCraftable)
         {
-            return Clean(templateId) + "|" + Clean(usageId) + "|" + context + "|" + Clean(orderKey);
+            return Clean(templateId) + "|" + Clean(usageId) + "|" + context + "|" + Clean(orderKey) + "|"
+                + (onlyCraftable ? "craftable" : "any");
         }
 
         public void Put(string key, SearchFingerprint fingerprint, CachedDesign entry)

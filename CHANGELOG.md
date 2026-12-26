@@ -38,8 +38,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Crafting advisor: the line under the two buttons names the mode it rates for, **Fighting on foot** or **Fighting mounted**.
 - Crafting advisor: **Suggest Best** works for weapons whose only guard or pommel is "no guard" or "no pommel" (the pike);
   it said that an unlocked part is missing. Weapons that take these besides other parts try them too.
-- Crafting advisor: when no design is within the smith's skill, it now sets the closest one and says which skill it
-  needs, instead of refusing.
+- Crafting advisor: **Suggest Best** now takes the best design from all your unlocked parts, whatever the smith's skill. A
+  design above that skill is forged with worse quality odds.
+- Crafting advisor: new checkbox **Craftable only** under the two buttons, off by default and remembered. Ticked, it only
+  takes designs up to the smith's crafting skill (the game's limit for smithing without penalty), and says so when none fits.
 - Simpler smelt rule: the mod keeps a weapon from smelting only if it is worth more than **Max Smelt Value** (base value;
   weapons you smithed count like looted ones), if you locked it or left it out in the Smithy overview, or if merchants
   never sell it. Everything else may be smelted, whatever its quality, including your own work (1.0.0 always kept that and

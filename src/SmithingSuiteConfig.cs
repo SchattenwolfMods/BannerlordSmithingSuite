@@ -78,6 +78,9 @@ namespace SmithingSuite
         /// <summary>Iron ore no automatic action or bulk refine step takes the stock below, in both goals (Slice 20). MCM "Ore Reserve".</summary>
         public static int OreReserve { get; set; } = 0;
 
+        /// <summary>The advisor panel's "craftable only" switch: Suggest Best offers nothing harder than the smith's skill. Off by default.</summary>
+        public static bool AdvisorOnlyCraftable { get; set; } = false;
+
         /// <summary>When true, smiths in the party refine automatically every in-game hour while the player waits in a town. Off by default. MCM "Smith While Waiting".</summary>
         public static bool WaitSmithingEnabled { get; set; } = false;
 

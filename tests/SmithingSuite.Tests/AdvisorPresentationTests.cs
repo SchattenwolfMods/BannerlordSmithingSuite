@@ -45,9 +45,9 @@ namespace SmithingSuite.Tests
             Assert.DoesNotContain("\n", line);
         }
 
-        private static OptimizationResult Result(DesignCandidate best, bool legal = true, bool scored = true, bool failed = false, int difficulty = 10)
+        private static OptimizationResult Result(DesignCandidate best, bool legal = true, bool scored = true, bool failed = false, int difficulty = 10, bool aboveLimit = false)
         {
-            return new OptimizationResult(best, legal, scored ? Score() : null, 5, difficulty, false, failed);
+            return new OptimizationResult(best, legal, scored ? Score() : null, 5, difficulty, aboveLimit, failed);
         }
 
         [Theory]
@@ -101,6 +101,21 @@ namespace SmithingSuite.Tests
 
             Assert.Equal(SuggestOutcome.Found, decision.Outcome);
             Assert.Empty(decision.Operations);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_design_above_the_craftable_only_limit_is_not_set(bool forOrder)
+        {
+            OptimizationResult result = Result(Design(P("blade", BladeType)), difficulty: 150, aboveLimit: true);
+
+            SuggestDecision decision = AdvisorPresentation.Decide(result, Current, 100, forOrder);
+
+            Assert.Equal(SuggestOutcome.NoneWithinSkill, decision.Outcome);
+            Assert.Empty(decision.Operations);
+            Assert.Equal(100, decision.Skill);
+            Assert.True(decision.IsFinal);
         }
 
         [Theory]

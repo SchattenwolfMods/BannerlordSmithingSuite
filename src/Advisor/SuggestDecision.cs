@@ -27,7 +27,10 @@ namespace SmithingSuite.Advisor
         NoPartsForUsage = 6,
 
         /// <summary>Every evaluation of the search threw: nothing is known, and the log says why.</summary>
-        SearchFailed = 7
+        SearchFailed = 7,
+
+        /// <summary>"Craftable only" is ticked and no design within the smith's skill was found.</summary>
+        NoneWithinSkill = 8
     }
 
     /// <summary>

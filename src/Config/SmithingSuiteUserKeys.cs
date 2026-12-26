@@ -16,6 +16,7 @@ namespace SmithingSuite.Config
         public const string ModuleId = "SmithingSuite";
 
         public const string SmeltShare = "SmeltStaminaSharePercent";
+        public const string AdvisorOnlyCraftable = "AdvisorOnlyCraftable";
         public const string WaitSmithing = "WaitSmithingEnabled";
         public const string WaitAlsoSmelt = "WaitSmithingAlsoSmelt";
 
@@ -51,7 +52,8 @@ namespace SmithingSuite.Config
                 UserConfigKey.Bool("ProofLog", Logic.BuildDefaults.ProofLogDefault, C("{=SmithingSuite_Cfg_ProofLog}Write the short result lines to the log file.")),
                 UserConfigKey.Int(SmeltShare, 50, 0, 100, null).ButtonValue(),
                 UserConfigKey.Bool(WaitSmithing, false, null).ButtonValue(),
-                UserConfigKey.Bool(WaitAlsoSmelt, false, null).ButtonValue()
+                UserConfigKey.Bool(WaitAlsoSmelt, false, null).ButtonValue(),
+                UserConfigKey.Bool(AdvisorOnlyCraftable, false, null).ButtonValue()
             };
         }
 
@@ -112,6 +114,7 @@ namespace SmithingSuite.Config
             SmithingSuiteConfig.SmeltStaminaSharePercent = file.GetInt(SmeltShare);
             SmithingSuiteConfig.WaitSmithingEnabled = file.GetBool(WaitSmithing);
             SmithingSuiteConfig.WaitSmithingAlsoSmelt = file.GetBool(WaitAlsoSmelt);
+            SmithingSuiteConfig.AdvisorOnlyCraftable = file.GetBool(AdvisorOnlyCraftable);
 
             SettingsReport report = SettingsReport.Read(file.DrainLog());
             SmithingSuiteConfig.AutomationPaused = file.BrokenFile != null || report.ProtectiveValueInvalid;

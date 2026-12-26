@@ -63,8 +63,8 @@ namespace SmithingSuite.Advisor
         public ScoreReference Reference { get; }
 
         /// <summary>
-        /// The selected smith's crafting skill. A design above it is offered only when nothing within it exists:
-        /// vanilla lets the smith craft it, only the quality odds drop.
+        /// The highest difficulty offered (<see cref="AdvisorSearchPolicy.MaxDifficulty"/>), int.MaxValue for no
+        /// limit. A design above it ranks behind all within it and is marked in the result.
         /// </summary>
         public int MaxDifficulty { get; }
 

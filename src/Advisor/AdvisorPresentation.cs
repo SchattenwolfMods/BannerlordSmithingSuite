@@ -56,6 +56,12 @@ namespace SmithingSuite.Advisor
                 return new SuggestDecision(forOrder ? SuggestOutcome.NoOrderMatch : SuggestOutcome.NothingBuildable);
             }
 
+            // Only the "craftable only" switch sets a limit; without it nothing exceeds it.
+            if (result.ExceededDifficultyCap)
+            {
+                return new SuggestDecision(SuggestOutcome.NoneWithinSkill, skill: skill);
+            }
+
             ApplyPlan plan = AdvisorApplyPlanner.Plan(result.Best, current);
             return new SuggestDecision(
                 plan.Availability == ApplyAvailability.AlreadyCurrent ? SuggestOutcome.NothingBetter : SuggestOutcome.Found,

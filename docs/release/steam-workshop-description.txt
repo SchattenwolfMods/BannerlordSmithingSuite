@@ -1,18 +1,41 @@
 [h1]Smithing Suite[/h1]
-Less clicking at the anvil. Your smiths smelt and refine in one go, for the same stamina and charcoal as in vanilla.
+[b]Less clicking at the anvil, more time for the campaign.[/b]
+Your smiths smelt and refine in one go, for the same stamina and charcoal as in vanilla. It clicks faster, never cheaper.
 
+[h2]What you get[/h2]
 [list]
-[*]One click in town puts every smith to work
-[*]A smithy overview previews the whole run and asks before it smelts
-[*]Locked, not-for-sale and expensive weapons are never smelted automatically (value limit 10,000 by default, 0 = no limit); every other weapon may be smelted, whatever its quality, your own work included, and smelting cannot be undone
-[*]Refine exactly what your current design is missing
-[*]A crafting advisor suggests parts; Shift or Ctrl repeat smelting and refining, holding Enter repeats forging only
+[*][b]One click in town[/b] puts every smith to work
+[*][b]See the plan first:[/b] the Smithy overview shows the whole run before anything happens
+[*][b]Better weapons:[/b] a crafting advisor sets the best design it finds, for fighting on foot or mounted
+[*][b]Only what's missing:[/b] refine exactly what your current design needs
+[*][b]Less button mashing:[/b] Shift or Ctrl repeat smelting and refining, holding Enter keeps forging
+[*][b]While you wait:[/b] optional smithing as time passes in town (off by default)
 [/list]
-[b]Needs:[/b] Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx, Mod Configuration Menu v5.
 
-[b]Good to know[/b]
-Stamina also recovers while travelling; one switch turns that off.
-Not tested without War Sails.
-Removing it mid-campaign was only checked in the code, so keep a backup save.
+[h2]Getting started[/h2]
+[olist]
+[*]Lock the weapons you want to keep.
+[*]In a town, go to [b]Enter smithy → Smithy overview[/b] and check the plan.
+[*]Happy with it? Next time, use [b]Smelt and refine automatically[/b] right from the town menu.
+[/olist]
+
+[h2]Before your first click[/h2]
+[b]Smelting cannot be undone.[/b]
+[list]
+[*]Never smelted: locked weapons, weapons merchants don't sell, and weapons worth more than your limit (10,000 by default, 0 = no limit).
+[*]Everything else can be smelted, including your own best work.
+[*]The overview asks first. The town menu option runs [b]without asking[/b].
+[/list]
+Change the limit under [b]Esc → Mod Options → Smithing Suite → Max Smelt Value[/b].
+
+[h2]Needs[/h2]
+Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx, Mod Configuration Menu v5. English and German.
+
+[h2]Good to know[/h2]
+[list]
+[*]Stamina also recovers while travelling. One switch turns that off.
+[*]Not tested without War Sails.
+[*]Removing it mid-campaign was only checked in the code, so keep a backup save.
+[/list]
 
 By Schattenwolf. Source (MIT): https://github.com/SchattenwolfMods/BannerlordSmithingSuite

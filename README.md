@@ -228,7 +228,7 @@ settlements.
 
 ## Status
 
-**In testing. Not released.** Production automation and the smithy overview window have been
+**Released on Nexus Mods.** Production automation and the smithy overview window have been
 verified in-game on the test rig; the advisor buttons have not yet. Expect rough edges.
 
 ## Design documents
